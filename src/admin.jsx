@@ -45,17 +45,18 @@ function ReceiptBlock({ a, course }) {
       {a.receiptAt && row("Receipt sent", formatDateTime(a.receiptAt))}
       {free ? <div className="text-[13px] mt-2" style={{ color: "#2F7D4F", fontWeight: 600 }}>100% coupon — no payment or receipt needed. Accept them when you're ready.</div>
         : a.receiptUrl ? (isPdf
-          ? <a href={a.receiptUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-2 text-[14px] accent-text" style={{ fontWeight: 700 }}><FileText size={16} /> Open the PDF receipt ↗</a>
-          : <a href={a.receiptUrl} target="_blank" rel="noreferrer" className="block mt-2"><img src={a.receiptUrl} alt="Payment receipt" style={{ maxWidth: "100%", maxHeight: 420, borderRadius: 10, border: "1px solid #CFE6D8", display: "block" }} /><span className="text-[12px] accent-text" style={{ fontWeight: 700 }}>Open full size ↗</span></a>)
+          ? <a href={a.receiptUrl} target="_blank" rel="noreferrer" className="btn-primary inline-flex items-center gap-2 mt-3 rounded-lg px-5 py-2.5 text-[14px]" style={{ fontWeight: 700 }}><FileText size={16} /> View receipt (PDF) ↗</a>
+          : <div className="mt-3"><a href={a.receiptUrl} target="_blank" rel="noreferrer" className="block"><img src={a.receiptUrl} alt="Payment receipt" style={{ maxWidth: "100%", maxHeight: 560, borderRadius: 12, border: "1px solid #CFE6D8", display: "block" }} /></a><a href={a.receiptUrl} target="_blank" rel="noreferrer" className="btn-soft inline-flex items-center gap-2 mt-3 rounded-lg px-5 py-2.5 text-[13.5px]" style={{ fontWeight: 700 }}>View receipt full size ↗</a></div>)
           : <div className="text-[13px] mt-2" style={{ color: "#71675A" }}>No receipt uploaded yet.</div>}
     </div>
   );
 }
-function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCohortInput, open, onToggleOpen, accepting, acceptError, onAccept, onMarkReviewed, onDecline, confirmDeleteId, setConfirmDeleteId, onConfirmRemove, showMarkReviewed }) {
+function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCohortInput, open, onToggleOpen, accepting, acceptError, onAccept, onMarkReviewed, onDecline, confirmDeleteId, setConfirmDeleteId, onConfirmRemove, showMarkReviewed, page = false }) {
+  const Head = page ? "div" : "button";
   return (
     <div className="card rounded-2xl p-6">
-      <button className="w-full flex items-center justify-between" onClick={onToggleOpen}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>AWAITING PAYMENT</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "#71675A" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div><ChevronDown size={18} color="#A79B84" style={{ transform: open ? "rotate(180deg)" : "none" }} /></button>
-      {open && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
+      <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>AWAITING PAYMENT</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "#71675A" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="#A79B84" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
+      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
             <button disabled={accepting === a.id} onClick={() => onAccept(a)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{accepting === a.id ? "Accepting…" : "Accept & generate code"}</button>
@@ -93,6 +94,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     const r = await onAccept(a, cohortInput);
     setAccepting(null);
     if (typeof r === "string") { setAcceptError(r); return; }
+    setOpenId(null); window.scrollTo({ top: 0 });
     if (r) setEmailNote(r.emailOk ? { ok: true, text: `Accepted ${r.name} ✓ — the access-code email was sent to ${r.email}.` } : { ok: false, text: `Accepted ${r.name}, but the email did NOT go out (${r.emailMessage || "unknown reason"}). Use "Resend access email" in the Decided list below once it's fixed.` });
   }
   async function resendAccess(a) {
@@ -114,7 +116,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     setEmailNote(out?.ok ? { ok: true, text: `Payment-info email sent to ${a.email} ✓` } : { ok: false, text: `Marked reviewed, but the payment email did NOT go out (${out?.message || "unknown reason"}).` });
   }
   function decline(a) { setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "declined" } : x)); }
-  function confirmRemove(id) { onRemove(id); setConfirmDeleteId(null); }
+  function confirmRemove(id) { onRemove(id); setConfirmDeleteId(null); setOpenId(null); }
   // Earlier applications from the same email -- a reapplication is its own
   // entry, with a note pointing back at the ones before it.
   const priorLinesOf = (a) => applicants.filter((x) => x.id !== a.id && x.email.toLowerCase() === a.email.toLowerCase() && (x.createdAt || "") < (a.createdAt || "")).map((x) => `${course(x.courseId)?.title || "A course"} — ${x.status}${x.createdAt ? ", " + new Date(x.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""}`);
@@ -122,7 +124,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   const reviewing = applicants.filter((a) => a.status === "reviewed");
   const receipts = applicants.filter((a) => a.status === "receipt");
   const resolved = applicants.filter((a) => a.status === "accepted" || a.status === "declined");
-  const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onAccept: accept, onMarkReviewed: markReviewed, onDecline: decline, confirmDeleteId, setConfirmDeleteId };
+  const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onAccept: accept, onMarkReviewed: (x) => { markReviewed(x); setOpenId(null); }, onDecline: (x) => { decline(x); setOpenId(null); }, confirmDeleteId, setConfirmDeleteId };
   // Folders, same idea as Submissions: she opens the one she's working on.
   const folders = [
     { key: "pending", label: "New", list: pending, empty: "No new applications." },
@@ -140,14 +142,35 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     if (first >= 0) setFolder(["receipt", "pending", "reviewed"][first]);
   }, [applicants.length]);
   const pill = (f) => <button key={f.key} onClick={() => setFolder(f.key)} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: folder === f.key ? "var(--accent)" : "#F0E7D6", color: folder === f.key ? "#FAF6EC" : "#71675A", fontWeight: 700 }}>{f.label}<span className="f-code text-[10px] px-1.5 rounded-full" style={{ background: folder === f.key ? "rgba(255,255,255,.22)" : "#fff" }}>{f.list.length}</span></button>;
+  const openApp = openId ? applicants.find((x) => x.id === openId) : null;
+  if (openApp && openApp.status !== "accepted" && openApp.status !== "declined") {
+    return (
+      <div className="max-w-[760px]">
+        <button onClick={() => setOpenId(null)} className="flex items-center gap-1.5 text-[13px] mb-5" style={{ color: "#71675A" }}><ArrowLeft size={14} /> Back to applicants</button>
+        <ApplicantRow key={openApp.id} page a={openApp} priorLines={priorLinesOf(openApp)} course={course(openApp.courseId)} open onToggleOpen={() => {}} onConfirmRemove={() => confirmRemove(openApp.id)} showMarkReviewed={openApp.status === "pending"} {...rowProps} />
+      </div>
+    );
+  }
   return (
     <>
       <SectionHeader eyebrow="REVIEW QUEUE" title="Applicants" />
       {emailNote && <div className="rounded-xl px-5 py-3 mb-5 text-[14px] flex items-start justify-between gap-3" style={{ background: emailNote.ok ? "#E4F3E9" : "#FBEAE7", color: emailNote.ok ? "#2F7D4F" : "#B04A3A", fontWeight: 600 }}><span>{emailNote.text}</span><button onClick={() => setEmailNote(null)}><X size={14} /></button></div>}
       <div className="flex items-center gap-2 flex-wrap mb-5">{folders.map(pill)}</div>
       {activeFolder.key !== "decided" && activeFolder.list.length === 0 && <div className="text-[15px] mb-8" style={{ color: "#A79B84" }}>{activeFolder.empty}</div>}
-      {activeFolder.key !== "decided" && <div className="flex flex-col gap-4 mb-10">{activeFolder.list.map((a) => (
-        <ApplicantRow key={a.id} a={a} priorLines={priorLinesOf(a)} course={course(a.courseId)} open={openId === a.id} onToggleOpen={() => setOpenId(openId === a.id ? null : a.id)} onConfirmRemove={() => confirmRemove(a.id)} showMarkReviewed={a.status === "pending"} {...rowProps} />
+      {activeFolder.key !== "decided" && <div className="flex flex-col gap-3 mb-10">{activeFolder.list.map((a) => (
+        <button key={a.id} onClick={() => { setOpenId(a.id); window.scrollTo({ top: 0 }); }} className="card rounded-2xl px-5 py-4 w-full text-left flex items-center justify-between gap-4 flex-wrap" style={{ transition: "box-shadow .15s" }}>
+          <div className="min-w-0" style={{ flex: "1 1 260px" }}>
+            <div className="text-[16px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLinesOf(a).length + 1}</span>}</div>
+            <div className="text-[13px] mt-0.5" style={{ color: "#71675A", overflowWrap: "anywhere" }}>{a.email} · {course(a.courseId)?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {a.status === "receipt" && a.amountDue != null && <span className="text-[13px]" style={{ fontWeight: 700, color: "#2F7D4F" }}>{a.discountPercent === 100 ? "Free" : formatLikePrice(course(a.courseId)?.price, Number(a.amountDue))}{a.couponCode ? ` · ${a.couponCode}` : ""}</span>}
+            {a.status === "reviewed" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>AWAITING PAYMENT</span>}
+            {a.status === "receipt" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}
+            {a.status === "pending" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge" style={{ fontWeight: 700 }}>NEW</span>}
+            <ChevronRight size={18} color="#A79B84" />
+          </div>
+        </button>
       ))}</div>}
       {activeFolder.key === "decided" && (resolved.length === 0 ? <div className="text-[15px]" style={{ color: "#A79B84" }}>{activeFolder.empty}</div> : <div className="flex flex-col gap-2">{resolved.map((a) => (
         <div key={a.id} className="flex items-center justify-between gap-3 flex-wrap px-5 py-3 rounded-lg text-[14px]" style={{ background: "#F0E7D6" }}>
