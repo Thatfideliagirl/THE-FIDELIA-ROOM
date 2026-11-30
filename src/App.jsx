@@ -17,6 +17,8 @@ import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } fro
 import { fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";
 import { fetchFreeResourceEmails } from "./lib/leads.js";
 import { PaymentPage } from "./payment.jsx";
+import { WaitlistPage, WaitlistBanner } from "./waitlist.jsx";
+import { fetchWaitlists, fetchWaitlistEntries } from "./lib/waitlist.js";
 import { sendWelcomeEmail, sendAcceptanceEmail, logSignupBranch, notifyAdminMessageReceived, sendMessageReceivedEmail } from "./lib/email.js";
 import { checkTeamInvite, signUpTeamMember, getMyTeamAccess, logActivity } from "./lib/team.js";
 
@@ -41,6 +43,7 @@ const isTeamSignupLink = typeof window !== "undefined" && new URLSearchParams(wi
 // can be posted anywhere without pointing at any one person's own copied
 // link for a single resource (that's what ?r=<id> is for -- this is the
 // whole library page instead).
+const waitlistLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("waitlist") : null;
 const isLibraryLink = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("library") === "1";
 
 function cacheBrand(brand) {
@@ -59,7 +62,13 @@ function LazyLoadingScreen() {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : isLibraryLink ? "resources" : "landing"));
+  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : waitlistLinkId ? "waitlist" : isLibraryLink ? "resources" : "landing"));
+  // Waitlist forms that are switched on (the public sees only open ones). A direct link
+  // (?waitlist=…) opens that form; the home page banner opens one too.
+  const [waitlists, setWaitlists] = useState([]); const [waitlistsLoaded, setWaitlistsLoaded] = useState(false);
+  const [activeWaitlistId, setActiveWaitlistId] = useState(waitlistLinkId);
+  const [adminWaitlists, setAdminWaitlists] = useState([]); const [waitlistEntries, setWaitlistEntries] = useState([]);
+  useEffect(() => { fetchWaitlists().then(setWaitlists).catch(() => {}).finally(() => setWaitlistsLoaded(true)); }, []);
   // Switching "page" swaps which screen renders, but the browser itself
   // never navigates (no new URL, no real page load), so it has no reason
   // to reset scroll on its own -- without this, opening a new screen from
@@ -334,7 +343,11 @@ export default function App() {
   useEffect(() => {
     if (page !== "adminDash" || teamAccess) return;
     let live = true;
-    const load = () => fetchFreeResourceEmails().then((rows) => { if (live) setLeadRows(rows); }).catch(() => {});
+    const load = () => {
+      fetchFreeResourceEmails().then((rows) => { if (live) setLeadRows(rows); }).catch(() => {});
+      fetchWaitlistEntries().then((rows) => { if (live) setWaitlistEntries(rows); }).catch(() => {});
+      fetchWaitlists().then((rows) => { if (live) setAdminWaitlists(rows); }).catch(() => {});
+    };
     load();
     const t = setInterval(load, 60000);
     return () => { live = false; clearInterval(t); };
@@ -653,6 +666,7 @@ export default function App() {
     // Someone new took a free resource (an email that has joined the list in
     // the last week) -- the list is re-read every minute while she has the
     // dashboard open.
+    ...waitlistEntries.filter((e) => Date.now() - new Date(e.created_at).getTime() < 7 * 86400000).map((e) => ({ id: `wl-${e.id}`, t: `${e.name || e.email} joined the waitlist "${adminWaitlists.find((w) => w.id === e.waitlist_id)?.title || "waitlist"}"`, at: new Date(e.created_at).getTime() })),
     ...leadRows.filter((l) => l.first_seen && Date.now() - new Date(l.first_seen).getTime() < 7 * 86400000).map((l) => ({ id: `lead-${l.email}`, t: `New on your email list: ${l.email}${l.last_resource ? ` (took "${l.last_resource}")` : ""}`, at: new Date(l.first_seen).getTime() })),
     ...applicants.filter((a) => a.status === "pending").map((a) => ({ id: `ap-${a.id}`, t: `${a.name} applied for a course`, at: a.createdAt })),
     // A student handed in a payment receipt (or confirmed a free enrolment with a 100% coupon).
@@ -756,7 +770,8 @@ export default function App() {
           onBrowseMore={() => { setSharedResourceId(null); window.history.replaceState({}, "", window.location.pathname); setPage("resources"); }}
         />
       )}
-      {page === "landing" && <Landing courses={courses} resources={resources} testimonials={testimonials} faqs={faqs} brand={brand} onSignIn={() => setPage("login")} onSignUp={(courseId) => { setPresetCourseId(typeof courseId === "string" ? courseId : null); setApplyingAsExisting(null); setPage("signup"); }} onViewCourses={() => setPage("courses")} onViewResources={() => setPage("resources")} onViewCourseDetail={(id) => { setViewCourseId(id); setPage("courseDetail"); }} onViewTestimonials={() => setPage("testimonials")} />}
+      {page === "landing" && <Landing waitlistBanner={<WaitlistBanner waitlists={waitlists} courses={courses} onJoin={(id) => { setActiveWaitlistId(id); setPage("waitlist"); }} />} courses={courses} resources={resources} testimonials={testimonials} faqs={faqs} brand={brand} onSignIn={() => setPage("login")} onSignUp={(courseId) => { setPresetCourseId(typeof courseId === "string" ? courseId : null); setApplyingAsExisting(null); setPage("signup"); }} onViewCourses={() => setPage("courses")} onViewResources={() => setPage("resources")} onViewCourseDetail={(id) => { setViewCourseId(id); setPage("courseDetail"); }} onViewTestimonials={() => setPage("testimonials")} />}
+      {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "#A79B84" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active)} courses={courses} onBack={() => { window.history.replaceState({}, "", window.location.pathname); setPage("landing"); }} />)}
       {page === "courses" && <CoursesIndex courses={courses} onBack={() => setPage("landing")} onOpen={(id) => { setViewCourseId(id); setPage("courseDetail"); }} />}
       {page === "courseDetail" && viewCourse && <CourseDetail course={viewCourse} testimonials={testimonials} brand={brand} onBack={() => setPage("courses")} onApply={(id) => { setPresetCourseId(id); setApplyingAsExisting(null); setPage("signup"); }} onViewTestimonials={() => setPage("testimonials")} />}
       {page === "resources" && <ResourcesPage resources={resources} onBack={() => setPage("landing")} />}

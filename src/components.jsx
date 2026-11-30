@@ -916,7 +916,7 @@ function HowItWorksSection() {
     </section>
   );
 }
-export function Landing({ courses, resources, testimonials, faqs, brand, onSignIn, onSignUp, onViewCourses, onViewResources, onViewCourseDetail, onViewTestimonials }) {
+export function Landing({ waitlistBanner, courses, resources, testimonials, faqs, brand, onSignIn, onSignUp, onViewCourses, onViewResources, onViewCourseDetail, onViewTestimonials }) {
   const publishedTestimonials = testimonials.filter((t) => t.published !== false);
   const visibleTestimonials = publishedTestimonials.slice(0, 3);
   const publicResources = resources.filter((r) => r.isPublic);
@@ -956,6 +956,8 @@ export function Landing({ courses, resources, testimonials, faqs, brand, onSignI
           <div className="reveal in flex items-center gap-4 flex-wrap" style={{ animationDelay: "300ms" }}><button onClick={onViewCourses} className="btn-primary px-8 py-4 rounded-full text-[16px] flex items-center gap-2" style={{ fontWeight: 700 }}>Explore Courses <ArrowRight size={18} /></button><a href="#how" className="px-8 py-4 rounded-full text-[16px]" style={{ fontWeight: 700, border: "1.5px solid rgba(250,246,236,.65)", color: "#FAF6EC" }}>How It Works</a></div>
         </div>
       </header>
+
+      {waitlistBanner}
 
       <section className="max-w-[1500px] mx-auto px-8 md:px-16 pt-24 pb-20">
         <Reveal><div className="flex items-end justify-between mb-12 flex-wrap gap-4"><div><div className="f-label text-[13px] mb-4 accent-text">EXPLORE</div><h2 className="f-display text-[42px]" style={{ fontWeight: 800 }}>Our Courses</h2></div><button onClick={onViewCourses} className="text-[14px] accent-text shrink-0" style={{ fontWeight: 700 }}>View All Courses →</button></div></Reveal>
