@@ -14,6 +14,7 @@ import { renderIdCard } from "./lib/idcard.js";
 import { uploadFile } from "./lib/storage.js";
 import { compressImage } from "./lib/imageCompress.js";
 import { PaymentPage } from "./payment.jsx";
+import { GOLD_ON_DARK, HERO } from "./lib/theme.js";
 import { notifyAdminTaskSubmitted, notifyAdminQuickCheckSubmitted, sendCommunityTaggedEmail } from "./lib/email.js";
 import { SectionHeader, NotifBell, ChatLayout, WelcomeTour, SidebarLink, LogoMark, Spine, TextArea, ProgressBar, ResourceDetail, Field, ChangePasswordCard, RichText, RichTextEditor, DashboardShell, TaskFileList } from "./components.jsx";
 
@@ -1220,6 +1221,16 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
         {tab === "courses" && (
           <>
             <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">WELCOME BACK</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 800 }}>{student.name.split(" ")[0]}.</h1>{cohort && <p className="text-[16px]" style={{ color: "#71675A" }}>Your Cohort: {cohort.name}</p>}</div>
+            {pendingApplications.filter((a) => a.status === "reviewed" || a.status === "receipt").map((a) => (
+              <button key={a.id} onClick={() => setPayForId(a.id)} className="w-full text-left rounded-2xl px-6 py-5 mb-6 flex items-center justify-between gap-4 flex-wrap" style={{ background: a.status === "reviewed" ? HERO : "#E4F3E9", boxShadow: "0 18px 36px -24px rgba(40,30,10,.5)" }}>
+                <div className="min-w-0" style={{ flex: "1 1 240px" }}>
+                  <div className="f-label text-[11px] mb-1" style={{ color: a.status === "reviewed" ? GOLD_ON_DARK : "#2F7D4F" }}>{a.status === "reviewed" ? "YOU'VE BEEN REVIEWED" : "RECEIPT RECEIVED"}</div>
+                  <div className="f-display text-[20px]" style={{ fontWeight: 800, color: a.status === "reviewed" ? "#fff" : "#1F3D2B" }}>{courses.find((c) => c.id === a.courseId)?.title}</div>
+                  <div className="text-[13.5px] mt-0.5" style={{ color: a.status === "reviewed" ? "rgba(255,255,255,.85)" : "#2F7D4F" }}>{a.status === "reviewed" ? "Complete your payment to get your access code." : "We're confirming it — keep an eye on your email for your code."}</div>
+                </div>
+                {a.status === "reviewed" && <span className="rounded-full px-6 py-2.5 text-[14px] shrink-0" style={{ background: "#fff", color: "var(--accent)", fontWeight: 800 }}>Pay now →</span>}
+              </button>
+            ))}
             <div className="f-label text-[12px] mb-5" style={{ color: "#71675A" }}>MY COURSES</div>
             <div className="grid md:grid-cols-2 gap-5 mb-10">
               {student.enrollments.map((e) => {
