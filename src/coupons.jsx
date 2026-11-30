@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { SectionHeader, Field } from "./components.jsx";
+import { GOLD } from "./lib/theme.js";
 import { fetchCoupons, saveCoupon, setCouponActive, deleteCoupon, formatLikePrice } from "./lib/payments.js";
 
 const cleanCode = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
@@ -131,10 +132,10 @@ export function CouponsTab({ students, courses, applicants }) {
               const used = usedBy(c.code); const full = c.max_uses && c.uses >= c.max_uses;
               const live = c.active && !expired && !full;
               return (
-                <div key={c.code} className="card rounded-2xl p-5" style={{ opacity: live ? 1 : 0.72 }}>
+                <div key={c.code} className="card rounded-2xl p-5" style={{ opacity: live ? 1 : 0.72, borderLeft: `5px solid ${live ? GOLD : "#D9D0BD"}`, boxShadow: "0 14px 30px -22px rgba(40,30,10,.35)" }}>
                   <div className="flex items-start justify-between gap-4 flex-wrap">
                     <div className="min-w-0" style={{ flex: "1 1 260px" }}>
-                      <div className="flex items-center gap-3 flex-wrap"><span className="f-code text-[18px] px-3 py-1 rounded-lg" style={{ background: "#F0E7D6", fontWeight: 700, letterSpacing: ".06em" }}>{c.code}</span><span className="f-display text-[22px]" style={{ fontWeight: 800, color: "var(--accent)" }}>{c.percent}% off</span>{!live && <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 700 }}>{!c.active ? "OFF" : expired ? "EXPIRED" : "FULLY USED"}</span>}</div>
+                      <div className="flex items-center gap-3 flex-wrap"><span className="f-code text-[18px] px-3.5 py-1 rounded-lg" style={{ background: "#FBF3DC", border: `1.5px dashed ${GOLD}`, color: "#6B5516", fontWeight: 700, letterSpacing: ".08em" }}>{c.code}</span><span className="f-display text-[22px]" style={{ fontWeight: 800, color: "var(--accent)" }}>{c.percent}% off</span>{!live && <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 700 }}>{!c.active ? "OFF" : expired ? "EXPIRED" : "FULLY USED"}</span>}</div>
                       <div className="text-[13.5px] mt-2" style={{ color: "#4A4237" }}>{c.owner_name ? <>Belongs to <strong>{c.owner_name}</strong></> : "No owner set"}</div>
                       <div className="flex flex-wrap gap-1.5 mt-2">{(c.course_ids || []).length === 0 ? <span className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">ALL COURSES</span> : c.course_ids.map((id) => <span key={id} className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">{courseTitle(id).toUpperCase()}</span>)}</div>
                       <div className="text-[12.5px] mt-2" style={{ color: "#71675A" }}>{c.expires_at ? (expired ? `Expired ${dateLabel(c.expires_at)}` : `Works until ${dateLabel(c.expires_at)}`) : "No expiry date"} · Used {c.uses}{c.max_uses ? ` of ${c.max_uses}` : ""} {c.uses === 1 ? "time" : "times"}</div>
