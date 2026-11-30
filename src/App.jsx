@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { moveDataUrlToStorage } from "./lib/imageCompress.js";
-import { FONT_STYLE, genCode, nextStudentId, noticeReaches, meetingBellItems } from "./lib/data.js";
+import { noticePlain, FONT_STYLE, genCode, nextStudentId, noticeReaches, meetingBellItems } from "./lib/data.js";
 import {
   Landing, CoursesIndex, CourseDetail, ResourcesPage, TestimonialsPage, ApplicationForm,
   SignInScreen, InReviewScreen, CodeRedeemScreen, LogoMark, Field, ResourceDetail,
@@ -746,7 +746,7 @@ export default function App() {
     ...liveStudent.enrollments.filter((e) => e.certificateReady).map((e) => ({ id: `cert-${e.id}`, t: "Your certificate is ready to download" })),
     // Only notices posted since notices started carrying a time (older ones
     // have none), and only until the student has marked it seen on the board.
-    ...notices.filter((n) => n.postedAt && noticeReaches(n, liveStudent) && !(n.seenBy || []).includes(liveStudent.id)).map((n) => ({ id: `notice-${n.id}`, t: `New notice: ${n.text.length > 70 ? n.text.slice(0, 70) + "…" : n.text}`, at: n.postedAt })),
+    ...notices.filter((n) => n.postedAt && noticeReaches(n, liveStudent) && !(n.seenBy || []).includes(liveStudent.id)).map((n) => ({ id: `notice-${n.id}`, t: `New notice: ${noticePlain(n.text).length > 70 ? noticePlain(n.text).slice(0, 70) + "…" : noticePlain(n.text)}`, at: n.postedAt })),
     // Every class meant for them, not only ones they were tagged on -- see
     // meetingBellItems in data.js for who counts and what "soon" means.
     ...meetingBellItems(courses, liveStudent, Date.now()),

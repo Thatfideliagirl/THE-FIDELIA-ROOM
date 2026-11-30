@@ -142,7 +142,7 @@ export const EMAIL_DEFAULTS = {
   },
   "notice-posted": {
     subject: () => "A new notice from Fidelia",
-    body: (v) => `<h1>A new notice, ${firstName(v.name)}.</h1><p>${escapeHtml(v.noticeText || "")}</p>`,
+    body: (v) => `<h1>A new notice, ${firstName(v.name)}.</h1><p>${escapeHtml(v.noticeText || "").replace(/\n/g, "<br>")}</p>`,
   },
   "free-resource-thanks": {
     subject: (v) => `Thanks for grabbing ${v.resourceTitle || "your free resource"}`,

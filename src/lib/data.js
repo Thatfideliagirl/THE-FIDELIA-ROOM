@@ -436,6 +436,20 @@ export function meetingBellItems(courses, student, now = Date.now()) {
   });
   return items;
 }
+// Notices are now written with the formatting editor (HTML). Older ones are
+// plain text, so those get their line breaks kept; and the email / bell show a
+// clean plain-text version of any notice.
+export function noticeHtml(text) {
+  const t = String(text || "");
+  if (/<[a-z][\s\S]*>/i.test(t)) return t;
+  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+}
+export function noticePlain(text) {
+  const t = String(text || "");
+  if (!/<[a-z][\s\S]*>/i.test(t)) return t.trim();
+  const s = t.replace(/<\s*br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]+>/g, "");
+  return new DOMParser().parseFromString(s, "text/html").documentElement.textContent.replace(/\n{3,}/g, "\n\n").trim();
+}
 export function noticeReaches(n, student) {
   const cohortOk = !n.cohortId || n.cohortId === "all" || n.cohortId === student.cohortId;
   const courseOk = !n.courseId || n.courseId === "all" || student.enrollments.some((e) => e.courseId === n.courseId);

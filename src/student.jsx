@@ -7,7 +7,7 @@ import {
   UserCircle, FolderPlus, UploadCloud, ClipboardCheck, HelpCircle as HelpIcon,
   Clock, Inbox, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Compass, Home, Repeat, Pause, IdCard as IdCardIcon
 } from "lucide-react";
-import { pairKey, moduleStatus, scoreSubmission, scoreQuestions, normalizeQuestions, questionKind, questionLinkTypeKey, AUTO_APPROVE_THRESHOLD, LINK_TYPES, deriveSubmissionStatus, courseEligibility, formatDateTime } from "./lib/data.js";
+import { noticeHtml, pairKey, moduleStatus, scoreSubmission, scoreQuestions, normalizeQuestions, questionKind, questionLinkTypeKey, AUTO_APPROVE_THRESHOLD, LINK_TYPES, deriveSubmissionStatus, courseEligibility, formatDateTime } from "./lib/data.js";
 import { renderCertificate, formatIssueDate } from "./lib/certificate.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges } from "./submissions.jsx";
 import { renderIdCard } from "./lib/idcard.js";
@@ -722,7 +722,7 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
         {tab === "notice" && <><SectionHeader eyebrow="FROM THE CREATOR" title="Notice Board" /><div className="flex flex-col gap-3">{notices.filter((n) => !n.courseId || n.courseId === "all" || n.courseId === course.id).reverse().map((a) => { const seen = (a.seenBy || []).includes(student.id); return (
           <div key={a.id} className="card rounded-xl p-5">
             <div className="f-label text-[11px] mb-2 accent-text">THE CREATOR</div>
-            <div className="text-[16px] mb-3">{a.text}</div>
+            <RichText html={noticeHtml(a.text)} className="rich-content text-[16px] mb-3" />
             <button onClick={() => toggleSeenNotice(a.id)} className="rounded-full px-3.5 py-1.5 text-[12px] flex items-center gap-1.5" style={{ background: seen ? "var(--accent)" : "#F0E7D6", color: seen ? "#FAF6EC" : "#71675A", fontWeight: 700 }}><Check size={12} /> {seen ? "You've seen this" : "Mark as seen"}</button>
           </div>
         ); })}</div></>}
