@@ -125,7 +125,7 @@ function filesBox(files) {
 // message can't delete the one thing that actually shows the access code
 // or the button that actually links anywhere.
 function extra(templateKey, vars) {
-  if (templateKey === "application-reviewed") return paymentBox(vars.price, vars.paymentDetails);
+  if (templateKey === "application-reviewed") return paymentBox(vars.price, vars.paymentDetails) + `<div style="margin:0 0 4px;">${button("Open your payment page", vars.loginUrl || SITE_URL)}</div><div style="margin:10px 0 0;font-size:13px;line-height:1.6;color:${BRAND.muted};">Sign in to see your amount, add a coupon code if you have one, and upload your receipt after paying.</div>`;
   if (templateKey === "acceptance") return accessCodeBox(vars.accessCode) + (vars.loginUrl ? button("Sign in to FJ Room", vars.loginUrl) : "");
   if (templateKey === "task-assigned") return deadlineLine(vars.deadlineText) + button("View the task", vars.loginUrl || SITE_URL);
   if (templateKey === "task-submitted" || templateKey === "quickcheck-submitted") return button("Review it", SITE_URL);

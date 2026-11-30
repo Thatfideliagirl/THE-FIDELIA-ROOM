@@ -5,7 +5,7 @@ import {
   ChevronDown, Sparkles, Plus, Check, Send, X, Heart, MessageSquare,
   FileText, Download, GraduationCap, Mail, Phone, Award,
   UserCircle, FolderPlus, Folder, UploadCloud, ClipboardCheck, HelpCircle as HelpIcon,
-  Clock, Inbox, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Home, UserCog, Repeat, RotateCcw, IdCard
+  Clock, Inbox, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Home, UserCog, Repeat, RotateCcw, IdCard, Tag
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
 import { genCode, pairKey, noticeReaches, ADMIN_EMAIL, TEAM_PERMISSION_TABS, LINK_TYPES, STUDENT_ACCESS_TABS, linkShare, deriveSubmissionStatus, sumLinkScores, capstoneStatus, courseEligibility, formatDateTime, formatRelativeTime, AUTO_APPROVE_THRESHOLD, normalizeQuestions } from "./lib/data.js";
@@ -20,6 +20,8 @@ import { prepareImage } from "./lib/imageCompress.js";
 import { uploadFile } from "./lib/storage.js";
 import { fetchFreeResourceEmails, deleteFreeResourceEmail } from "./lib/leads.js";
 import { PhotoCleanupTab } from "./photoCleanup.jsx";
+import { CouponsTab } from "./coupons.jsx";
+import { formatLikePrice } from "./lib/payments.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges, AnswerValue } from "./submissions.jsx";
 
 // One applicant row, shared by the "pending" and "awaiting payment" queues
@@ -27,11 +29,32 @@ import { buildSubmissionItems, submissionStatusColor, SubmissionBody, Submission
 // buttons show changes. "Mark reviewed" only appears on a first-review
 // (pending) applicant; "Accept" works from either stage, so she's never
 // forced through the payment step for a course that doesn't need it.
+// What she needs to check before accepting someone who has paid: the receipt
+// itself, the coupon they used and the amount they should have paid.
+function ReceiptBlock({ a, course }) {
+  const free = a.discountPercent === 100;
+  const isPdf = /\.pdf(\?|#|$)/i.test(a.receiptUrl || "") || /\.pdf$/i.test(a.receiptName || "");
+  const amount = a.amountDue != null ? (free ? "Free" : formatLikePrice(course?.price, Number(a.amountDue))) : "Check against the course fee";
+  const row = (k, v) => <div className="flex justify-between gap-4 text-[13.5px] py-1"><span style={{ color: "#71675A" }}>{k}</span><strong style={{ textAlign: "right" }}>{v}</strong></div>;
+  return (
+    <div className="rounded-xl p-4 mb-5" style={{ background: "#F2F7F4", border: "1px solid #CFE6D8" }}>
+      <div className="f-label text-[11px] mb-1.5" style={{ color: "#2F7D4F" }}>PAYMENT</div>
+      {row("Amount they should have paid", amount)}
+      {a.couponCode && row("Coupon used", `${a.couponCode} · ${a.discountPercent}% off`)}
+      {a.receiptAt && row("Receipt sent", formatDateTime(a.receiptAt))}
+      {free ? <div className="text-[13px] mt-2" style={{ color: "#2F7D4F", fontWeight: 600 }}>100% coupon — no payment or receipt needed. Accept them when you're ready.</div>
+        : a.receiptUrl ? (isPdf
+          ? <a href={a.receiptUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-2 text-[14px] accent-text" style={{ fontWeight: 700 }}><FileText size={16} /> Open the PDF receipt ↗</a>
+          : <a href={a.receiptUrl} target="_blank" rel="noreferrer" className="block mt-2"><img src={a.receiptUrl} alt="Payment receipt" style={{ maxWidth: "100%", maxHeight: 420, borderRadius: 10, border: "1px solid #CFE6D8", display: "block" }} /><span className="text-[12px] accent-text" style={{ fontWeight: 700 }}>Open full size ↗</span></a>)
+          : <div className="text-[13px] mt-2" style={{ color: "#71675A" }}>No receipt uploaded yet.</div>}
+    </div>
+  );
+}
 function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCohortInput, open, onToggleOpen, accepting, acceptError, onAccept, onMarkReviewed, onDecline, confirmDeleteId, setConfirmDeleteId, onConfirmRemove, showMarkReviewed }) {
   return (
     <div className="card rounded-2xl p-6">
-      <button className="w-full flex items-center justify-between" onClick={onToggleOpen}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLines.length + 1}</span>}</div><div className="text-[13px] mt-1" style={{ color: "#71675A" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div><ChevronDown size={18} color="#A79B84" style={{ transform: open ? "rotate(180deg)" : "none" }} /></button>
-      {open && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
+      <button className="w-full flex items-center justify-between" onClick={onToggleOpen}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>AWAITING PAYMENT</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "#71675A" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div><ChevronDown size={18} color="#A79B84" style={{ transform: open ? "rotate(180deg)" : "none" }} /></button>
+      {open && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
             <button disabled={accepting === a.id} onClick={() => onAccept(a)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{accepting === a.id ? "Accepting…" : "Accept & generate code"}</button>
@@ -56,6 +79,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   // Says plainly whether an email really went out (and why not, if it didn't).
   const [emailNote, setEmailNote] = useState(null);
   const [resendArm, setResendArm] = useState(null);
+  const [folder, setFolder] = useState("pending");
   const course = (id) => courses.find((c) => c.id === id);
   // Cohorts load asynchronously and can still be empty the instant this
   // tab first mounts -- that initial useState above would otherwise lock
@@ -95,36 +119,49 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   const priorLinesOf = (a) => applicants.filter((x) => x.id !== a.id && x.email.toLowerCase() === a.email.toLowerCase() && (x.createdAt || "") < (a.createdAt || "")).map((x) => `${course(x.courseId)?.title || "A course"} — ${x.status}${x.createdAt ? ", " + new Date(x.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""}`);
   const pending = applicants.filter((a) => a.status === "pending");
   const reviewing = applicants.filter((a) => a.status === "reviewed");
+  const receipts = applicants.filter((a) => a.status === "receipt");
   const resolved = applicants.filter((a) => a.status === "accepted" || a.status === "declined");
   const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onAccept: accept, onMarkReviewed: markReviewed, onDecline: decline, confirmDeleteId, setConfirmDeleteId };
+  // Folders, same idea as Submissions: she opens the one she's working on.
+  const folders = [
+    { key: "pending", label: "New", list: pending, empty: "No new applications." },
+    { key: "reviewed", label: "Awaiting payment", list: reviewing, empty: "Nobody is waiting to pay right now." },
+    { key: "receipt", label: "Receipt uploaded", list: receipts, empty: "No receipts waiting for you." },
+    { key: "decided", label: "Decided", list: resolved, empty: "Nothing decided yet." },
+  ];
+  const activeFolder = folders.find((f) => f.key === folder) || folders[0];
+  // The first time this page opens, land on whatever needs her most.
+  const pickedRef = useRef(false);
+  useEffect(() => {
+    if (pickedRef.current || applicants.length === 0) return;
+    pickedRef.current = true;
+    const first = [receipts, pending, reviewing].findIndex((l) => l.length > 0);
+    if (first >= 0) setFolder(["receipt", "pending", "reviewed"][first]);
+  }, [applicants.length]);
+  const pill = (f) => <button key={f.key} onClick={() => setFolder(f.key)} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: folder === f.key ? "var(--accent)" : "#F0E7D6", color: folder === f.key ? "#FAF6EC" : "#71675A", fontWeight: 700 }}>{f.label}<span className="f-code text-[10px] px-1.5 rounded-full" style={{ background: folder === f.key ? "rgba(255,255,255,.22)" : "#fff" }}>{f.list.length}</span></button>;
   return (
     <>
       <SectionHeader eyebrow="REVIEW QUEUE" title="Applicants" />
       {emailNote && <div className="rounded-xl px-5 py-3 mb-5 text-[14px] flex items-start justify-between gap-3" style={{ background: emailNote.ok ? "#E4F3E9" : "#FBEAE7", color: emailNote.ok ? "#2F7D4F" : "#B04A3A", fontWeight: 600 }}><span>{emailNote.text}</span><button onClick={() => setEmailNote(null)}><X size={14} /></button></div>}
-      {pending.length === 0 && <div className="text-[15px] mb-8" style={{ color: "#A79B84" }}>No pending applications.</div>}
-      <div className="flex flex-col gap-4 mb-10">{pending.map((a) => (
-        <ApplicantRow key={a.id} a={a} priorLines={priorLinesOf(a)} course={course(a.courseId)} open={openId === a.id} onToggleOpen={() => setOpenId(openId === a.id ? null : a.id)} onConfirmRemove={() => confirmRemove(a.id)} showMarkReviewed {...rowProps} />
-      ))}</div>
-      {reviewing.length > 0 && <>
-        <div className="f-label text-[12px] mb-4" style={{ color: "#71675A" }}>AWAITING PAYMENT — reviewed, payment info sent</div>
-        <div className="flex flex-col gap-4 mb-10">{reviewing.map((a) => (
-          <ApplicantRow key={a.id} a={a} priorLines={priorLinesOf(a)} course={course(a.courseId)} open={openId === a.id} onToggleOpen={() => setOpenId(openId === a.id ? null : a.id)} onConfirmRemove={() => confirmRemove(a.id)} showMarkReviewed={false} {...rowProps} />
-        ))}</div>
-      </>}
-      {resolved.length > 0 && <><div className="f-label text-[12px] mb-4" style={{ color: "#71675A" }}>DECIDED</div><div className="flex flex-col gap-2">{resolved.map((a) => (
-        <div key={a.id} className="flex items-center justify-between px-5 py-3 rounded-lg text-[14px]" style={{ background: "#F0E7D6" }}>
-          <span>{a.name} <span className="text-[12px]" style={{ color: "#A79B84" }}>· {a.email}</span></span>
+      <div className="flex items-center gap-2 flex-wrap mb-5">{folders.map(pill)}</div>
+      {activeFolder.key !== "decided" && activeFolder.list.length === 0 && <div className="text-[15px] mb-8" style={{ color: "#A79B84" }}>{activeFolder.empty}</div>}
+      {activeFolder.key !== "decided" && <div className="flex flex-col gap-4 mb-10">{activeFolder.list.map((a) => (
+        <ApplicantRow key={a.id} a={a} priorLines={priorLinesOf(a)} course={course(a.courseId)} open={openId === a.id} onToggleOpen={() => setOpenId(openId === a.id ? null : a.id)} onConfirmRemove={() => confirmRemove(a.id)} showMarkReviewed={a.status === "pending"} {...rowProps} />
+      ))}</div>}
+      {activeFolder.key === "decided" && (resolved.length === 0 ? <div className="text-[15px]" style={{ color: "#A79B84" }}>{activeFolder.empty}</div> : <div className="flex flex-col gap-2">{resolved.map((a) => (
+        <div key={a.id} className="flex items-center justify-between gap-3 flex-wrap px-5 py-3 rounded-lg text-[14px]" style={{ background: "#F0E7D6" }}>
+          <span className="min-w-0">{a.name} <span className="text-[12px]" style={{ color: "#A79B84" }}>· {a.email}</span>{a.couponCode && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-2" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>COUPON {a.couponCode} · {a.discountPercent}% OFF</span>}</span>
           <div className="flex items-center gap-4">
             <span className="f-code text-[10px]" style={{ color: a.status === "accepted" ? "var(--accent)" : "#A79B84" }}>{a.status.toUpperCase()}</span>
             {a.status === "accepted" && <button onClick={() => resendAccess(a)} className="f-label text-[10.5px] px-3 py-1 rounded-full" style={{ background: resendArm === a.id ? "var(--accent)" : "#fff", color: resendArm === a.id ? "#FAF6EC" : "#71675A", fontWeight: 700 }}>{resendArm === a.id ? "Sure? Click to send" : "Resend access email"}</button>}
             {confirmDeleteId === a.id ? (
-              <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete?</span><button onClick={() => confirmRemove(a.id)} className="f-label" style={{ color: "#B04A3A", fontWeight: 700 }}>YES</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "#A79B84" }}>Cancel</button></div>
+              <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete?</span><button onClick={() => confirmRemove(a.id)} className="f-label" style={{ color: "#B04A3A", fontWeight: 700 }}>YES</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "#A79B84" }}>NO</button></div>
             ) : (
               <button onClick={() => setConfirmDeleteId(a.id)}><Trash2 size={14} color="#B04A3A" /></button>
             )}
           </div>
         </div>
-      ))}</div></>}
+      ))}</div>)}
     </>
   );
 }
@@ -2661,7 +2698,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
     { id: "cohorts", icon: Layers, label: "Cohorts" }, { id: "courses", icon: BookOpen, label: "Courses" },
     { id: "meetings", icon: PlayCircle, label: "Virtual Meetings" },
     { id: "students", icon: Users, label: "Students" }, { id: "gradebook", icon: FileText, label: "Gradebook" },
-    { id: "submissions", icon: Inbox, label: "Submissions" }, { id: "tasks", icon: ListChecks, label: "Tasks" }, { id: "library", icon: Library, label: "Library" }, { id: "emaillist", icon: Mail, label: "Your Email List" }, { id: "photocleanup", icon: Sparkles, label: "Photo Cleanup" },
+    { id: "submissions", icon: Inbox, label: "Submissions" }, { id: "tasks", icon: ListChecks, label: "Tasks" }, { id: "library", icon: Library, label: "Library" }, { id: "emaillist", icon: Mail, label: "Your Email List" }, { id: "coupons", icon: Tag, label: "Coupons" }, { id: "photocleanup", icon: Sparkles, label: "Photo Cleanup" },
     { id: "certificates", icon: Award, label: "Certificates" }, { id: "testimonials", icon: Star, label: "Testimonials" },
     { id: "faq", icon: HelpIcon, label: "FAQ" }, { id: "chat", icon: MessageCircle, label: "Chat" },
     { id: "community", icon: Users, label: "Community" }, { id: "notice", icon: Megaphone, label: "Notice Board" },
@@ -2708,6 +2745,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
         {tab === "students" && <StudentsTab students={students} setStudents={setStudents} onRemove={onRemoveStudent} applicants={applicants} courses={courses} cohorts={cohorts} tasks={tasks} />}
         {tab === "gradebook" && <GradebookTab students={students} courses={courses} cohorts={cohorts} tasks={tasks} />}
         {tab === "emaillist" && <EmailListTab />}
+        {tab === "coupons" && <CouponsTab students={students} courses={courses} applicants={applicants} />}
         {tab === "photocleanup" && <PhotoCleanupTab courses={courses} setCourses={setCourses} students={students} setStudents={setStudents} testimonials={testimonials} setTestimonials={setTestimonials} brand={brand} setBrand={setBrand} adminProfile={adminProfile} setAdminProfile={setAdminProfile} resources={resources} onEditResource={onEditResource} community={community} setCommunity={setCommunity} tasks={tasks} setTasks={setTasks} />}
         {tab === "submissions" && <SubmissionsTab students={students} setStudents={setStudents} tasks={tasks} courses={courses} cohorts={cohorts} onOpenTask={(id) => { setOpenTaskId(id); setTab("tasks"); }} />}
         {tab === "tasks" && <TasksTab tasks={tasks} setTasks={setTasks} students={students} courses={courses} cohorts={cohorts} openTaskId={openTaskId} />}

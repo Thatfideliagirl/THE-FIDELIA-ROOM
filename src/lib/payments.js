@@ -1,0 +1,84 @@
+import { supabase } from "./supabaseClient.js";
+import { uploadFile } from "./storage.js";
+import { compressImage } from "./imageCompress.js";
+
+// ---- Prices. A course's fee is typed by hand ("₦50,000", "N50000", "$40") so
+// the number is read out of the text, and results are written back in the same style.
+export function parsePrice(text) {
+  const n = parseFloat(String(text || "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+export function formatLikePrice(priceText, amount) {
+  const prefix = (String(priceText || "").match(/^[^0-9]*/) || [""])[0].trim();
+  const rounded = Math.round(amount * 100) / 100;
+  const body = rounded.toLocaleString("en-NG", { minimumFractionDigits: rounded % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  return `${prefix}${body}`;
+}
+export function discountedPrice(priceText, percent) {
+  const n = parsePrice(priceText);
+  if (n == null) return null;
+  return Math.round(n * (100 - percent)) / 100;
+}
+
+// ---- Coupons, as a student sees them: ask "is this code OK for my course?" and
+// get back yes/no (never the list of codes).
+const COUPON_REASONS = {
+  not_found: "That coupon code isn't correct.",
+  empty: "Type a coupon code first.",
+  expired: "That coupon has expired.",
+  used_up: "That coupon has been fully used.",
+  wrong_course: "That coupon isn't valid for this course.",
+};
+export async function checkCoupon(code, courseId) {
+  const { data, error } = await supabase.rpc("check_coupon", { p_code: code, p_course_id: courseId });
+  if (error) { console.error("check_coupon failed", error); return { valid: false, message: "We couldn't check that right now — please try again in a moment." }; }
+  if (data?.valid) return { valid: true, percent: data.percent, code: data.code };
+  return { valid: false, message: COUPON_REASONS[data?.reason] || COUPON_REASONS.not_found };
+}
+
+// ---- Receipts: a picture (shrunk) or a PDF, kept in the normal upload storage.
+export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
+export async function uploadReceipt(file) {
+  if (!file) throw new Error("no file");
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+  const isImage = file.type?.startsWith("image/");
+  if (!isPdf && !isImage) throw new Error("type");
+  if (file.size > MAX_RECEIPT_BYTES) throw new Error("size");
+  return uploadFile(isImage ? await compressImage(file, { maxDim: 1800, quality: 0.88 }) : file);
+}
+const PROOF_REASONS = {
+  not_yours: "We couldn't find this application on your account.",
+  wrong_status: "This application isn't waiting for payment any more — refresh the page.",
+  receipt_required: "Please upload your receipt first.",
+  coupon_not_found: COUPON_REASONS.not_found, coupon_expired: COUPON_REASONS.expired,
+  coupon_used_up: COUPON_REASONS.used_up, coupon_wrong_course: COUPON_REASONS.wrong_course,
+};
+export async function submitPaymentProof({ applicantId, coupon, receiptUrl, receiptName }) {
+  const { data, error } = await supabase.rpc("submit_payment_proof", { p_applicant_id: applicantId, p_coupon: coupon || null, p_receipt_url: receiptUrl || null, p_receipt_name: receiptName || null });
+  if (error) { console.error("submit_payment_proof failed", error); return { ok: false, message: "We couldn't save that right now. Please try again in a moment." }; }
+  if (data?.ok) return { ok: true, amount: data.amount, percent: data.percent, free: !!data.free };
+  return { ok: false, message: PROOF_REASONS[data?.reason] || "Something went wrong. Please try again." };
+}
+
+// ---- Admin: her private coupon list (readable only by her login).
+export async function fetchCoupons() {
+  const { data, error } = await supabase.from("coupons").select("*").order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function saveCoupon(c) {
+  const row = {
+    code: c.code, percent: c.percent, owner_name: c.owner_name || null, owner_student_id: c.owner_student_id || null,
+    course_ids: c.course_ids || [], expires_at: c.expires_at || null, max_uses: c.max_uses || null, active: !!c.active,
+  };
+  const { error } = await supabase.from("coupons").upsert(row, { onConflict: "code" });
+  if (error) throw error;
+}
+export async function setCouponActive(code, active) {
+  const { error } = await supabase.from("coupons").update({ active }).eq("code", code);
+  if (error) throw error;
+}
+export async function deleteCoupon(code) {
+  const { error } = await supabase.from("coupons").delete().eq("code", code);
+  if (error) throw error;
+}

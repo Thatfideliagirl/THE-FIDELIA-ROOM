@@ -13,6 +13,7 @@ import { buildSubmissionItems, submissionStatusColor, SubmissionBody, Submission
 import { renderIdCard } from "./lib/idcard.js";
 import { uploadFile } from "./lib/storage.js";
 import { compressImage } from "./lib/imageCompress.js";
+import { PaymentPage } from "./payment.jsx";
 import { notifyAdminTaskSubmitted, notifyAdminQuickCheckSubmitted, sendCommunityTaggedEmail } from "./lib/email.js";
 import { SectionHeader, NotifBell, ChatLayout, WelcomeTour, SidebarLink, LogoMark, Spine, TextArea, ProgressBar, ResourceDetail, Field, ChangePasswordCard, RichText, RichTextEditor, DashboardShell, TaskFileList } from "./components.jsx";
 
@@ -1162,7 +1163,8 @@ export function CommunityPost({ post, onLike, onComment }) {
 }
 
 const MAX_COURSES_PER_COHORT = 2;
-export function MyCourses({ student, setStudents, courses, cohorts, applicants, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onExit, onViewSite, onApplyMore, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, onSwitchToTeamAdmin }) {
+export function MyCourses({ student, setStudents, courses, cohorts, applicants, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onExit, onViewSite, onApplyMore, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, onSwitchToTeamAdmin, onApplicantPaid }) {
+  const [payForId, setPayForId] = useState(null);
   const [tab, setTab] = useState("courses"); // "courses" | "explore" | "profile"
   const [openEnrollmentId, setOpenEnrollmentId] = useState(null);
   const [redeemEnrollmentId, setRedeemEnrollmentId] = useState(null);
@@ -1173,7 +1175,8 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   const openCourse = openEnrollment ? courses.find((c) => c.id === openEnrollment.courseId) : null;
   const redeemEnrollment = redeemEnrollmentId ? student.enrollments.find((e) => e.id === redeemEnrollmentId) : null;
   const redeemCourse = redeemEnrollment ? courses.find((c) => c.id === redeemEnrollment.courseId) : null;
-  const pendingApplications = applicants.filter((a) => a.studentRef === student.id && a.status === "pending");
+  const pendingApplications = applicants.filter((a) => a.studentRef === student.id && (a.status === "pending" || a.status === "reviewed" || a.status === "receipt"));
+  const payApplicant = payForId ? applicants.find((a) => a.id === payForId) : null;
   const usedSlots = student.enrollments.length + pendingApplications.length;
   const atCap = usedSlots >= MAX_COURSES_PER_COHORT;
 
@@ -1184,6 +1187,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
     setRedeemEnrollmentId(null); setRedeemCodeInput(""); setRedeemError("");
   }
 
+  if (payApplicant && (payApplicant.status === "reviewed" || payApplicant.status === "receipt")) return <PaymentPage key={payApplicant.id} applicant={payApplicant} course={courses.find((c) => c.id === payApplicant.courseId)} brand={brand} onPaid={onApplicantPaid} onBack={() => setPayForId(null)} onExit={onExit} />;
   if (openEnrollment && openCourse) return <EnrollmentDashboard student={student} setStudents={setStudents} course={openCourse} enrollment={openEnrollment} cohorts={cohorts} tasks={tasks} setTasks={setTasks} resources={resources} community={community} setCommunity={setCommunity} notices={notices} setNotices={setNotices} directThreads={directThreads} setDirectThreads={setDirectThreads} allStudents={allStudents} brand={brand} onBack={() => setOpenEnrollmentId(null)} notifItems={notifItems} notifSeen={notifSeen} onMarkSeen={onMarkSeen} notifCleared={notifCleared} onClearNotif={onClearNotif} />;
   if (redeemEnrollment && redeemCourse) return (
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
@@ -1244,7 +1248,9 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
             {pendingApplications.length > 0 && (
               <div className="mb-8">
                 <div className="f-label text-[12px] mb-3" style={{ color: "#71675A" }}>APPLICATIONS IN REVIEW</div>
-                <div className="flex flex-col gap-2">{pendingApplications.map((a) => <div key={a.id} className="card rounded-xl p-4 flex items-center justify-between"><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">IN REVIEW</span></div>)}</div>
+                <div className="flex flex-col gap-2">{pendingApplications.map((a) => a.status === "pending"
+                  ? <div key={a.id} className="card rounded-xl p-4 flex items-center justify-between"><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">IN REVIEW</span></div>
+                  : <button key={a.id} onClick={() => setPayForId(a.id)} className="card rounded-xl p-4 flex items-center justify-between gap-3 text-left" style={{ borderColor: a.status === "reviewed" ? "var(--accent)" : undefined }}><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: a.status === "reviewed" ? "var(--accent)" : "#E4F3E9", color: a.status === "reviewed" ? "#FAF6EC" : "#2F7D4F", fontWeight: 700 }}>{a.status === "reviewed" ? "REVIEWED — PAY NOW →" : "RECEIPT RECEIVED"}</span></button>)}</div>
               </div>
             )}
             <div className="f-label text-[12px] mb-5" style={{ color: "#71675A" }}>COURSES</div>

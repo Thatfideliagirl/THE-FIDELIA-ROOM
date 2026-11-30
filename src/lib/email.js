@@ -71,7 +71,7 @@ export function sendAcceptanceEmail({ email, name, courseName, accessCode, login
 // Payment details come from her own Branding settings, read server-side --
 // only the fee (specific to this course) travels with the request.
 export function sendApplicationReviewedEmail({ email, name, courseName, price }) {
-  return send("application-reviewed", { email, name, courseName, price });
+  return send("application-reviewed", { email, name, courseName, price, loginUrl: window.location.origin });
 }
 export function sendTaskAssignedEmail({ email, name, taskTitle, courseName, loginUrl, deadlineText }) {
   return send("task-assigned", { email, name, taskTitle, courseName, loginUrl, deadlineText });

@@ -16,6 +16,7 @@ import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
 import { fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";
 import { fetchFreeResourceEmails } from "./lib/leads.js";
+import { PaymentPage } from "./payment.jsx";
 import { sendWelcomeEmail, sendAcceptanceEmail, logSignupBranch, notifyAdminMessageReceived, sendMessageReceivedEmail } from "./lib/email.js";
 import { checkTeamInvite, signUpTeamMember, getMyTeamAccess, logActivity } from "./lib/team.js";
 
@@ -434,7 +435,10 @@ export default function App() {
       if (!isFreshSignIn) return;
     }
     if (myStudent) { setActiveStudent(myStudent); setPage("studentDash"); return; }
-    const myApplicant = [...apps].reverse().find((a) => a.email.toLowerCase() === email.toLowerCase());
+    // If they have more than one application, land on the one that needs something from them:
+    // payment first, then a receipt we're confirming, then whatever is newest.
+    const mine = [...apps].reverse().filter((a) => a.email.toLowerCase() === email.toLowerCase());
+    const myApplicant = mine.find((a) => a.status === "reviewed") || mine.find((a) => a.status === "receipt") || mine[0];
     if (myApplicant) { setActiveApplicant(myApplicant); setPage("inReview"); return; }
     // A real, working login with no matching applicant/student record --
     // e.g. the account got created but the application step right after it
@@ -594,6 +598,8 @@ export default function App() {
       return "Couldn't reach the server — check your connection and try again.";
     }
   }
+  // A student just handed in a receipt (or confirmed a free enrolment): show it straight away.
+  function applicantPaid(patch) { setApplicants((prev) => prev.map((a) => a.id === patch.id ? { ...a, ...patch } : a)); }
   async function acceptApplicant(applicant, cohortId) {
     try {
       const code = genCode();
@@ -649,6 +655,8 @@ export default function App() {
     // dashboard open.
     ...leadRows.filter((l) => l.first_seen && Date.now() - new Date(l.first_seen).getTime() < 7 * 86400000).map((l) => ({ id: `lead-${l.email}`, t: `New on your email list: ${l.email}${l.last_resource ? ` (took "${l.last_resource}")` : ""}`, at: new Date(l.first_seen).getTime() })),
     ...applicants.filter((a) => a.status === "pending").map((a) => ({ id: `ap-${a.id}`, t: `${a.name} applied for a course`, at: a.createdAt })),
+    // A student handed in a payment receipt (or confirmed a free enrolment with a 100% coupon).
+    ...applicants.filter((a) => a.status === "receipt").map((a) => ({ id: `receipt-${a.id}-${a.receiptAt || ""}`, t: `${a.name} ${a.discountPercent === 100 ? "confirmed a free enrolment" : "uploaded a payment receipt"} for ${courses.find((c) => c.id === a.courseId)?.title || "a course"}`, at: a.receiptAt ? new Date(a.receiptAt).getTime() : undefined })),
     // "needs review" covers both a first submission and a resubmission on
     // a task with required links -- the round number keeps the id fresh
     // each time, so a resubmission can't get silently swallowed by the
@@ -755,7 +763,8 @@ export default function App() {
       {page === "testimonials" && <TestimonialsPage testimonials={testimonials} brand={brand} onBack={() => setPage("landing")} />}
       {page === "signup" && <ApplicationForm courses={courses} cohorts={cohorts} presetCourseId={presetCourseId} existingUser={applyingAsExisting} onSubmit={submitApplication} onCancel={() => setPage(applyingAsExisting ? (applyingAsExisting.isReapplicant ? "inReview" : applyingAsExisting.isTeamMember ? "adminDash" : "studentDash") : "landing")} />}
       {page === "login" && <SignInScreen students={students} applicants={applicants} onBack={() => setPage("landing")} onSignIn={handleSignIn} onForgotPassword={handleForgotPassword} onEnterStudent={(s) => { setActiveStudent(s); setPage("studentDash"); }} onEnterApplicant={(a) => { setActiveApplicant(a); setPage("inReview"); }} onEnterAdmin={() => setPage("adminDash")} />}
-      {page === "inReview" && liveApplicant && <InReviewScreen applicant={liveApplicant} onApplyAgain={reapplyCourses.length > 0 && !teamAccess ? startReapply : undefined} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}
+      {page === "inReview" && liveApplicant && (liveApplicant.status === "reviewed" || liveApplicant.status === "receipt") && <PaymentPage key={liveApplicant.id} applicant={liveApplicant} course={courses.find((c) => c.id === liveApplicant.courseId)} brand={brand} onPaid={applicantPaid} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}
+      {page === "inReview" && liveApplicant && liveApplicant.status !== "reviewed" && liveApplicant.status !== "receipt" && <InReviewScreen applicant={liveApplicant} onApplyAgain={reapplyCourses.length > 0 && !teamAccess ? startReapply : undefined} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}
       {page === "resetPassword" && (
         <div className="min-h-screen flex items-center justify-center px-6">
           <div className="reveal in w-full max-w-[420px]">
@@ -851,12 +860,12 @@ export default function App() {
       {page === "studentDash" && liveStudent && pendingEnrollment && <CodeRedeemScreen student={liveStudent} enrollment={pendingEnrollment} onRedeem={() => redeemCode(pendingEnrollment.id)} onExit={handleSignOut} />}
       {page === "studentDash" && liveStudent && !pendingEnrollment && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <MyCourses student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} />
+          <MyCourses onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} />
         </React.Suspense>
       )}
       {page === "adminDash" && teamAccess && teamViewMode === "student" && liveStudent && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <MyCourses student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} onSwitchToTeamAdmin={() => setTeamViewMode("admin")} />
+          <MyCourses onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} onSwitchToTeamAdmin={() => setTeamViewMode("admin")} />
         </React.Suspense>
       )}
       {page === "adminDash" && !(teamAccess && teamViewMode === "student") && (
