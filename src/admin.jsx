@@ -22,7 +22,7 @@ import { fetchFreeResourceEmails, deleteFreeResourceEmail } from "./lib/leads.js
 import { PhotoCleanupTab } from "./photoCleanup.jsx";
 import { CouponsTab } from "./coupons.jsx";
 import { WaitlistTab } from "./waitlist.jsx";
-import { formatLikePrice } from "./lib/payments.js";
+import { formatLikePrice, couponFromAnswers } from "./lib/payments.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges, AnswerValue } from "./submissions.jsx";
 
 // One applicant row, shared by the "pending" and "awaiting payment" queues
@@ -56,7 +56,7 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
   return (
     <div className="card rounded-2xl p-6">
       <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>AWAITING PAYMENT</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "#71675A" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="#A79B84" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
-      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
+      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "#FBF3DC", color: "#6B5516" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form. It is checked when they reach the payment page.</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
             <button disabled={accepting === a.id} onClick={() => onAccept(a)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{accepting === a.id ? "Accepting…" : "Accept & generate code"}</button>
@@ -284,7 +284,41 @@ function MeetingsEditor({ meetings, setMeetings }) {
     </>
   );
 }
-export function ModuleEditor({ course, module, setCourses, onBack }) {
+// Changed a quick check after some students had already passed it? They keep their
+// progress (and every later module stays unlocked) but see the new version and redo it.
+function reassignQuickCheck({ studentIds, courseId, moduleId, setStudents }) {
+  const at = Date.now();
+  setStudents((prev) => prev.map((s) => !studentIds.includes(s.id) ? s : { ...s, enrollments: s.enrollments.map((e) => e.courseId === courseId && e.completedModuleIds.includes(moduleId) ? { ...e, redo: { ...(e.redo || {}), [moduleId]: { at } } } : e) }));
+}
+function ReassignPanel({ course, module, students, setStudents }) {
+  const [picked, setPicked] = useState([]); const [done, setDone] = useState("");
+  if (!setStudents || module.testType === undefined) return null;
+  const rows = students.map((s) => ({ s, e: s.enrollments.find((x) => x.courseId === course.id && x.completedModuleIds.includes(module.id)) })).filter((r) => r.e);
+  const eligible = rows.filter((r) => !r.e.redo?.[module.id]);
+  const waiting = rows.filter((r) => r.e.redo?.[module.id]);
+  if (rows.length === 0) return null;
+  const toggle = (id) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
+  function go() {
+    reassignQuickCheck({ studentIds: picked, courseId: course.id, moduleId: module.id, setStudents });
+    setDone(`Reassigned to ${picked.length} student${picked.length === 1 ? "" : "s"}. They'll see a notice, and the new version next time they open this lesson.`);
+    setPicked([]); setTimeout(() => setDone(""), 6000);
+  }
+  return (
+    <div className="card rounded-2xl p-7 flex flex-col gap-3 mb-6">
+      <div className="f-display text-[18px]" style={{ fontWeight: 800 }}>Reassign this quick check</div>
+      <div className="text-[13.5px]" style={{ color: "#71675A", lineHeight: 1.6 }}>Changed the quick check after some students had already passed it? Tick the ones who should do the new version. They keep their progress and every later module stays unlocked — they just get the updated quick check to answer. <strong>Save your changes above first.</strong></div>
+      {eligible.length === 0 ? <div className="text-[13px]" style={{ color: "#A79B84" }}>Everyone who passed this module has already been reassigned.</div> : (
+        <>
+          <div className="flex items-center gap-3 flex-wrap"><button onClick={() => setPicked(picked.length === eligible.length ? [] : eligible.map((r) => r.s.id))} className="text-[12.5px]" style={{ color: "var(--accent)", fontWeight: 700 }}>{picked.length === eligible.length ? "Clear all" : `Select all ${eligible.length}`}</button></div>
+          <div className="flex flex-col gap-1.5">{eligible.map(({ s }) => <label key={s.id} className="flex items-center gap-2.5 text-[14px] cursor-pointer rounded-lg px-3 py-2" style={{ background: picked.includes(s.id) ? "color-mix(in srgb, var(--accent) 10%, white)" : "#FAF6EC", border: "1px solid #E7DEC9" }}><input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /> <strong>{s.name}</strong> <span className="text-[12px]" style={{ color: "#A79B84" }}>· passed this module</span></label>)}</div>
+          <div className="flex items-center gap-3 flex-wrap"><button disabled={picked.length === 0} onClick={go} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-40">Reassign to {picked.length || "…"} {picked.length === 1 ? "student" : "students"}</button>{done && <span className="text-[13px] accent-text" style={{ fontWeight: 700 }}>{done}</span>}</div>
+        </>
+      )}
+      {waiting.length > 0 && <div className="text-[12.5px]" style={{ color: "#71675A" }}>Waiting to redo it: {waiting.map((r) => r.s.name).join(", ")}</div>}
+    </div>
+  );
+}
+export function ModuleEditor({ course, module, setCourses, onBack, students = [], setStudents }) {
   const [title, setTitle] = useState(module.title); const [brief, setBrief] = useState(module.brief || "");
   const [notes, setNotes] = useState(module.notes || ""); const [videoUrl, setVideoUrl] = useState(module.videoUrl || ""); const [slideUrl, setSlideUrl] = useState(module.slideUrl || "");
   const [slideFile, setSlideFile] = useState(module.slideFile || null);
@@ -439,6 +473,8 @@ export function ModuleEditor({ course, module, setCourses, onBack }) {
         )}
       </div>
 
+      <ReassignPanel course={course} module={module} students={students} setStudents={setStudents} />
+
       <div className="card rounded-2xl p-7 flex flex-col gap-4 mb-6">
         <MeetingsEditor meetings={meetings} setMeetings={setMeetings} />
       </div>
@@ -447,7 +483,7 @@ export function ModuleEditor({ course, module, setCourses, onBack }) {
     </div>
   );
 }
-export function CourseManager({ course, testimonials, setCourses, onBack }) {
+export function CourseManager({ course, testimonials, setCourses, onBack, students = [], setStudents }) {
   const [editingDetails, setEditingDetails] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editingQuestions, setEditingQuestions] = useState(false);
@@ -479,7 +515,7 @@ export function CourseManager({ course, testimonials, setCourses, onBack }) {
   function deleteCourseNow() { setCourses((prev) => prev.filter((c) => c.id !== course.id)); onBack(); }
   function toggleTestimonial(id) { setTestimonialIds((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); }
   const openModule = openModuleId ? course.modules.find((m) => m.id === openModuleId) : null;
-  if (openModule) return <ModuleEditor course={course} module={openModule} setCourses={setCourses} onBack={() => setOpenModuleId(null)} />;
+  if (openModule) return <ModuleEditor course={course} module={openModule} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenModuleId(null)} />;
   return (
     <div>
       <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "#71675A" }}><ArrowLeft size={14} /> Back to courses</button>
@@ -869,11 +905,11 @@ function IdCardTemplateEditor({ template, onSave, onClose }) {
     </div>
   );
 }
-export function CoursesTab({ courses, setCourses, testimonials }) {
+export function CoursesTab({ courses, setCourses, testimonials, students = [], setStudents }) {
   const [showAdd, setShowAdd] = useState(false); const [openCourseId, setOpenCourseId] = useState(null);
   function addCourse(data) { setCourses((prev) => [...prev, { id: "c" + Date.now(), status: "draft", modules: [], ...data }]); }
   const openCourse = openCourseId ? courses.find((c) => c.id === openCourseId) : null;
-  if (openCourse) return <CourseManager course={openCourse} testimonials={testimonials} setCourses={setCourses} onBack={() => setOpenCourseId(null)} />;
+  if (openCourse) return <CourseManager course={openCourse} testimonials={testimonials} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenCourseId(null)} />;
   return (
     <>
       <SectionHeader eyebrow="MANAGE" title="Courses" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add course</button>} />
@@ -920,6 +956,8 @@ function decideQuickCheck({ student, enrollmentId, approve, courses, setStudents
         ...e,
         quickChecks,
         pendingReview: null,
+        // Sent back on a module they had already passed (a redo): ask them to do it again.
+        ...(!approve && e.completedModuleIds.includes(moduleId) && { redo: { ...(e.redo || {}), [moduleId]: { at: decidedAt } } }),
         completedModuleIds: approve ? [...new Set([...e.completedModuleIds, moduleId])] : e.completedModuleIds,
       };
     }),
@@ -2765,7 +2803,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
         {tab === "account" && teamAccess && <TeamAccountTab teamAccess={teamAccess} onUpdate={onUpdateTeamAccess} />}
         {tab === "applicants" && <ApplicantsTab applicants={applicants} setApplicants={setApplicants} onRemove={onRemoveApplicant} students={students} setStudents={setStudents} courses={courses} cohorts={cohorts} onAccept={onAcceptApplicant} />}
         {tab === "cohorts" && <CohortsTab cohorts={cohorts} setCohorts={setCohorts} courses={courses} students={students} />}
-        {tab === "courses" && <CoursesTab courses={courses} setCourses={setCourses} testimonials={testimonials} />}
+        {tab === "courses" && <CoursesTab courses={courses} setCourses={setCourses} testimonials={testimonials} students={students} setStudents={setStudents} />}
         {tab === "meetings" && <AdminMeetingsTab courses={courses} setCourses={setCourses} cohorts={cohorts} students={students} />}
         {tab === "students" && <StudentsTab students={students} setStudents={setStudents} onRemove={onRemoveStudent} applicants={applicants} courses={courses} cohorts={cohorts} tasks={tasks} />}
         {tab === "gradebook" && <GradebookTab students={students} courses={courses} cohorts={cohorts} tasks={tasks} />}

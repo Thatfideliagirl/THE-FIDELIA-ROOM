@@ -741,6 +741,8 @@ export default function App() {
         return [{ id: `modapproved-${e.id}-${mid}`, t: `Your submission for "${mod.title}" was approved — the next module is unlocked` }];
       });
     }),
+    // Fidelia reassigned a quick check she had edited after the student passed it.
+    ...liveStudent.enrollments.flatMap((e) => Object.entries(e.redo || {}).map(([mid, r]) => ({ id: `redo-${e.id}-${mid}-${r.at}`, t: `Fidelia updated a quick check for you to redo: "${courses.find((c) => c.id === e.courseId)?.modules.find((m) => String(m.id) === String(mid))?.title || "a module"}"`, at: r.at }))),
     // A remark Fidelia left on a quick check (any outcome, including ones that passed by themselves).
     ...liveStudent.enrollments.flatMap((e) => (e.quickChecks || []).filter((q) => q.remark && q.remarkAt).map((q) => ({ id: `qcremark-${e.id}-${q.id}-${q.remarkAt}`, t: `Fidelia left a remark on "${courses.find((c) => c.id === e.courseId)?.modules.find((m) => m.id === q.moduleId)?.title || "your quick check"}"`, at: q.remarkAt }))),
     ...liveStudent.enrollments.filter((e) => e.certificateReady).map((e) => ({ id: `cert-${e.id}`, t: "Your certificate is ready to download" })),

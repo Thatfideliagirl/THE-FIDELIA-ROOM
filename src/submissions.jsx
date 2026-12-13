@@ -51,10 +51,12 @@ export function AnswerValue({ module, q, value }) {
 // full-page view in the Submissions inbox.
 export function SubmissionBody({ it, viewer = "admin" }) {
   if (it.kind === "quick") {
-    return it.mod ? <>{normalizeQuestions(it.mod).map((qn, qi) => (
+    // Show the questions as they were worded when this was answered (if saved), else today's.
+    const list = it.q.qs?.length ? it.q.qs.map((s, k) => ({ id: "s" + k, prompt: s.prompt, kind: s.kind })) : it.mod ? normalizeQuestions(it.mod) : null;
+    return list ? <>{list.map((qn, qi) => (
       <div key={qn.id || qi}>
         {qn.prompt && <RichText html={qn.prompt} className="rich-content text-[12px] mb-1.5" style={{ color: "#71675A" }} />}
-        <AnswerValue module={it.mod} q={qn} value={(it.q.proofs || [])[qi]} />
+        <AnswerValue module={it.mod || { testType: "written" }} q={qn} value={(it.q.proofs || [])[qi]} />
       </div>
     ))}{it.q.remark && <div className="text-[13px] rounded-lg px-3 py-2.5" style={{ background: "#FBF3DC", color: "#4A4237", overflowWrap: "anywhere" }}><strong>{viewer === "student" ? "Fidelia's remark" : "Your remark"}:</strong> {it.q.remark}</div>}</> : <div className="text-[13px]" style={{ color: "#A79B84" }}>This module no longer exists, so the questions can't be shown.</div>;
   }

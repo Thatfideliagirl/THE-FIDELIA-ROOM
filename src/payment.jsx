@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { CheckCircle2, ArrowLeft, UploadCloud, FileText, X, Ticket, Landmark, Copy, Mail, ShieldCheck, Check } from "lucide-react";
 import { LogoMark } from "./components.jsx";
 import { GOLD, GOLD_ON_DARK, HERO, BACKDROP, CARD_SHADOW } from "./lib/theme.js";
-import { parsePrice, formatLikePrice, discountedPrice, checkCoupon, uploadReceipt, submitPaymentProof } from "./lib/payments.js";
+import { parsePrice, formatLikePrice, discountedPrice, checkCoupon, uploadReceipt, submitPaymentProof, couponFromAnswers } from "./lib/payments.js";
 
 // What an applicant sees once they have been marked "reviewed": a clear next
 // step (payment), an optional coupon, the amount, where to pay, and a place to
@@ -14,7 +14,8 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
   const price = course?.price || "";
   const priceNum = parsePrice(price);
   const [view, setView] = useState(applicant.status === "receipt" ? "received" : "intro"); // intro | pay | received
-  const [couponInput, setCouponInput] = useState(applicant.couponCode || "");
+  const fromForm = couponFromAnswers(applicant.answers);
+  const [couponInput, setCouponInput] = useState(applicant.couponCode || fromForm || "");
   const [coupon, setCoupon] = useState(applicant.couponCode && applicant.discountPercent ? { valid: true, code: applicant.couponCode, percent: applicant.discountPercent } : null);
   const [couponMsg, setCouponMsg] = useState(""); const [checking, setChecking] = useState(false);
   const [file, setFile] = useState(null); const [preview, setPreview] = useState(null);
@@ -31,6 +32,11 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
     return () => URL.revokeObjectURL(u);
   }, [file]);
 
+  // A code typed on the application form is checked as soon as they reach the payment step.
+  useEffect(() => {
+    if (view === "pay" && !coupon && fromForm && couponInput === fromForm) applyCoupon();
+    // eslint-disable-next-line
+  }, [view]);
   async function applyCoupon() {
     if (!couponInput.trim()) { setCouponMsg("Type a coupon code first."); return; }
     setChecking(true); setCouponMsg("");

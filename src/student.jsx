@@ -223,7 +223,11 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   const module = course.modules[moduleIndex];
   const reviewingPast = moduleIndex !== currentIndex;
   const status = moduleStatus(course, enrollment, module.id);
-  const [justPassed, setJustPassed] = useState(false);
+  // "Redo": Fidelia changed this quick check after the student had already passed it, and
+  // reassigned it. The module stays complete (progress and later modules stay unlocked);
+  // they just get the new version to answer.
+  const redoHere = !!enrollment.redo?.[module.id];
+  const [justPassed, setJustPassed] = useState(false); const [passedRedo, setPassedRedo] = useState(false);
   const hasNext = enrollment.completedModuleIds.length < course.modules.length;
   const pendingHere = enrollment.pendingReview?.moduleId === module.id;
 
@@ -242,7 +246,8 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   function nextSection() { if (sectionIdx < totalSteps - 1) goToSection(sectionIdx + 1); else setLectureStep("summary"); }
   function backSection() { if (sectionIdx > 0) goToSection(sectionIdx - 1); else if (module.brief) setLectureStep("brief"); }
 
-  function completeModule() { updateEnrollment({ completedModuleIds: [...new Set([...enrollment.completedModuleIds, module.id])] }); setJustPassed(true); }
+  function withoutRedo() { const { [module.id]: _r, ...rest } = enrollment.redo || {}; return rest; }
+  function completeModule() { updateEnrollment({ completedModuleIds: [...new Set([...enrollment.completedModuleIds, module.id])], ...(redoHere && { redo: withoutRedo() }) }); setPassedRedo(redoHere); setJustPassed(true); }
   function submitQuiz() { let correct = 0; module.quiz.forEach((q, i) => { if (answers[i] === q.correct) correct++; }); const pct = Math.round((correct / module.quiz.length) * 100); setResult(pct); if (pct >= (module.passPct || 70)) completeModule(); }
   // Each question can ask for something different: typed text, a link, or a
   // picture. Any link/picture question means Fidelia looks at the whole thing.
@@ -265,7 +270,10 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   // without this the answers vanished for good once they were marked.
   function quickCheckLog(at, extra) {
     const { [module.id]: _sent, ...otherDrafts } = enrollment.quickCheckDrafts || {};
-    return { quickChecks: [...(enrollment.quickChecks || []), { id: "qc" + at, moduleId: module.id, proofs, submittedAt: at, ...extra }], quickCheckDrafts: otherDrafts };
+    // qs = the questions exactly as they were worded when answered, so a later edit to the
+    // quick check can never make an old answer look like it belongs to a different question.
+    const qs = checkQuestions.map((q, i) => ({ prompt: q.prompt || "", kind: kinds[i] }));
+    return { quickChecks: [...(enrollment.quickChecks || []), { id: "qc" + at, moduleId: module.id, proofs, submittedAt: at, qs, ...extra }], quickCheckDrafts: otherDrafts, ...(redoHere && { redo: withoutRedo() }) };
   }
   // Half-finished answers are kept (automatically a moment after typing
   // stops, or on "Save draft") so they can leave and come back to it.
@@ -279,7 +287,8 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
     updateEnrollment({ quickCheckDrafts: { ...(enrollment.quickCheckDrafts || {}), [module.id]: proofs } });
     setDraftSavedAt(Date.now());
   }
-  const canDraft = status === "current" && !pendingHere && ["written", "file-upload", "milestone"].includes(module.testType);
+  const canAnswer = (status === "current" || (status === "complete" && redoHere)) && !pendingHere;
+  const canDraft = canAnswer && ["written", "file-upload", "milestone"].includes(module.testType);
   useEffect(() => {
     if (!canDraft || !proofs.some(hasText)) return;
     draftTimer.current = setTimeout(saveDraft, 2500);
@@ -316,7 +325,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
     <div className="min-h-screen px-10 md:px-16 py-12 max-w-[600px] mx-auto flex flex-col items-center text-center justify-center" style={{ minHeight: "70vh" }}>
       <CheckCircle2 size={48} color="var(--accent)" className="mb-5" />
       <div className="f-display text-[28px] mb-3" style={{ fontWeight: 800 }}>Well done — you passed!</div>
-      <div className="text-[15px] mb-8" style={{ color: "#71675A" }}>{hasNext ? "The next module is unlocked." : "That was the last module — nicely done."}</div>
+      <div className="text-[15px] mb-8" style={{ color: "#71675A" }}>{passedRedo ? "Thanks — your updated quick check is done. Everything you've unlocked stays unlocked." : hasNext ? "The next module is unlocked." : "That was the last module — nicely done."}</div>
       <div className="flex gap-3">{hasNext && <button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onNext ? onNext() : setJustPassed(false); }} className="btn-primary rounded-full px-7 py-3.5 text-[15px]" style={{ fontWeight: 700 }}>Continue to next module</button>}<button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onBack(); }} className="btn-ghost rounded-full px-7 py-3.5 text-[15px]">Back to your path</button></div>
     </div>
   );
@@ -467,9 +476,10 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
       {view === "check" && (
         <div className="card rounded-2xl p-5 md:p-8">
           {(() => { const last = (enrollment.quickChecks || []).filter((q) => q.moduleId === module.id).sort((a, b) => b.submittedAt - a.submittedAt)[0]; return last?.remark ? <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "#4A4237", overflowWrap: "anywhere" }}><div className="f-label text-[10px] mb-1" style={{ color: "#8A6A1F" }}>REMARK FROM FIDELIA</div>{last.remark}</div> : null; })()}
-          {status === "complete" && <div className="flex items-center gap-3" style={{ color: "var(--accent)" }}><CheckCircle2 size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>You've completed this module's quick check.</span></div>}
-          {status !== "complete" && pendingHere && <div className="flex items-center gap-3" style={{ color: "#71675A" }}><Clock size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>Submitted — awaiting review. You'll be notified once it's graded.</span></div>}
-          {status === "current" && !pendingHere && module.testType === "multiple-choice" && (
+          {status === "complete" && redoHere && !pendingHere && <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This quick check has been updated.</strong> Fidelia asked you to complete the new version below. Your progress and the modules after this one stay unlocked.</div>}
+          {status === "complete" && !redoHere && <div className="flex items-center gap-3" style={{ color: "var(--accent)" }}><CheckCircle2 size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>You've completed this module's quick check.</span></div>}
+          {pendingHere && <div className="flex items-center gap-3" style={{ color: "#71675A" }}><Clock size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>Submitted — awaiting review. You'll be notified once it's graded.</span></div>}
+          {canAnswer && module.testType === "multiple-choice" && (
             <>
               <div className="f-display text-[19px] mb-5" style={{ fontWeight: 700 }}>Quick check — {module.passPct}% to pass</div>
               {module.quiz.map((q, qi) => <div key={qi} className="mb-6"><div className="text-[15px] mb-3" style={{ fontWeight: 600 }}>{q.q}</div><div className="flex flex-col gap-2">{q.options.map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[14px] rounded-lg px-4 py-2.5" style={{ background: answers[qi] === oi ? "color-mix(in srgb, var(--accent) 10%, white)" : "#FAF6EC", border: answers[qi] === oi ? "1.5px solid var(--accent)" : "1px solid #E7DEC9" }}><input type="radio" name={`q${qi}`} checked={answers[qi] === oi} onChange={() => setAnswers((a) => ({ ...a, [qi]: oi }))} /> {o}</label>)}</div></div>)}
@@ -477,8 +487,8 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
               <button onClick={submitQuiz} className="btn-primary rounded-lg px-6 py-3 text-[14px]">Submit answers</button>
             </>
           )}
-          {status === "current" && !pendingHere && module.testType === "checklist" && <><div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>Self-check</div><button onClick={completeModule} className="btn-primary rounded-lg px-6 py-3 text-[14px]">I've completed this module</button></>}
-          {status === "current" && !pendingHere && (module.testType === "written" || module.testType === "file-upload" || module.testType === "milestone") && (
+          {canAnswer && module.testType === "checklist" && <><div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>Self-check</div><button onClick={completeModule} className="btn-primary rounded-lg px-6 py-3 text-[14px]">I've completed this module</button></>}
+          {canAnswer && (module.testType === "written" || module.testType === "file-upload" || module.testType === "milestone") && (
             <>
               <div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>{module.testType === "written" ? "Written response" : module.testType === "milestone" ? "Milestone project" : `Upload your work${module.proofType === "document" ? " (document)" : ""}`}</div>
               <div className="flex flex-col gap-6">

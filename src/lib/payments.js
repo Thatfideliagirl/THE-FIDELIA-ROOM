@@ -20,6 +20,15 @@ export function discountedPrice(priceText, percent) {
   return Math.round(n * (100 - percent)) / 100;
 }
 
+// ---- A coupon typed on the application form travels with the application as one
+// extra answer ("COUPON:MAV20"), so no database change is needed. The payment page
+// finds it, fills the box and checks it for real.
+export const COUPON_ANSWER_PREFIX = "COUPON:";
+export function couponFromAnswers(answers) {
+  const hit = (answers || []).find((a) => typeof a === "string" && a.startsWith(COUPON_ANSWER_PREFIX));
+  return hit ? hit.slice(COUPON_ANSWER_PREFIX.length).trim().toUpperCase() : "";
+}
+
 // ---- Coupons, as a student sees them: ask "is this code OK for my course?" and
 // get back yes/no (never the list of codes).
 const COUPON_REASONS = {
