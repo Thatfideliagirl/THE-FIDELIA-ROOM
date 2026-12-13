@@ -14,7 +14,7 @@ import { renderTestimonialCard } from "./lib/testimonial.js";
 import { Field, SectionHeader, NotifBell, ChatLayout, SidebarLink, LogoMark, TextArea, SelectF, ImgField, FileField, TaskFileList, ChangePasswordCard, RichTextEditor, RichText, DashboardShell, WelcomeTour, TEAM_TOUR_STEPS } from "./components.jsx";
 import { CommunityPanel, SOCIAL_PLATFORMS } from "./student.jsx";
 import { fetchTeamMembers, addTeamMember, updateTeamMember, removeTeamMember, fetchTeamActivity, updateMyTeamProfile, markTourSeen } from "./lib/team.js";
-import { sendFreeResourceThanks, sendAcceptanceEmail, sendTaskAssignedEmail, sendTaskDecisionEmail, sendQuickCheckDecisionEmail, sendApplicationReviewedEmail, sendNoticeEmail } from "./lib/email.js";
+import { sendQuickCheckReassignedEmail, sendFreeResourceThanks, sendAcceptanceEmail, sendTaskAssignedEmail, sendTaskDecisionEmail, sendQuickCheckDecisionEmail, sendApplicationReviewedEmail, sendNoticeEmail } from "./lib/email.js";
 import { EMAIL_TEMPLATE_KEYS, EMAIL_STARTERS, VAR_LABELS, SAMPLE_VARS, fillTemplate, fillTemplatePlain } from "./lib/emailDefaults.js";
 import { prepareImage } from "./lib/imageCompress.js";
 import { uploadFile } from "./lib/storage.js";
@@ -103,7 +103,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     const stu = (students || []).find((s) => s.email.toLowerCase() === a.email.toLowerCase());
     const code = stu?.enrollments.find((e) => e.courseId === a.courseId)?.code;
     if (!code) { setEmailNote({ ok: false, text: `Couldn't find ${a.name}'s access code. Open them in Students to see or reissue it.` }); return; }
-    const out = await sendAcceptanceEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title || "your course", accessCode: code, loginUrl: window.location.origin });
+    const out = await sendAcceptanceEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title || "your course", accessCode: code, loginUrl: window.location.origin, couponWording: !!course(a.courseId)?.couponCourse || a.discountPercent === 100 });
     setEmailNote(out.ok ? { ok: true, text: `Access-code email re-sent to ${a.email} ✓` } : { ok: false, text: `Still couldn't send it (${out.message}).` });
   }
   // A separate stage from Accept, not a replacement for it -- this tells
@@ -112,7 +112,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   // same as for any other applicant.
   async function markReviewed(a) {
     setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "reviewed" } : x));
-    const out = await sendApplicationReviewedEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title, price: course(a.courseId)?.price });
+    const out = await sendApplicationReviewedEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title, price: course(a.courseId)?.price, couponCourse: !!course(a.courseId)?.couponCourse });
     setEmailNote(out?.ok ? { ok: true, text: `Payment-info email sent to ${a.email} ✓` } : { ok: false, text: `Marked reviewed, but the payment email did NOT go out (${out?.message || "unknown reason"}).` });
   }
   function decline(a) { setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "declined" } : x)); }
@@ -291,27 +291,40 @@ function reassignQuickCheck({ studentIds, courseId, moduleId, setStudents }) {
   setStudents((prev) => prev.map((s) => !studentIds.includes(s.id) ? s : { ...s, enrollments: s.enrollments.map((e) => e.courseId === courseId && e.completedModuleIds.includes(moduleId) ? { ...e, redo: { ...(e.redo || {}), [moduleId]: { at } } } : e) }));
 }
 function ReassignPanel({ course, module, students, setStudents }) {
-  const [picked, setPicked] = useState([]); const [done, setDone] = useState("");
-  if (!setStudents || module.testType === undefined) return null;
-  const rows = students.map((s) => ({ s, e: s.enrollments.find((x) => x.courseId === course.id && x.completedModuleIds.includes(module.id)) })).filter((r) => r.e);
+  const [picked, setPicked] = useState([]); const [done, setDone] = useState(""); const touched = useRef(false);
+  const rows = (students || []).map((s) => ({ s, e: s.enrollments.find((x) => x.courseId === course.id && x.completedModuleIds.includes(module.id)) })).filter((r) => r.e);
   const eligible = rows.filter((r) => !r.e.redo?.[module.id]);
   const waiting = rows.filter((r) => r.e.redo?.[module.id]);
-  if (rows.length === 0) return null;
-  const toggle = (id) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
-  function go() {
+  // When did each person pass it? (the latest approved/passed record of this module's quick check)
+  const passedAt = (e) => { const t = (e.quickChecks || []).filter((q) => q.moduleId === module.id && (q.outcome === "approved" || q.outcome === "passed")).map((q) => q.decidedAt || q.submittedAt || 0); return t.length ? Math.max(...t) : null; };
+  const edited = module.checkEditedAt || 0;
+  const after = edited ? eligible.filter((r) => { const t = passedAt(r.e); return t && t > edited; }) : [];
+  const before = edited ? eligible.filter((r) => !after.includes(r)) : eligible;
+  // Start with the people who passed before the change ticked -- they're the ones who need it.
+  useEffect(() => { if (!touched.current && before.length) setPicked(before.map((r) => r.s.id)); }, [before.length, edited]);
+  if (!setStudents || rows.length === 0) return null;
+  const toggle = (id) => { touched.current = true; setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); };
+  async function go() {
+    const chosen = rows.filter((r) => picked.includes(r.s.id));
     reassignQuickCheck({ studentIds: picked, courseId: course.id, moduleId: module.id, setStudents });
-    setDone(`Reassigned to ${picked.length} student${picked.length === 1 ? "" : "s"}. They'll see a notice, and the new version next time they open this lesson.`);
-    setPicked([]); setTimeout(() => setDone(""), 6000);
+    let sent = 0;
+    for (const { s } of chosen) { if (s.email) { const out = await sendQuickCheckReassignedEmail({ email: s.email, name: s.name, moduleTitle: module.title, courseName: course.title }); if (out?.ok) sent++; } }
+    setDone(`Reassigned to ${picked.length} student${picked.length === 1 ? "" : "s"} — ${sent} emailed${sent < picked.length ? ` (${picked.length - sent} couldn't be emailed; they still see it in the app)` : ""}.`);
+    setPicked([]); touched.current = true; setTimeout(() => setDone(""), 9000);
   }
+  const rowEl = ({ s }, note) => <label key={s.id} className="flex items-center gap-2.5 text-[14px] cursor-pointer rounded-lg px-3 py-2" style={{ background: picked.includes(s.id) ? "color-mix(in srgb, var(--accent) 10%, white)" : "#FAF6EC", border: "1px solid #E7DEC9" }}><input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /> <strong>{s.name}</strong> <span className="text-[12px]" style={{ color: "#A79B84" }}>· {note}</span></label>;
   return (
     <div className="card rounded-2xl p-7 flex flex-col gap-3 mb-6">
       <div className="f-display text-[18px]" style={{ fontWeight: 800 }}>Reassign this quick check</div>
-      <div className="text-[13.5px]" style={{ color: "#71675A", lineHeight: 1.6 }}>Changed the quick check after some students had already passed it? Tick the ones who should do the new version. They keep their progress and every later module stays unlocked — they just get the updated quick check to answer. <strong>Save your changes above first.</strong></div>
+      <div className="text-[13.5px]" style={{ color: "#71675A", lineHeight: 1.6 }}>Changed the quick check after some students had already passed it? Tick the ones who should do the new version. They keep their progress and every later module stays unlocked. <strong>Each person you reassign gets an email and an in-app notice straight away.</strong> Save your changes above first.</div>
       {eligible.length === 0 ? <div className="text-[13px]" style={{ color: "#A79B84" }}>Everyone who passed this module has already been reassigned.</div> : (
         <>
-          <div className="flex items-center gap-3 flex-wrap"><button onClick={() => setPicked(picked.length === eligible.length ? [] : eligible.map((r) => r.s.id))} className="text-[12.5px]" style={{ color: "var(--accent)", fontWeight: 700 }}>{picked.length === eligible.length ? "Clear all" : `Select all ${eligible.length}`}</button></div>
-          <div className="flex flex-col gap-1.5">{eligible.map(({ s }) => <label key={s.id} className="flex items-center gap-2.5 text-[14px] cursor-pointer rounded-lg px-3 py-2" style={{ background: picked.includes(s.id) ? "color-mix(in srgb, var(--accent) 10%, white)" : "#FAF6EC", border: "1px solid #E7DEC9" }}><input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /> <strong>{s.name}</strong> <span className="text-[12px]" style={{ color: "#A79B84" }}>· passed this module</span></label>)}</div>
-          <div className="flex items-center gap-3 flex-wrap"><button disabled={picked.length === 0} onClick={go} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-40">Reassign to {picked.length || "…"} {picked.length === 1 ? "student" : "students"}</button>{done && <span className="text-[13px] accent-text" style={{ fontWeight: 700 }}>{done}</span>}</div>
+          {edited > 0 && <div className="f-label text-[11px]" style={{ color: "#8A6A1F" }}>PASSED BEFORE YOUR CHANGES ({before.length}) — these need the new version</div>}
+          <div className="flex flex-col gap-1.5">{before.length === 0 ? <div className="text-[13px]" style={{ color: "#A79B84" }}>Nobody passed it before your changes.</div> : before.map((r) => rowEl(r, "passed this module"))}</div>
+          {after.length > 0 && <><div className="f-label text-[11px] mt-2" style={{ color: "#71675A" }}>PASSED AFTER YOUR CHANGES ({after.length}) — they already saw the new version</div><div className="flex flex-col gap-1.5">{after.map((r) => rowEl(r, "passed after your change"))}</div></>}
+          <div className="flex items-center gap-4 flex-wrap"><button onClick={() => { touched.current = true; setPicked(picked.length === eligible.length ? [] : eligible.map((r) => r.s.id)); }} className="text-[12.5px]" style={{ color: "var(--accent)", fontWeight: 700 }}>{picked.length === eligible.length ? "Clear all" : `Tick everyone (${eligible.length})`}</button></div>
+          {picked.length > 30 && <div className="text-[12.5px]" style={{ color: "#B2572B" }}>That's {picked.length} emails — the free email plan allows about 100 a day.</div>}
+          <div className="flex items-center gap-3 flex-wrap"><button disabled={picked.length === 0} onClick={go} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-40">Reassign &amp; email {picked.length || "…"} {picked.length === 1 ? "student" : "students"}</button>{done && <span className="text-[13px] accent-text" style={{ fontWeight: 700 }}>{done}</span>}</div>
         </>
       )}
       {waiting.length > 0 && <div className="text-[12.5px]" style={{ color: "#71675A" }}>Waiting to redo it: {waiting.map((r) => r.s.name).join(", ")}</div>}
@@ -360,7 +373,9 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
   function addVideo() { setVideos((v) => [...v, { id: "v" + Date.now(), label: "", url: "", file: null }]); }
   function updateVideo(i, patch) { setVideos((v) => v.map((item, idx) => idx === i ? { ...item, ...patch } : item)); }
   function removeVideo(i) { setVideos((v) => v.filter((_, idx) => idx !== i)); }
-  function save() { setCourses((prev) => prev.map((c) => c.id !== course.id ? c : { ...c, modules: c.modules.map((m) => m.id !== module.id ? m : { ...m, title, brief, notes, summary, videoUrl, slideUrl, slideFile, slideDescription, testType, passPct: Number(passPct), proofType, linkType, questions, quiz, meetings, videoIntro, videos, resourceFiles: resourceFiles.filter((r) => r.file), autoGradeOnly: autoGradeOnly && allWrittenQs }) })); onBack(); }
+  // Did she change the quick check itself (not just the lesson)? Remembered so we know who passed before the change.
+  const checkChanged = JSON.stringify({ t: testType, q: testType === "multiple-choice" ? null : questions, z: quiz }) !== JSON.stringify({ t: module.testType, q: module.testType === "multiple-choice" ? null : normalizeQuestions(module), z: module.quiz || [] });
+  function save() { setCourses((prev) => prev.map((c) => c.id !== course.id ? c : { ...c, modules: c.modules.map((m) => m.id !== module.id ? m : { ...m, title, brief, notes, summary, videoUrl, slideUrl, slideFile, slideDescription, testType, passPct: Number(passPct), proofType, linkType, questions, quiz, ...(checkChanged && { checkEditedAt: Date.now() }), meetings, videoIntro, videos, resourceFiles: resourceFiles.filter((r) => r.file), autoGradeOnly: autoGradeOnly && allWrittenQs }) })); onBack(); }
   const [confirmDelete, setConfirmDelete] = useState(false);
   function deleteModuleNow() { setCourses((prev) => prev.map((c) => c.id !== course.id ? c : { ...c, modules: c.modules.filter((m) => m.id !== module.id) })); onBack(); }
   return (
@@ -497,7 +512,8 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
   // Free text, not a number -- she types the fee however she wants it shown
   // ("₦50,000", "$200"), not something this app converts or calculates.
   const [price, setPrice] = useState(course.price || ""); const [showPrice, setShowPrice] = useState(course.showPrice ?? false);
-  function saveDetails() { setCourses((prev) => prev.map((c) => c.id !== course.id ? c : { ...c, title, tagline, audience, description, durationWeeks: Number(durationWeeks), level, image, testimonialIds, outcomes, price, showPrice })); setEditingDetails(false); }
+  const [couponCourse, setCouponCourse] = useState(!!course.couponCourse);
+  function saveDetails() { setCourses((prev) => prev.map((c) => c.id !== course.id ? c : { ...c, title, tagline, audience, description, durationWeeks: Number(durationWeeks), level, image, testimonialIds, outcomes, price, showPrice, couponCourse })); setEditingDetails(false); }
   function saveQuestions() { setCourses((prev) => prev.map((c) => c.id !== course.id ? c : { ...c, applicationQuestions: questions })); setEditingQuestions(false); }
   function addModule() { if (!newModTitle) return; setCourses((prev) => prev.map((c) => c.id !== course.id ? c : { ...c, modules: [...c.modules, { id: Date.now(), title: newModTitle, brief: "", notes: "", videoUrl: "", slideUrl: "", testType: "checklist" }] })); setNewModTitle(""); setAddingModule(false); }
   function moveModule(index, dir) {
@@ -546,6 +562,10 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
               <span>Show this fee on the public course page</span>
             </label>
           </div>
+          <label className="flex items-start gap-2.5 text-[13.5px] rounded-lg p-3" style={{ background: "#FBF3DC", border: "1px solid #EADFC6", cursor: "pointer" }}>
+            <input type="checkbox" className="mt-1" checked={couponCourse} onChange={(e) => setCouponCourse(e.target.checked)} />
+            <span><strong>This is a coupon-based course</strong><span className="block text-[12.5px]" style={{ color: "#6B5516", fontWeight: 400 }}>Students are asked for a coupon code instead of being shown a fee or your account details. The "reviewed" and "access code" emails use their own coupon wording (edit them under Branding → Email templates). A partial coupon still shows the amount and payment details.</span></span>
+          </label>
           <div>
             <div className="f-label text-[11px] mb-2" style={{ color: "#71675A" }}>WHAT YOU'LL LEARN (shown as bullet points on the course page)</div>
             <div className="flex flex-col gap-2">{outcomes.map((o, i) => <div key={i} className="flex items-center gap-2"><input className="input-field rounded-lg px-3.5 py-2 text-[14px]" value={o} onChange={(e) => setOutcomes((prev) => prev.map((x, idx) => idx === i ? e.target.value : x))} /><button onClick={() => setOutcomes((prev) => prev.filter((_, idx) => idx !== i))}><X size={16} color="#A79B84" /></button></div>)}</div>

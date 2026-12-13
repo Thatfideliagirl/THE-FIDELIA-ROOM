@@ -627,7 +627,8 @@ export default function App() {
       }
       const acceptedApplicant = await updateApplicant(applicant.id, { ...applicant, status: "accepted" });
       setApplicants((prev) => prev.map((a) => a.id === acceptedApplicant.id ? acceptedApplicant : a));
-      const out = await sendAcceptanceEmail({ email: applicant.email, name: applicant.name, courseName: courses.find((c) => c.id === applicant.courseId)?.title || "your course", accessCode: code, loginUrl: window.location.origin });
+      const acceptCourse = courses.find((c) => c.id === applicant.courseId);
+      const out = await sendAcceptanceEmail({ email: applicant.email, name: applicant.name, courseName: acceptCourse?.title || "your course", accessCode: code, loginUrl: window.location.origin, couponWording: !!acceptCourse?.couponCourse || applicant.discountPercent === 100 });
       return { name: applicant.name, email: applicant.email, emailOk: !!out?.ok, emailMessage: out?.message };
     } catch (e) {
       console.error("acceptApplicant failed", e);

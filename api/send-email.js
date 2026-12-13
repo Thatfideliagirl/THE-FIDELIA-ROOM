@@ -126,7 +126,9 @@ function filesBox(files) {
 // or the button that actually links anywhere.
 function extra(templateKey, vars) {
   if (templateKey === "application-reviewed") return paymentBox(vars.price, vars.paymentDetails) + `<div style="margin:0 0 4px;">${button("Open your payment page", vars.loginUrl || SITE_URL)}</div><div style="margin:10px 0 0;font-size:13px;line-height:1.6;color:${BRAND.muted};">Sign in to see your amount, add a coupon code if you have one, and upload your receipt after paying.</div>`;
-  if (templateKey === "acceptance") return accessCodeBox(vars.accessCode) + (vars.loginUrl ? button("Sign in to FJ Room", vars.loginUrl) : "");
+  if (templateKey === "application-reviewed-coupon") return `<div style="margin:0 0 4px;">${button("Open your enrolment page", vars.loginUrl || SITE_URL)}</div>`;
+  if (templateKey === "quickcheck-reassigned") return button("Open the quick check", vars.loginUrl || SITE_URL);
+  if (templateKey === "acceptance" || templateKey === "acceptance-coupon") return accessCodeBox(vars.accessCode) + (vars.loginUrl ? button("Sign in to FJ Room", vars.loginUrl) : "");
   if (templateKey === "task-assigned") return deadlineLine(vars.deadlineText) + button("View the task", vars.loginUrl || SITE_URL);
   if (templateKey === "task-submitted" || templateKey === "quickcheck-submitted") return button("Review it", SITE_URL);
   if (templateKey === "task-approved" || templateKey === "quickcheck-approved") return button("Continue", vars.loginUrl || SITE_URL);
@@ -189,7 +191,7 @@ export async function sendTemplatedEmail({ kind, email, name, courseName, access
   // She wants a quiet copy of her own when an application comes in, same as
   // the old EmailJS setup used to send her -- a BCC, not a second email, so
   // it never shows the applicant another recipient.
-  const bcc = (templateKey === "welcome" || templateKey === "acceptance" || templateKey === "application-reviewed") && String(to).toLowerCase() !== ADMIN_EMAIL.toLowerCase() ? [ADMIN_EMAIL] : undefined;
+  const bcc = (["welcome", "acceptance", "application-reviewed", "acceptance-coupon", "application-reviewed-coupon"].includes(templateKey)) && String(to).toLowerCase() !== ADMIN_EMAIL.toLowerCase() ? [ADMIN_EMAIL] : undefined;
 
   try {
     const r = await fetch("https://api.resend.com/emails", {

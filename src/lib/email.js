@@ -65,13 +65,18 @@ export function logSignupBranch() {}
 export function sendWelcomeEmail({ email, name, courseName }) {
   return send("welcome", { email, name, courseName });
 }
-export function sendAcceptanceEmail({ email, name, courseName, accessCode, loginUrl }) {
-  return send("acceptance", { email, name, courseName, accessCode, loginUrl });
+export function sendAcceptanceEmail({ email, name, courseName, accessCode, loginUrl, couponWording }) {
+  return send(couponWording ? "acceptance-coupon" : "acceptance", { email, name, courseName, accessCode, loginUrl });
 }
 // Payment details come from her own Branding settings, read server-side --
 // only the fee (specific to this course) travels with the request.
-export function sendApplicationReviewedEmail({ email, name, courseName, price }) {
+export function sendApplicationReviewedEmail({ email, name, courseName, price, couponCourse }) {
+  if (couponCourse) return send("application-reviewed-coupon", { email, name, courseName, loginUrl: window.location.origin });
   return send("application-reviewed", { email, name, courseName, price, loginUrl: window.location.origin });
+}
+// Sent to a student when a quick check she changed is reassigned to them.
+export function sendQuickCheckReassignedEmail({ email, name, moduleTitle, courseName }) {
+  return send("quickcheck-reassigned", { email, name, moduleTitle, courseName, loginUrl: window.location.origin });
 }
 export function sendTaskAssignedEmail({ email, name, taskTitle, courseName, loginUrl, deadlineText }) {
   return send("task-assigned", { email, name, taskTitle, courseName, loginUrl, deadlineText });
