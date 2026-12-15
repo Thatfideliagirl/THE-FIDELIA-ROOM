@@ -249,13 +249,15 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 
   function withoutRedo() { const { [module.id]: _r, ...rest } = enrollment.redo || {}; return rest; }
   function completeModule() { updateEnrollment({ completedModuleIds: [...new Set([...enrollment.completedModuleIds, module.id])], ...(redoHere && { redo: withoutRedo() }) }); setPassedRedo(redoHere); setJustPassed(true); }
+  function finishTimedQuiz(list) { let correct = 0; module.quiz.forEach((q, i) => { if (list[i] === q.correct) correct++; }); const pct = Math.round((correct / module.quiz.length) * 100); setResult(pct); if (pct >= (module.passPct || 70)) completeModule(); }
   function submitQuiz() { let correct = 0; module.quiz.forEach((q, i) => { if (answers[i] === q.correct) correct++; }); const pct = Math.round((correct / module.quiz.length) * 100); setResult(pct); if (pct >= (module.passPct || 70)) completeModule(); }
   // Each question can ask for something different: typed text, a link, or a
   // picture. Any link/picture question means Fidelia looks at the whole thing.
   const kinds = checkQuestions.map((q) => questionKind(module, q));
   const needsReview = kinds.some((k) => k !== "written");
   // Timed: at least one question has a time limit -> questions come one by one with countdowns (see timedcheck.jsx).
-  const timedMode = ["written", "file-upload", "milestone"].includes(module.testType) && checkQuestions.some((q) => Number(q.timeLimit) > 0);
+  const mcTimed = module.testType === "multiple-choice" && (module.quiz || []).some((q) => Number(q.timeLimit) > 0);
+  const timedMode = mcTimed || (["written", "file-upload", "milestone"].includes(module.testType) && checkQuestions.some((q) => Number(q.timeLimit) > 0));
   const linkTypes = checkQuestions.map((q) => LINK_TYPES.find((t) => t.key === questionLinkTypeKey(module, q)) || LINK_TYPES.find((t) => t.key === "other"));
   const linkValids = checkQuestions.map((_, i) => kinds[i] === "link" && linkTypes[i]?.test((proofs[i] || "").trim()));
   const [uploadingIdx, setUploadingIdx] = useState(null); const [uploadErr, setUploadErr] = useState("");
@@ -483,7 +485,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
           {status === "complete" && redoHere && !pendingHere && <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This quick check has been updated.</strong> Fidelia asked you to complete the new version below. Your progress and the modules after this one stay unlocked.</div>}
           {status === "complete" && !redoHere && <div className="flex items-center gap-3" style={{ color: "var(--accent)" }}><CheckCircle2 size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>You've completed this module's quick check.</span></div>}
           {pendingHere && <div className="flex items-center gap-3" style={{ color: "#71675A" }}><Clock size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>Submitted — awaiting review. You'll be notified once it's graded.</span></div>}
-          {canAnswer && module.testType === "multiple-choice" && (
+          {canAnswer && !mcTimed && module.testType === "multiple-choice" && (
             <>
               <div className="f-display text-[19px] mb-5" style={{ fontWeight: 700 }}>Quick check — {module.passPct}% to pass</div>
               {module.quiz.map((q, qi) => <div key={qi} className="mb-6"><div className="text-[15px] mb-3" style={{ fontWeight: 600 }}>{q.q}</div><div className="flex flex-col gap-2">{q.options.map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[14px] rounded-lg px-4 py-2.5" style={{ background: answers[qi] === oi ? "color-mix(in srgb, var(--accent) 10%, white)" : "#FAF6EC", border: answers[qi] === oi ? "1.5px solid var(--accent)" : "1px solid #E7DEC9" }}><input type="radio" name={`q${qi}`} checked={answers[qi] === oi} onChange={() => setAnswers((a) => ({ ...a, [qi]: oi }))} /> {o}</label>)}</div></div>)}
@@ -492,7 +494,9 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
             </>
           )}
           {canAnswer && module.testType === "checklist" && <><div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>Self-check</div><button onClick={completeModule} className="btn-primary rounded-lg px-6 py-3 text-[14px]">I've completed this module</button></>}
-          {canAnswer && timedMode && <TimedCheck module={module} questions={checkQuestions} kinds={kinds} linkTypes={linkTypes} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers, hints) => submitForReview(answers, hints)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
+          {canAnswer && mcTimed && result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "#B04A3A", fontWeight: 700 }}>You scored {result}% — {module.passPct || 70}% is needed to pass. Look back over the lesson, then use another attempt below.</div>}
+          {canAnswer && mcTimed && <TimedCheck module={module} questions={module.quiz.map((q) => ({ prompt: q.q, options: q.options, timeLimit: q.timeLimit }))} kinds={module.quiz.map(() => "choice")} linkTypes={[]} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers) => finishTimedQuiz(answers)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
+          {canAnswer && timedMode && !mcTimed && <TimedCheck module={module} questions={checkQuestions} kinds={kinds} linkTypes={linkTypes} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers, hints) => submitForReview(answers, hints)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
           {canAnswer && !timedMode && (module.testType === "written" || module.testType === "file-upload" || module.testType === "milestone") && (
             <>
               <div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>{module.testType === "written" ? "Written response" : module.testType === "milestone" ? "Milestone project" : `Upload your work${module.proofType === "document" ? " (document)" : ""}`}</div>
