@@ -14,8 +14,9 @@ import { renderIdCard } from "./lib/idcard.js";
 import { uploadFile } from "./lib/storage.js";
 import { compressImage } from "./lib/imageCompress.js";
 import { PaymentPage } from "./payment.jsx";
+import { TimedCheck } from "./timedcheck.jsx";
 import { GOLD_ON_DARK, HERO } from "./lib/theme.js";
-import { notifyAdminTaskSubmitted, notifyAdminQuickCheckSubmitted, sendCommunityTaggedEmail } from "./lib/email.js";
+import { notifyAdminTaskSubmitted, notifyAdminQuickCheckSubmitted, notifyAdminAttemptsRequested, sendCommunityTaggedEmail } from "./lib/email.js";
 import { SectionHeader, NotifBell, ChatLayout, WelcomeTour, SidebarLink, LogoMark, Spine, TextArea, ProgressBar, ResourceDetail, Field, ChangePasswordCard, RichText, RichTextEditor, DashboardShell, TaskFileList } from "./components.jsx";
 
 // List markers (•, ‣, etc.) are sometimes present as literal characters
@@ -253,6 +254,8 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   // picture. Any link/picture question means Fidelia looks at the whole thing.
   const kinds = checkQuestions.map((q) => questionKind(module, q));
   const needsReview = kinds.some((k) => k !== "written");
+  // Timed: at least one question has a time limit -> questions come one by one with countdowns (see timedcheck.jsx).
+  const timedMode = ["written", "file-upload", "milestone"].includes(module.testType) && checkQuestions.some((q) => Number(q.timeLimit) > 0);
   const linkTypes = checkQuestions.map((q) => LINK_TYPES.find((t) => t.key === questionLinkTypeKey(module, q)) || LINK_TYPES.find((t) => t.key === "other"));
   const linkValids = checkQuestions.map((_, i) => kinds[i] === "link" && linkTypes[i]?.test((proofs[i] || "").trim()));
   const [uploadingIdx, setUploadingIdx] = useState(null); const [uploadErr, setUploadErr] = useState("");
@@ -268,12 +271,12 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   // Every quick check attempt is kept as its own record (the answers
   // included). pendingReview is wiped the moment a decision is made, so
   // without this the answers vanished for good once they were marked.
-  function quickCheckLog(at, extra) {
+  function quickCheckLog(at, extra, list = proofs) {
     const { [module.id]: _sent, ...otherDrafts } = enrollment.quickCheckDrafts || {};
     // qs = the questions exactly as they were worded when answered, so a later edit to the
     // quick check can never make an old answer look like it belongs to a different question.
     const qs = checkQuestions.map((q, i) => ({ prompt: q.prompt || "", kind: kinds[i] }));
-    return { quickChecks: [...(enrollment.quickChecks || []), { id: "qc" + at, moduleId: module.id, proofs, submittedAt: at, qs, ...extra }], quickCheckDrafts: otherDrafts, ...(redoHere && { redo: withoutRedo() }) };
+    return { quickChecks: [...(enrollment.quickChecks || []), { id: "qc" + at, moduleId: module.id, proofs: list, submittedAt: at, qs, ...extra }], quickCheckDrafts: otherDrafts, ...(redoHere && { redo: withoutRedo() }) };
   }
   // Half-finished answers are kept (automatically a moment after typing
   // stops, or on "Save draft") so they can leave and come back to it.
@@ -288,14 +291,15 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
     setDraftSavedAt(Date.now());
   }
   const canAnswer = (status === "current" || (status === "complete" && redoHere)) && !pendingHere;
-  const canDraft = canAnswer && ["written", "file-upload", "milestone"].includes(module.testType);
+  const canDraft = canAnswer && !timedMode && ["written", "file-upload", "milestone"].includes(module.testType);
   useEffect(() => {
     if (!canDraft || !proofs.some(hasText)) return;
     draftTimer.current = setTimeout(saveDraft, 2500);
     return () => clearTimeout(draftTimer.current);
   }, [proofs]);
-  function submitForReview() {
-    if (!allFilled) return;
+  function submitForReview(timedList, hints) {
+    const list = timedList || proofs;
+    if (!timedList && !allFilled) return;
     clearTimeout(draftTimer.current);
     const at = Date.now();
     // A link already gets checked for shape as it's typed (see linkValids) --
@@ -303,21 +307,21 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
     // every link submission just goes straight to review instead of risking
     // an auto-approve on an unrelated keyword overlap with the URL itself.
     if (needsReview) {
-      updateEnrollment({ pendingReview: { moduleId: module.id, proofs, submittedAt: at }, ...quickCheckLog(at, { outcome: "pending" }) });
+      updateEnrollment({ pendingReview: { moduleId: module.id, proofs: list, submittedAt: at }, ...quickCheckLog(at, { outcome: "pending", ...(hints && { hints }) }, list) });
       notifyAdminQuickCheckSubmitted({ studentName: student.name, moduleTitle: module.title, courseName: course.title });
       return;
     }
-    const pct = scoreQuestions(proofs, checkQuestions);
+    const pct = scoreQuestions(list, checkQuestions);
     if (module.autoGradeOnly) {
       const passed = pct >= (module.passPct || 70);
       setResult(pct);
-      updateEnrollment(quickCheckLog(at, { outcome: passed ? "passed" : "not passed", score: pct, decidedAt: at }));
+      updateEnrollment(quickCheckLog(at, { outcome: passed ? "passed" : "not passed", score: pct, decidedAt: at, ...(hints && { hints }) }, list));
       if (passed) completeModule();
       return;
     }
-    if (pct >= AUTO_APPROVE_THRESHOLD) { updateEnrollment(quickCheckLog(at, { outcome: "passed", score: pct, decidedAt: at })); completeModule(); }
+    if (pct >= AUTO_APPROVE_THRESHOLD) { updateEnrollment(quickCheckLog(at, { outcome: "passed", score: pct, decidedAt: at, ...(hints && { hints }) }, list)); completeModule(); }
     else {
-      updateEnrollment({ pendingReview: { moduleId: module.id, proofs, submittedAt: at, autoScore: pct }, ...quickCheckLog(at, { outcome: "pending", score: pct }) });
+      updateEnrollment({ pendingReview: { moduleId: module.id, proofs: list, submittedAt: at, autoScore: pct }, ...quickCheckLog(at, { outcome: "pending", score: pct, ...(hints && { hints }) }, list) });
       notifyAdminQuickCheckSubmitted({ studentName: student.name, moduleTitle: module.title, courseName: course.title });
     }
   }
@@ -488,7 +492,8 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
             </>
           )}
           {canAnswer && module.testType === "checklist" && <><div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>Self-check</div><button onClick={completeModule} className="btn-primary rounded-lg px-6 py-3 text-[14px]">I've completed this module</button></>}
-          {canAnswer && (module.testType === "written" || module.testType === "file-upload" || module.testType === "milestone") && (
+          {canAnswer && timedMode && <TimedCheck module={module} questions={checkQuestions} kinds={kinds} linkTypes={linkTypes} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers, hints) => submitForReview(answers, hints)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
+          {canAnswer && !timedMode && (module.testType === "written" || module.testType === "file-upload" || module.testType === "milestone") && (
             <>
               <div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>{module.testType === "written" ? "Written response" : module.testType === "milestone" ? "Milestone project" : `Upload your work${module.proofType === "document" ? " (document)" : ""}`}</div>
               <div className="flex flex-col gap-6">
@@ -521,7 +526,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
                 ))}
               </div>
               {module.autoGradeOnly && result != null && result < (module.passPct || 70) && <div className="text-[14px] mt-3" style={{ color: "#B04A3A", fontWeight: 700 }}>Not quite there yet — revise your answer{checkQuestions.length > 1 ? "s" : ""} and try again to unlock the next module.</div>}
-              <div className="flex items-center gap-3 flex-wrap mt-4"><button onClick={submitForReview} disabled={!allFilled} className="btn-primary rounded-lg px-6 py-3 text-[14px]">{module.autoGradeOnly && !needsReview ? "Submit answer" : "Submit for review"}</button>{canDraft && <button type="button" onClick={saveDraft} className="btn-soft rounded-lg px-5 py-3 text-[14px]">Save draft</button>}{canDraft && (draftSavedAt || enrollment.quickCheckDrafts?.[module.id]) && <span className="text-[12.5px]" style={{ color: "#71675A" }}>Draft saved ✓ — you can leave and come back to finish.</span>}</div>
+              <div className="flex items-center gap-3 flex-wrap mt-4"><button onClick={() => submitForReview()} disabled={!allFilled} className="btn-primary rounded-lg px-6 py-3 text-[14px]">{module.autoGradeOnly && !needsReview ? "Submit answer" : "Submit for review"}</button>{canDraft && <button type="button" onClick={saveDraft} className="btn-soft rounded-lg px-5 py-3 text-[14px]">Save draft</button>}{canDraft && (draftSavedAt || enrollment.quickCheckDrafts?.[module.id]) && <span className="text-[12.5px]" style={{ color: "#71675A" }}>Draft saved ✓ — you can leave and come back to finish.</span>}</div>
             </>
           )}
         </div>

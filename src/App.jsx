@@ -44,6 +44,8 @@ const isTeamSignupLink = typeof window !== "undefined" && new URLSearchParams(wi
 // link for a single resource (that's what ?r=<id> is for -- this is the
 // whole library page instead).
 const waitlistLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("waitlist") : null;
+const courseLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("course") : null;
+const applyLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("apply") : null;
 const isLibraryLink = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("library") === "1";
 
 function cacheBrand(brand) {
@@ -62,7 +64,7 @@ function LazyLoadingScreen() {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : waitlistLinkId ? "waitlist" : isLibraryLink ? "resources" : "landing"));
+  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : waitlistLinkId ? "waitlist" : courseLinkId ? "courseDetail" : applyLinkId ? "signup" : isLibraryLink ? "resources" : "landing"));
   // Waitlist forms that are switched on (the public sees only open ones). A direct link
   // (?waitlist=…) opens that form; the home page banner opens one too.
   const [waitlists, setWaitlists] = useState([]); const [waitlistsLoaded, setWaitlistsLoaded] = useState(false);
@@ -76,8 +78,8 @@ export default function App() {
   // landing page) left you looking at that new screen's own partway-down
   // scroll position, its top content already scrolled past.
   useEffect(() => { window.scrollTo(0, 0); }, [page]);
-  const [presetCourseId, setPresetCourseId] = useState(null);
-  const [viewCourseId, setViewCourseId] = useState(null);
+  const [presetCourseId, setPresetCourseId] = useState(applyLinkId || null);
+  const [viewCourseId, setViewCourseId] = useState(courseLinkId || null);
   const [applyingAsExisting, setApplyingAsExisting] = useState(null);
   const [pendingConfirmEmail, setPendingConfirmEmail] = useState("");
   // A resource's "copy shareable link" produces a URL like /?r=<id> -- read
@@ -655,6 +657,13 @@ export default function App() {
     setPresetCourseId(null); setPage("signup");
   }
   const viewCourse = viewCourseId ? courses.find((c) => c.id === viewCourseId) : null;
+  // A shared course link (?course=… or ?apply=…) that points at a course that isn't open falls back to the home page.
+  useEffect(() => {
+    if (!coursesLoaded || !(courseLinkId || applyLinkId)) return;
+    const c = courses.find((x) => x.id === (courseLinkId || applyLinkId));
+    if (!c || c.status !== "live") { window.history.replaceState({}, "", window.location.pathname); setPresetCourseId(null); setViewCourseId(null); setPage((pg) => (pg === "courseDetail" || pg === "signup") && !activeApplicant && !applyingAsExisting ? "landing" : pg); }
+    // eslint-disable-next-line
+  }, [coursesLoaded]);
   // Only gate the whole dashboard behind the code-entry screen for a genuinely
   // brand-new student (nothing usable yet). A student who already has an
   // active course and gets accepted into a second one shouldn't be locked
@@ -671,6 +680,8 @@ export default function App() {
     ...leadRows.filter((l) => l.first_seen && Date.now() - new Date(l.first_seen).getTime() < 7 * 86400000).map((l) => ({ id: `lead-${l.email}`, t: `New on your email list: ${l.email}${l.last_resource ? ` (took "${l.last_resource}")` : ""}`, at: new Date(l.first_seen).getTime() })),
     ...applicants.filter((a) => a.status === "pending").map((a) => ({ id: `ap-${a.id}`, t: `${a.name} applied for a course`, at: a.createdAt })),
     // A student handed in a payment receipt (or confirmed a free enrolment with a 100% coupon).
+    // A student ran out of attempts on a timed quick check and asked for more.
+    ...students.flatMap((s) => s.enrollments.flatMap((e) => Object.entries(e.timed || {}).filter(([, t]) => t.requestedAt).map(([mid, t]) => ({ id: `treq-${e.id}-${mid}-${t.requestedAt}`, t: `${s.name} asked for more attempts on "${courses.find((c) => c.id === e.courseId)?.modules.find((m) => String(m.id) === String(mid))?.title || "a quick check"}"`, at: t.requestedAt })))),
     ...applicants.filter((a) => a.status === "receipt").map((a) => ({ id: `receipt-${a.id}-${a.receiptAt || ""}`, t: `${a.name} ${a.discountPercent === 100 ? "confirmed a free enrolment" : "uploaded a payment receipt"} for ${courses.find((c) => c.id === a.courseId)?.title || "a course"}`, at: a.receiptAt ? new Date(a.receiptAt).getTime() : undefined })),
     // "needs review" covers both a first submission and a resubmission on
     // a task with required links -- the round number keeps the id fresh
@@ -742,6 +753,8 @@ export default function App() {
         return [{ id: `modapproved-${e.id}-${mid}`, t: `Your submission for "${mod.title}" was approved — the next module is unlocked` }];
       });
     }),
+    // More attempts approved on a timed quick check.
+    ...liveStudent.enrollments.flatMap((e) => Object.entries(e.timed || {}).filter(([, t]) => t.approvedAt).map(([mid, t]) => ({ id: `tappr-${e.id}-${mid}-${t.approvedAt}`, t: `Fidelia gave you more attempts on "${courses.find((c) => c.id === e.courseId)?.modules.find((m) => String(m.id) === String(mid))?.title || "your quick check"}"`, at: t.approvedAt }))),
     // Fidelia reassigned a quick check she had edited after the student passed it.
     ...liveStudent.enrollments.flatMap((e) => Object.entries(e.redo || {}).map(([mid, r]) => ({ id: `redo-${e.id}-${mid}-${r.at}`, t: `Fidelia updated a quick check for you to redo: "${courses.find((c) => c.id === e.courseId)?.modules.find((m) => String(m.id) === String(mid))?.title || "a module"}"`, at: r.at }))),
     // A remark Fidelia left on a quick check (any outcome, including ones that passed by themselves).
@@ -776,10 +789,12 @@ export default function App() {
       {page === "landing" && <Landing waitlistBanner={<WaitlistBanner waitlists={waitlists} courses={courses} onJoin={(id) => { setActiveWaitlistId(id); setPage("waitlist"); }} />} courses={courses} resources={resources} testimonials={testimonials} faqs={faqs} brand={brand} onSignIn={() => setPage("login")} onSignUp={(courseId) => { setPresetCourseId(typeof courseId === "string" ? courseId : null); setApplyingAsExisting(null); setPage("signup"); }} onViewCourses={() => setPage("courses")} onViewResources={() => setPage("resources")} onViewCourseDetail={(id) => { setViewCourseId(id); setPage("courseDetail"); }} onViewTestimonials={() => setPage("testimonials")} />}
       {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "#A79B84" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active)} courses={courses} onBack={() => { window.history.replaceState({}, "", window.location.pathname); setPage("landing"); }} />)}
       {page === "courses" && <CoursesIndex courses={courses} onBack={() => setPage("landing")} onOpen={(id) => { setViewCourseId(id); setPage("courseDetail"); }} />}
+      {page === "courseDetail" && !viewCourse && !coursesLoaded && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "#A79B84" }}>Loading…</div>}
       {page === "courseDetail" && viewCourse && <CourseDetail course={viewCourse} testimonials={testimonials} brand={brand} onBack={() => setPage("courses")} onApply={(id) => { setPresetCourseId(id); setApplyingAsExisting(null); setPage("signup"); }} onViewTestimonials={() => setPage("testimonials")} />}
       {page === "resources" && <ResourcesPage resources={resources} onBack={() => setPage("landing")} />}
       {page === "testimonials" && <TestimonialsPage testimonials={testimonials} brand={brand} onBack={() => setPage("landing")} />}
-      {page === "signup" && <ApplicationForm courses={courses} cohorts={cohorts} presetCourseId={presetCourseId} existingUser={applyingAsExisting} onSubmit={submitApplication} onCancel={() => setPage(applyingAsExisting ? (applyingAsExisting.isReapplicant ? "inReview" : applyingAsExisting.isTeamMember ? "adminDash" : "studentDash") : "landing")} />}
+      {page === "signup" && applyLinkId && !coursesLoaded && !applyingAsExisting && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "#A79B84" }}>Loading…</div>}
+      {page === "signup" && (coursesLoaded || !applyLinkId || applyingAsExisting) && <ApplicationForm courses={courses} cohorts={cohorts} presetCourseId={presetCourseId} existingUser={applyingAsExisting} onSubmit={submitApplication} onCancel={() => setPage(applyingAsExisting ? (applyingAsExisting.isReapplicant ? "inReview" : applyingAsExisting.isTeamMember ? "adminDash" : "studentDash") : "landing")} />}
       {page === "login" && <SignInScreen students={students} applicants={applicants} onBack={() => setPage("landing")} onSignIn={handleSignIn} onForgotPassword={handleForgotPassword} onEnterStudent={(s) => { setActiveStudent(s); setPage("studentDash"); }} onEnterApplicant={(a) => { setActiveApplicant(a); setPage("inReview"); }} onEnterAdmin={() => setPage("adminDash")} />}
       {page === "inReview" && liveApplicant && (liveApplicant.status === "reviewed" || liveApplicant.status === "receipt") && <PaymentPage key={liveApplicant.id} applicant={liveApplicant} course={courses.find((c) => c.id === liveApplicant.courseId)} brand={brand} onPaid={applicantPaid} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}
       {page === "inReview" && liveApplicant && liveApplicant.status !== "reviewed" && liveApplicant.status !== "receipt" && <InReviewScreen applicant={liveApplicant} onApplyAgain={reapplyCourses.length > 0 && !teamAccess ? startReapply : undefined} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}

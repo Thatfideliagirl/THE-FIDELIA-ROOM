@@ -127,7 +127,8 @@ function filesBox(files) {
 function extra(templateKey, vars) {
   if (templateKey === "application-reviewed") return paymentBox(vars.price, vars.paymentDetails) + `<div style="margin:0 0 4px;">${button("Open your payment page", vars.loginUrl || SITE_URL)}</div><div style="margin:10px 0 0;font-size:13px;line-height:1.6;color:${BRAND.muted};">Sign in to see your amount, add a coupon code if you have one, and upload your receipt after paying.</div>`;
   if (templateKey === "application-reviewed-coupon") return `<div style="margin:0 0 4px;">${button("Open your enrolment page", vars.loginUrl || SITE_URL)}</div>`;
-  if (templateKey === "quickcheck-reassigned") return button("Open the quick check", vars.loginUrl || SITE_URL);
+  if (templateKey === "quickcheck-reassigned" || templateKey === "quickcheck-attempts-approved") return button("Open the quick check", vars.loginUrl || SITE_URL);
+  if (templateKey === "quickcheck-attempts-requested") return button("Review the request", SITE_URL);
   if (templateKey === "acceptance" || templateKey === "acceptance-coupon") return accessCodeBox(vars.accessCode) + (vars.loginUrl ? button("Sign in to FJ Room", vars.loginUrl) : "");
   if (templateKey === "task-assigned") return deadlineLine(vars.deadlineText) + button("View the task", vars.loginUrl || SITE_URL);
   if (templateKey === "task-submitted" || templateKey === "quickcheck-submitted") return button("Review it", SITE_URL);
@@ -159,7 +160,7 @@ export async function sendTemplatedEmail({ kind, email, name, courseName, access
   // email -- there's no student-chosen address to trust here anyway, and
   // routing them this way means a caller can never accidentally send an
   // admin alert to a student.
-  const notifiesAdmin = kind === "task-submitted" || kind === "quickcheck-submitted" || kind === "message-to-admin";
+  const notifiesAdmin = kind === "task-submitted" || kind === "quickcheck-submitted" || kind === "message-to-admin" || kind === "quickcheck-attempts-requested";
   const to = notifiesAdmin ? ADMIN_EMAIL : email;
   if (!to) return { error: "Missing email", status: 400 };
 

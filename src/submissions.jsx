@@ -58,7 +58,7 @@ export function SubmissionBody({ it, viewer = "admin" }) {
         {qn.prompt && <RichText html={qn.prompt} className="rich-content text-[12px] mb-1.5" style={{ color: "#71675A" }} />}
         <AnswerValue module={it.mod || { testType: "written" }} q={qn} value={(it.q.proofs || [])[qi]} />
       </div>
-    ))}{it.q.remark && <div className="text-[13px] rounded-lg px-3 py-2.5" style={{ background: "#FBF3DC", color: "#4A4237", overflowWrap: "anywhere" }}><strong>{viewer === "student" ? "Fidelia's remark" : "Your remark"}:</strong> {it.q.remark}</div>}</> : <div className="text-[13px]" style={{ color: "#A79B84" }}>This module no longer exists, so the questions can't be shown.</div>;
+    ))}{viewer !== "student" && it.q.hints && <div className="text-[12.5px] rounded-lg px-3 py-2.5" style={{ background: "#F0EEF6", color: "#4A4237", lineHeight: 1.7 }}><strong>Timed attempt {it.q.hints.attempt || ""}</strong> — {(it.q.hints.took || []).map((s, k) => `Q${k + 1}: ${s}s${it.q.hints.limit?.[k] ? ` of ${it.q.hints.limit[k]}s` : ""}${it.q.hints.pasted?.[k] ? " (pasted)" : ""}`).join(" · ")}{it.q.hints.leftPage ? ` · left the page ${it.q.hints.leftPage}×` : ""}</div>}{it.q.remark && <div className="text-[13px] rounded-lg px-3 py-2.5" style={{ background: "#FBF3DC", color: "#4A4237", overflowWrap: "anywhere" }}><strong>{viewer === "student" ? "Fidelia's remark" : "Your remark"}:</strong> {it.q.remark}</div>}</> : <div className="text-[13px]" style={{ color: "#A79B84" }}>This module no longer exists, so the questions can't be shown.</div>;
   }
   return (
     <>

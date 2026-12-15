@@ -78,6 +78,12 @@ export function sendApplicationReviewedEmail({ email, name, courseName, price, c
 export function sendQuickCheckReassignedEmail({ email, name, moduleTitle, courseName }) {
   return send("quickcheck-reassigned", { email, name, moduleTitle, courseName, loginUrl: window.location.origin });
 }
+export function notifyAdminAttemptsRequested({ studentName, moduleTitle, courseName }) {
+  return send("quickcheck-attempts-requested", { studentName, moduleTitle, courseName });
+}
+export function sendAttemptsApprovedEmail({ email, name, moduleTitle, courseName }) {
+  return send("quickcheck-attempts-approved", { email, name, moduleTitle, courseName, loginUrl: window.location.origin });
+}
 export function sendTaskAssignedEmail({ email, name, taskTitle, courseName, loginUrl, deadlineText }) {
   return send("task-assigned", { email, name, taskTitle, courseName, loginUrl, deadlineText });
 }

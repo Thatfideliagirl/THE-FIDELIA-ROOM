@@ -14,12 +14,13 @@ import { renderTestimonialCard } from "./lib/testimonial.js";
 import { Field, SectionHeader, NotifBell, ChatLayout, SidebarLink, LogoMark, TextArea, SelectF, ImgField, FileField, TaskFileList, ChangePasswordCard, RichTextEditor, RichText, DashboardShell, WelcomeTour, TEAM_TOUR_STEPS } from "./components.jsx";
 import { CommunityPanel, SOCIAL_PLATFORMS } from "./student.jsx";
 import { fetchTeamMembers, addTeamMember, updateTeamMember, removeTeamMember, fetchTeamActivity, updateMyTeamProfile, markTourSeen } from "./lib/team.js";
-import { sendQuickCheckReassignedEmail, sendFreeResourceThanks, sendAcceptanceEmail, sendTaskAssignedEmail, sendTaskDecisionEmail, sendQuickCheckDecisionEmail, sendApplicationReviewedEmail, sendNoticeEmail } from "./lib/email.js";
+import { sendAttemptsApprovedEmail, sendQuickCheckReassignedEmail, sendFreeResourceThanks, sendAcceptanceEmail, sendTaskAssignedEmail, sendTaskDecisionEmail, sendQuickCheckDecisionEmail, sendApplicationReviewedEmail, sendNoticeEmail } from "./lib/email.js";
 import { EMAIL_TEMPLATE_KEYS, EMAIL_STARTERS, VAR_LABELS, SAMPLE_VARS, fillTemplate, fillTemplatePlain } from "./lib/emailDefaults.js";
 import { prepareImage } from "./lib/imageCompress.js";
 import { uploadFile } from "./lib/storage.js";
 import { fetchFreeResourceEmails, deleteFreeResourceEmail } from "./lib/leads.js";
 import { PhotoCleanupTab } from "./photoCleanup.jsx";
+import { fmtMinutes, fmtClock, EXTRA_ATTEMPTS } from "./timedcheck.jsx";
 import { CouponsTab } from "./coupons.jsx";
 import { WaitlistTab } from "./waitlist.jsx";
 import { formatLikePrice, couponFromAnswers } from "./lib/payments.js";
@@ -288,7 +289,7 @@ function MeetingsEditor({ meetings, setMeetings }) {
 // progress (and every later module stays unlocked) but see the new version and redo it.
 function reassignQuickCheck({ studentIds, courseId, moduleId, setStudents }) {
   const at = Date.now();
-  setStudents((prev) => prev.map((s) => !studentIds.includes(s.id) ? s : { ...s, enrollments: s.enrollments.map((e) => e.courseId === courseId && e.completedModuleIds.includes(moduleId) ? { ...e, redo: { ...(e.redo || {}), [moduleId]: { at } } } : e) }));
+  setStudents((prev) => prev.map((s) => !studentIds.includes(s.id) ? s : { ...s, enrollments: s.enrollments.map((e) => e.courseId === courseId && e.completedModuleIds.includes(moduleId) ? { ...e, redo: { ...(e.redo || {}), [moduleId]: { at } }, timed: Object.fromEntries(Object.entries(e.timed || {}).filter(([k]) => String(k) !== String(moduleId))) } : e) }));
 }
 function ReassignPanel({ course, module, students, setStudents }) {
   const [picked, setPicked] = useState([]); const [done, setDone] = useState(""); const touched = useRef(false);
@@ -455,6 +456,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
                 <div key={q.id} className="rounded-xl p-4 flex flex-col gap-3" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9" }}>
                   {questions.length > 1 && <div className="flex items-center justify-between"><div className="f-label text-[11px]" style={{ color: "#71675A" }}>QUESTION {qi + 1}</div><button onClick={() => removeCheckQuestion(qi)}><Trash2 size={14} color="#B04A3A" /></button></div>}
                   <div><div className="f-label text-[12px] mb-1.5" style={{ color: "#71675A" }}>{testType === "written" ? "The question students will answer" : testType === "milestone" ? "Milestone project brief (what they need to build and submit)" : "What students need to submit"}</div><RichTextEditor value={q.prompt} onChange={(v) => updateCheckQuestion(qi, { prompt: v })} minRows={5} /></div>
+                  <Field label="Time limit for this question, in minutes (optional)" type="number" min={0} step={0.5} value={q.timeLimitMin ?? (q.timeLimit ? q.timeLimit / 60 : "")} onChange={(e) => updateCheckQuestion(qi, { timeLimitMin: e.target.value, timeLimit: e.target.value !== "" && Number(e.target.value) > 0 ? Math.round(Number(e.target.value) * 60) : null })} placeholder="Leave empty for no timer" />
                   {testType === "written" && (
                     <>
                       <SelectF label="How should students answer this one?" value={q.kind || "written"} onChange={(e) => updateCheckQuestion(qi, { kind: e.target.value })} options={[{ value: "written", label: "Type an answer" }, { value: "link", label: "Submit a link" }, { value: "picture", label: "Upload a picture" }]} />
@@ -466,6 +468,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
                 </div>
               ))}
               <button onClick={addCheckQuestion} className="text-[13px] accent-text flex items-center gap-1.5 self-start" style={{ fontWeight: 700 }}><Plus size={14} /> Add another question</button>
+              {questions.some((q) => Number(q.timeLimit) > 0) && <div className="rounded-lg px-4 py-3 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516", lineHeight: 1.6 }}><strong>Timed quick check — total time {fmtMinutes(questions.reduce((n, q) => n + (Number(q.timeLimit) || 0), 0))}</strong> ({questions.filter((q) => Number(q.timeLimit) > 0).length} of {questions.length} question{questions.length === 1 ? "" : "s"} timed). Students see the questions one at a time, get 3 attempts, and if a countdown runs out they start again from question 1. After 3 attempts they can ask you for more — you'll see it in Submissions → Requests.</div>}
             </div>
             {proofType !== "link" && allWrittenQs && (
               <div className="rounded-lg px-4 py-3 flex flex-col gap-3" style={{ background: "#FAF6EC" }}>
@@ -495,6 +498,20 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
       </div>
 
       <button onClick={save} className="btn-primary rounded-lg px-6 py-3 text-[14px] self-start">Save module</button>
+    </div>
+  );
+}
+// Two shareable links per course: one opens the course page (with its Apply button),
+// the other opens the application form for that course straight away.
+function CourseLinks({ course }) {
+  const [copied, setCopied] = useState("");
+  const link = (kind) => `${window.location.origin}/?${kind}=${encodeURIComponent(course.id)}`;
+  function copy(kind) { navigator.clipboard?.writeText(link(kind)).catch(() => {}); setCopied(kind); setTimeout(() => setCopied(""), 2000); }
+  return (
+    <div className="mt-3 flex items-center gap-2 flex-wrap">
+      <button onClick={() => copy("course")} className="btn-soft rounded-full px-4 py-2 text-[12.5px]" style={{ fontWeight: 700 }}>{copied === "course" ? "Course link copied ✓" : "Copy course link"}</button>
+      <button onClick={() => copy("apply")} className="btn-soft rounded-full px-4 py-2 text-[12.5px]" style={{ fontWeight: 700 }}>{copied === "apply" ? "Apply link copied ✓" : "Copy apply link"}</button>
+      <span className="text-[12px]" style={{ color: "#A79B84" }}>{course.status === "live" ? "Course link = the course page with its Apply button. Apply link = straight to the application form." : "Publish the course first — the links only work for published courses."}</span>
     </div>
   );
 }
@@ -536,7 +553,7 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
     <div>
       <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "#71675A" }}><ArrowLeft size={14} /> Back to courses</button>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div><div className="f-label text-[12px] mb-2 accent-text">COURSE MANAGER</div><h1 className="f-display text-[30px]" style={{ fontWeight: 800 }}>{course.title}</h1></div>
+        <div><div className="f-label text-[12px] mb-2 accent-text">COURSE MANAGER</div><h1 className="f-display text-[30px]" style={{ fontWeight: 800 }}>{course.title}</h1><CourseLinks course={course} /></div>
         <div className="flex items-center gap-2">
           <button onClick={togglePublish} className="f-label text-[11px] px-4 py-2 rounded-full tint-badge">{course.status === "live" ? "PUBLISHED" : "UNPUBLISHED"}</button>
           {confirmingDelete ? (
@@ -978,6 +995,8 @@ function decideQuickCheck({ student, enrollmentId, approve, courses, setStudents
         pendingReview: null,
         // Sent back on a module they had already passed (a redo): ask them to do it again.
         ...(!approve && e.completedModuleIds.includes(moduleId) && { redo: { ...(e.redo || {}), [moduleId]: { at: decidedAt } } }),
+        // A timed quick check that was sent back starts with fresh attempts.
+        ...(!approve && e.timed?.[moduleId] && { timed: Object.fromEntries(Object.entries(e.timed).filter(([k]) => String(k) !== String(moduleId))) }),
         completedModuleIds: approve ? [...new Set([...e.completedModuleIds, moduleId])] : e.completedModuleIds,
       };
     }),
@@ -1057,11 +1076,22 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
     .filter((i) => effectiveCourse === "all" || i.courseId === effectiveCourse)
     .filter((i) => kind === "all" || i.kind === kind)
     .sort((a, b) => b.at - a.at);
-  const inFolder = (f) => all.filter((i) => f === "all" || i.folder === f);
-  const folders = [{ key: "awaiting", label: "Awaiting review" }, { key: "rework", label: "Needs rework" }, { key: "approved", label: "Approved" }, { key: "all", label: "All" }];
+  const inFolder = (f) => f === "requests" ? requests : all.filter((i) => f === "all" || i.folder === f);
+  // Students who used all their attempts on a timed quick check and asked for more.
+  const requests = students
+    .filter((s) => cohortId === "all" || (cohortId === "none" ? !s.cohortId : s.cohortId === cohortId))
+    .flatMap((s) => s.enrollments.flatMap((e) => Object.entries(e.timed || {}).filter(([, t]) => t.requestedAt).map(([mid, t]) => { const crs = courses.find((c) => c.id === e.courseId); return { id: `req-${e.id}-${mid}`, s, e, mid, t, course: crs, mod: crs?.modules.find((m) => String(m.id) === String(mid)) }; })))
+    .filter((r) => effectiveCourse === "all" || r.course?.id === effectiveCourse)
+    .sort((a, b) => b.t.requestedAt - a.t.requestedAt);
+  function answerRequest(r, approve) {
+    const at = Date.now();
+    setStudents((prev) => prev.map((s) => s.id !== r.s.id ? s : { ...s, enrollments: s.enrollments.map((e) => e.id !== r.e.id ? e : { ...e, timed: { ...(e.timed || {}), [r.mid]: approve ? { ...e.timed[r.mid], bonus: (e.timed[r.mid].bonus || 0) + EXTRA_ATTEMPTS, requestedAt: null, lastEnd: null, approvedAt: at } : { ...e.timed[r.mid], requestedAt: null, declinedAt: at } } }) }));
+    if (approve && r.s.email) sendAttemptsApprovedEmail({ email: r.s.email, name: r.s.name, moduleTitle: r.mod?.title || "your quick check", courseName: r.course?.title });
+  }
+  const folders = [{ key: "awaiting", label: "Awaiting review" }, { key: "rework", label: "Needs rework" }, { key: "approved", label: "Approved" }, ...(requests.length > 0 || folder === "requests" ? [{ key: "requests", label: "Requests" }] : []), { key: "all", label: "All" }];
   const needle = q.trim().toLowerCase();
-  const shown = inFolder(folder).filter((i) => !needle || i.student.name.toLowerCase().includes(needle) || (i.title || "").toLowerCase().includes(needle));
-  const empty = { awaiting: "Nothing waiting for you — you're all caught up.", rework: "Nothing is out with a student for rework.", approved: "Nothing approved yet.", all: "No submissions yet." };
+  const shown = inFolder(folder).filter((i) => !needle || (i.student || i.s).name.toLowerCase().includes(needle) || (i.title || i.mod?.title || "").toLowerCase().includes(needle));
+  const empty = { requests: "No requests for more attempts.", awaiting: "Nothing waiting for you — you're all caught up.", rework: "Nothing is out with a student for rework.", approved: "Nothing approved yet.", all: "No submissions yet." };
 
   const open = openId ? everything.find((i) => i.id === openId) : null;
   useEffect(() => { setRemarkDraft(open?.q?.remark || ""); setRemarkSaved(false); }, [openId]);
@@ -1111,7 +1141,18 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
         <input className="input-field rounded-full px-4 py-2 text-[13px] ml-auto" style={{ width: 200, maxWidth: "100%" }} placeholder="Search student or title" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {shown.length === 0 && <div className="card rounded-2xl p-8 text-center text-[14px]" style={{ color: "#A79B84" }}>{needle ? "No matches." : empty[folder]}</div>}
-      <div className="flex flex-col gap-2">{shown.map((it) => <SubmissionRow key={it.id} it={it} showStudent onOpen={() => setOpenId(it.id)} />)}</div>
+      {folder === "requests"
+        ? <div className="flex flex-col gap-3">{shown.map((r) => (
+            <div key={r.id} className="card rounded-2xl p-5 flex items-center justify-between gap-4 flex-wrap">
+              <div className="min-w-0" style={{ flex: "1 1 260px" }}>
+                <div className="text-[16px]" style={{ fontWeight: 700 }}>{r.s.name}</div>
+                <div className="text-[13.5px] mt-0.5" style={{ color: "#4A4237" }}>Asked for more attempts on <strong>{r.mod?.title || "a quick check"}</strong> · {r.course?.title}</div>
+                <div className="text-[12px] mt-1" style={{ color: "#A79B84" }}>{formatDateTime(r.t.requestedAt)} · used {r.t.used || 0} attempts</div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0"><button onClick={() => answerRequest(r, true)} className="btn-primary rounded-lg px-5 py-2.5 text-[13.5px]">Approve — {EXTRA_ATTEMPTS} more attempts</button><button onClick={() => answerRequest(r, false)} className="text-[13px]" style={{ color: "#B04A3A" }}>Decline</button></div>
+            </div>
+          ))}</div>
+        : <div className="flex flex-col gap-2">{shown.map((it) => <SubmissionRow key={it.id} it={it} showStudent onOpen={() => setOpenId(it.id)} />)}</div>}
     </>
   );
 }

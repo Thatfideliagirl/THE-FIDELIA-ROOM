@@ -12,6 +12,8 @@ export const EMAIL_TEMPLATE_KEYS = [
   { key: "acceptance", label: "Access code", to: "student", vars: ["name", "courseName", "accessCode"] },
   { key: "application-reviewed-coupon", label: "Application reviewed — coupon course (no fee or account details)", to: "student", vars: ["name", "courseName"] },
   { key: "acceptance-coupon", label: "Access code — coupon course", to: "student", vars: ["name", "courseName", "accessCode"] },
+  { key: "quickcheck-attempts-requested", label: "Student asked for more quick check attempts — notifies you", to: "admin", vars: ["studentName", "moduleTitle", "courseName"] },
+  { key: "quickcheck-attempts-approved", label: "More quick check attempts approved", to: "student", vars: ["name", "moduleTitle", "courseName"] },
   { key: "quickcheck-reassigned", label: "Quick check reassigned to a student", to: "student", vars: ["name", "moduleTitle", "courseName"] },
   { key: "task-assigned", label: "Task assigned", to: "student", vars: ["name", "taskTitle", "courseName"] },
   { key: "task-submitted", label: "Task submitted — notifies you", to: "you", vars: ["studentName", "taskTitle", "courseName"] },
@@ -70,6 +72,8 @@ export const EMAIL_STARTERS = {
   "application-reviewed": { subject: "Your application has been reviewed — next step", body: "<h1>Good news, {{name}}.</h1><p>Your application to <strong>{{courseName}}</strong> has been reviewed. To complete your enrollment, please pay the training fee below — once we confirm it, your access code will follow.</p>" },
   "application-reviewed-coupon": { subject: "Your application has been reviewed — next step", body: "<h1>Good news, {{name}}.</h1><p>Your application to <strong>{{courseName}}</strong> has been reviewed. To confirm your place, sign in and enter your coupon code on your enrolment page.</p><p>Don't have a code? Just reply to this email and we'll help you.</p>" },
   "acceptance-coupon": { subject: "Your place is confirmed! Your FJ Room access code", body: "<h1>Your place is confirmed, {{name}}.</h1><p>Your coupon has been confirmed and your spot in <strong>{{courseName}}</strong> is secured. Use the code below to unlock your course.</p>" },
+  "quickcheck-attempts-requested": { subject: "{{studentName}} asked for more attempts: {{moduleTitle}}", body: "<h1>A request for more attempts.</h1><p><strong>{{studentName}}</strong> used all their attempts on the timed quick check <strong>{{moduleTitle}}</strong> in <strong>{{courseName}}</strong> and asked for more.</p>" },
+  "quickcheck-attempts-approved": { subject: "You have more attempts: {{moduleTitle}}", body: "<h1>More attempts, {{name}}.</h1><p>You can now try the timed quick check <strong>{{moduleTitle}}</strong> in <strong>{{courseName}}</strong> again.</p>" },
   "quickcheck-reassigned": { subject: "Please redo the updated quick check: {{moduleTitle}}", body: "<h1>An updated quick check, {{name}}.</h1><p>The quick check for <strong>{{moduleTitle}}</strong> in <strong>{{courseName}}</strong> has been updated and reassigned to you. Your progress is safe and everything you've unlocked stays unlocked — please complete the new version when you can.</p>" },
   acceptance: { subject: "You're in! Your FJ Room access code", body: "<h1>You're in, {{name}}.</h1><p>Your application to <strong>{{courseName}}</strong> has been approved. Use the code below to unlock your course.</p>" },
   "task-assigned": { subject: "New task: {{taskTitle}}", body: "<h1>A new task, {{name}}.</h1><p><strong>{{taskTitle}}</strong> has just been assigned to you in <strong>{{courseName}}</strong>.</p>" },
@@ -109,6 +113,14 @@ export const EMAIL_DEFAULTS = {
   "acceptance-coupon": {
     subject: () => "Your place is confirmed! Your FJ Room access code",
     body: (v) => `<h1>Your place is confirmed, ${firstName(v.name)}.</h1><p>Your coupon has been confirmed and your spot in <strong>${v.courseName || "FJ Room"}</strong> is secured. Use the code below to unlock your course.</p>`,
+  },
+  "quickcheck-attempts-requested": {
+    subject: (v) => `${v.studentName} asked for more attempts: ${v.moduleTitle}`,
+    body: (v) => `<h1>A request for more attempts.</h1><p><strong>${v.studentName}</strong> used all their attempts on the timed quick check <strong>${v.moduleTitle}</strong> in <strong>${v.courseName || "FJ Room"}</strong> and asked for more.</p>`,
+  },
+  "quickcheck-attempts-approved": {
+    subject: (v) => `You have more attempts: ${v.moduleTitle}`,
+    body: (v) => `<h1>More attempts, ${firstName(v.name)}.</h1><p>You can now try the timed quick check <strong>${v.moduleTitle}</strong> in <strong>${v.courseName || "FJ Room"}</strong> again.</p>`,
   },
   "quickcheck-reassigned": {
     subject: (v) => `Please redo the updated quick check: ${v.moduleTitle || "your quick check"}`,
