@@ -187,7 +187,10 @@ export async function sendTemplatedEmail({ kind, email, name, courseName, access
   const defaults = EMAIL_DEFAULTS[templateKey];
   const subject = custom?.subject ? fillTemplatePlain(custom.subject, vars) : defaults.subject(vars);
   const messageHtml = custom?.body ? fillTemplate(custom.body, vars) : defaults.body(vars);
-  const html = wrap(messageHtml + extra(templateKey, vars) + filesBox(custom?.files));
+  // The payment box under the message already shows the fee. If her own wording
+  // also writes the fee with {{price}}, drop it from the box so it appears once.
+  const boxVars = templateKey === "application-reviewed" && custom?.body && /\{\{\s*price\s*\}\}/.test(custom.body) ? { ...vars, price: "" } : vars;
+  const html = wrap(messageHtml + extra(templateKey, boxVars) + filesBox(custom?.files));
 
   // She wants a quiet copy of her own when an application comes in, same as
   // the old EmailJS setup used to send her -- a BCC, not a second email, so
