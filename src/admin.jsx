@@ -61,7 +61,7 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
             <button disabled={accepting === a.id} onClick={() => onAccept(a)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{accepting === a.id ? "Accepting…" : "Accept & generate code"}</button>
-            {showMarkReviewed && <button onClick={() => onMarkReviewed(a)} className="btn-soft rounded-lg px-5 py-2.5 text-[14px]">Mark reviewed — send payment info</button>}
+            {showMarkReviewed && <button onClick={() => onMarkReviewed(a)} className="btn-soft rounded-lg px-5 py-2.5 text-[14px]">{(couponInfo?.valid && couponInfo?.percent === 100) || course?.couponCourse ? "Mark reviewed — send coupon email" : "Mark reviewed — send payment info"}</button>}
             <button onClick={() => onDecline(a)} className="btn-ghost rounded-lg px-5 py-2.5 text-[14px]">Decline</button>
           </div>
           {confirmDeleteId === a.id ? (
