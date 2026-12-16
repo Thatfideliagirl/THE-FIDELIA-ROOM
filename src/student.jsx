@@ -1286,14 +1286,14 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
             )}
             <div className="f-label text-[12px] mb-5" style={{ color: "#71675A" }}>COURSES</div>
             <div className="grid md:grid-cols-2 gap-5">
-              {(cohort ? courses.filter((c) => cohort.courseIds.includes(c.id)) : []).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).map((c) => (
+              {(cohort ? courses.filter((c) => c.status === "live" && cohort.courseIds.includes(c.id)) : []).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).map((c) => (
                 <div key={c.id} className="card rounded-2xl p-6">
                   <div className="f-display text-[18px] mb-2" style={{ fontWeight: 700 }}>{c.title}</div>
                   <div className="text-[13px] mb-4" style={{ color: "#71675A" }}>{c.tagline}</div>
                   <button onClick={() => onApplyMore(c.id)} disabled={atCap} className="btn-primary rounded-full px-5 py-2.5 text-[13px]" style={{ opacity: atCap ? 0.5 : 1 }}>Apply</button>
                 </div>
               ))}
-              {cohort && courses.filter((c) => cohort.courseIds.includes(c.id)).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).length === 0 && <div className="text-[14px]" style={{ color: "#A79B84" }}>Nothing new to apply for right now.</div>}
+              {cohort && courses.filter((c) => c.status === "live" && cohort.courseIds.includes(c.id)).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).length === 0 && <div className="text-[14px]" style={{ color: "#A79B84" }}>Nothing new to apply for right now.</div>}
             </div>
           </>
         )}

@@ -587,7 +587,7 @@ export default function App() {
       }
       const { error, authUserId, needsConfirmation } = await signUpApplicant({ name: rest.name, email: rest.email, password, courseId: rest.courseId, answers: rest.answers });
       logSignupBranch(error ? "signup-error:" + error.slice(0, 60) : needsConfirmation ? "needs-confirmation" : "immediate", rest.email);
-      if (error) return error.toLowerCase().includes("already registered") ? "That email already has an account — sign in instead (you can apply again from there)." : /invalid format|unable to validate email/i.test(error) ? "That email address doesn't look right. Go back to the first step and check it for a typo (it needs an @ and a dot, like name@gmail.com)." : error;
+      if (error) return error.toLowerCase().includes("already registered") ? "That email already has an FJ Room account, so you don't need a new one. Go back, sign in, then open Explore More Courses and tap Apply on the course you want." : /invalid format|unable to validate email/i.test(error) ? "That email address doesn't look right. Go back to the first step and check it for a typo (it needs an @ and a dot, like name@gmail.com)." : error;
       if (needsConfirmation) {
         // No session yet, so nothing can be saved until they confirm --
         // the applicant row gets created automatically by a database
