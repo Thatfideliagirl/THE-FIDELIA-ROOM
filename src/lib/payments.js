@@ -29,6 +29,12 @@ export function couponFromAnswers(answers) {
   return hit ? hit.slice(COUPON_ANSWER_PREFIX.length).trim().toUpperCase() : "";
 }
 
+// Someone who came in through a coupon -- a coupon course, a code typed on the form, or a
+// coupon that already covered the whole fee -- should never be shown "pay" wording.
+export function isCouponApplicant(a, course) {
+  return !!(course?.couponCourse || couponFromAnswers(a?.answers) || a?.discountPercent === 100);
+}
+
 // ---- Coupons, as a student sees them: ask "is this code OK for my course?" and
 // get back yes/no (never the list of codes).
 const COUPON_REASONS = {

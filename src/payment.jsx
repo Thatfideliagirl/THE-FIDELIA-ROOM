@@ -22,7 +22,10 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   // A coupon-based course: no fee, no bank details, until a coupon shows there is something to pay.
-  const couponMode = !!course?.couponCourse;
+  // A code typed on the application form also puts them in "coupon" wording -- unless it turns out not to work.
+  const [typedBad, setTypedBad] = useState(false);
+  const [preChecked, setPreChecked] = useState(!fromForm || !!coupon);
+  const couponMode = !!course?.couponCourse || (!!fromForm && !typedBad) || applicant.discountPercent === 100;
   const percent = coupon?.valid ? coupon.percent : 0;
   const free = percent === 100;
   const hideMoney = couponMode && !coupon;
@@ -35,6 +38,18 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
     return () => URL.revokeObjectURL(u);
   }, [file]);
 
+  // A code typed on the application form is checked as soon as this page opens, so the wording matches from the first screen.
+  useEffect(() => {
+    if (preChecked) return;
+    let live = true;
+    checkCoupon(fromForm, applicant.courseId).then((out) => {
+      if (!live) return;
+      if (out.valid) { setCoupon(out); setCouponInput(out.code); } else { setTypedBad(true); setCouponMsg(out.message); }
+      setPreChecked(true);
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line
+  }, []);
   // A code typed on the application form is checked as soon as they reach the payment step.
   useEffect(() => {
     if (view === "pay" && !coupon && fromForm && couponInput === fromForm) applyCoupon();
@@ -113,17 +128,28 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
     </div>
   );
 
+  const nextStepsFree = (
+    <div className="rounded-xl px-4 py-4 text-left mb-4" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9" }}>
+      <div className="f-label text-[10.5px] mb-2.5" style={{ color: "#A79B84" }}>WHAT HAPPENS NEXT</div>
+      {[["We confirm your place", ShieldCheck], ["Your access code arrives by email", Mail], ["Sign in, enter your code and start learning", Check]].map(([t, Icon], i) => (
+        <div key={i} className="flex items-center gap-3 py-1.5"><span className="flex items-center justify-center rounded-full shrink-0" style={{ width: 28, height: 28, background: "color-mix(in srgb, var(--accent) 12%, white)" }}><Icon size={14} color="var(--accent)" /></span><span className="text-[14px]" style={{ color: "#4A4237" }}>{t}</span></div>
+      ))}
+    </div>
+  );
+
+  if (!preChecked) return shell(<div className="card rounded-3xl p-8 text-center text-[14px]" style={{ ...CARD_SHADOW, color: "#71675A" }}>One moment…</div>, false);
+
   if (view === "received") return shell(
     <div className="card rounded-3xl overflow-hidden" style={CARD_SHADOW}>
-      {hero(wasFree ? (couponMode ? "PLACE CONFIRMED" : "FREE ENROLMENT") : "RECEIPT RECEIVED", wasFree ? `Congratulations, ${first}!` : `Thank you, ${first}.`)}
+      {hero(wasFree ? "PLACE CONFIRMED" : "RECEIPT RECEIVED", wasFree ? `Congratulations, ${first}!` : `Thank you, ${first}.`)}
       <div className="p-6 text-center">
-        <p className="text-[15px] leading-relaxed mb-5" style={{ color: "#71675A" }}>{wasFree ? (couponMode ? "Your coupon is confirmed and your place is secured. " : "Your coupon covers the full fee, so there's nothing to pay. ") : "We've received your receipt and we're confirming it. "}Keep an eye on your email for your access code — and check your spam or promotions folder too.</p>
+        <p className="text-[15px] leading-relaxed mb-5" style={{ color: "#71675A" }}>{wasFree ? "Your coupon is confirmed and your place is secured. " : "We've received your receipt and we're confirming it. "}Keep an eye on your email for your access code — and check your spam or promotions folder too.</p>
         <div className="rounded-xl px-4 py-3 text-left text-[13.5px] mb-4" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9" }}>
           <div className="flex justify-between gap-3"><span style={{ color: "#71675A" }}>Course</span><strong style={{ textAlign: "right" }}>{course?.title}</strong></div>
           {applicant.couponCode && <div className="flex justify-between gap-3 mt-1.5"><span style={{ color: "#71675A" }}>Coupon</span><strong>{applicant.couponCode} · {applicant.discountPercent}% off</strong></div>}
           {shownAmount != null && <div className="flex justify-between gap-3 mt-1.5"><span style={{ color: "#71675A" }}>Amount</span><strong>{wasFree ? "Free" : formatLikePrice(price, Number(shownAmount))}</strong></div>}
         </div>
-        {nextSteps}
+        {wasFree ? nextStepsFree : nextSteps}
         {!wasFree && <button onClick={() => { setResult(null); setFile(null); setView("pay"); }} className="text-[12.5px]" style={{ color: "var(--accent)", fontWeight: 700 }}>Sent the wrong file? Upload it again</button>}
       </div>
     </div>
@@ -133,12 +159,12 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
     <div className="card rounded-3xl overflow-hidden" style={CARD_SHADOW}>
       {hero("APPLICATION REVIEWED", `You've been reviewed, ${first}.`)}
       <div className="p-6">
-        <p className="text-[15px] leading-relaxed mb-5 text-center" style={{ color: "#71675A" }}>{couponMode ? "Good news — your application has been reviewed. To confirm your place, enter your coupon code on the next step." : "Good news — your application has been reviewed. The next step is payment, to secure your place."}</p>
+        <p className="text-[15px] leading-relaxed mb-5 text-center" style={{ color: "#71675A" }}>{couponMode ? (coupon?.valid ? (free ? `Good news — your application has been reviewed and your coupon ${coupon.code} covers your place. Confirm it on the next step.` : `Good news — your application has been reviewed and your coupon ${coupon.code} takes ${coupon.percent}% off. The next step shows what is left.`) : "Good news — your application has been reviewed. To confirm your place, enter your coupon code on the next step.") : "Good news — your application has been reviewed. The next step is payment, to secure your place."}</p>
         <div className="rounded-2xl px-5 py-4 mb-6 flex items-center justify-between gap-4" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9", borderLeft: `4px solid ${GOLD}` }}>
           <div className="min-w-0"><div className="f-code text-[10px]" style={{ color: "#A79B84" }}>YOUR COURSE</div><div className="f-display text-[19px] mt-0.5" style={{ fontWeight: 800 }}>{course?.title}</div></div>
           {price && !couponMode && <div className="text-right shrink-0"><div className="f-code text-[10px]" style={{ color: "#A79B84" }}>TRAINING FEE</div><div className="f-display text-[19px] mt-0.5" style={{ fontWeight: 800, color: "var(--accent)" }}>{price}</div></div>}
         </div>
-        <button onClick={() => setView("pay")} className="btn-primary rounded-full px-8 py-4 text-[16px] w-full" style={{ fontWeight: 700, boxShadow: "0 12px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent)" }}>{couponMode ? "Enter my coupon code →" : "Proceed to payment →"}</button>
+        <button onClick={() => setView("pay")} className="btn-primary rounded-full px-8 py-4 text-[16px] w-full" style={{ fontWeight: 700, boxShadow: "0 12px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent)" }}>{couponMode ? (coupon?.valid ? (free ? "Confirm my place →" : "Continue →") : "Enter my coupon code →") : "Proceed to payment →"}</button>
       </div>
     </div>
   );
@@ -148,7 +174,7 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
       <button onClick={() => setView(applicant.status === "receipt" ? "received" : "intro")} className="flex items-center gap-1.5 text-[13px] mb-3" style={{ color: "#71675A" }}><ArrowLeft size={14} /> Back</button>
       <h1 className="f-display text-[27px] mb-4" style={{ fontWeight: 800 }}>{couponMode ? (free ? "Confirm your place" : "Confirm your place") : "Complete your payment"}</h1>
 
-      {hideMoney ? (
+      {(hideMoney || free) ? (
         <div className="card rounded-3xl px-5 py-4 mb-4 flex justify-between gap-3 text-[14px]" style={CARD_SHADOW}><span style={{ color: "#71675A" }}>Course</span><strong style={{ textAlign: "right" }}>{course?.title}</strong></div>
       ) : (
       <div className="card rounded-3xl overflow-hidden mb-4" style={CARD_SHADOW}>
@@ -184,8 +210,8 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
         <div className="text-[13px] mb-4 text-center" style={{ color: "#A79B84" }}>Don't have a code? Reply to the email we sent you and we'll help.</div>
       ) : free ? (
         <div className="card rounded-3xl p-6 mb-4 text-center" style={CARD_SHADOW}>
-          <div className="text-[17px] mb-1" style={{ fontWeight: 800 }}>{couponMode ? "Your coupon is valid 🎉" : "Nothing to pay 🎉"}</div>
-          <div className="text-[13.5px]" style={{ color: "#71675A" }}>{couponMode ? "Confirm below to secure your place and we'll send your access code." : "Your coupon covers the full fee. Confirm below and we'll send your access code."}</div>
+          <div className="text-[17px] mb-1" style={{ fontWeight: 800 }}>Your coupon is valid</div>
+          <div className="text-[13.5px]" style={{ color: "#71675A" }}>Confirm below to secure your place and we'll send your access code.</div>
         </div>
       ) : (
         <>
@@ -217,7 +243,7 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
         </>
       )}
       {error && <div className="rounded-xl px-4 py-3 mb-3 text-[13.5px]" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>{error}</div>}
-      <button onClick={submit} disabled={busy || hideMoney || (!free && !file)} className="btn-primary rounded-full px-8 py-4 text-[16px] w-full disabled:opacity-50" style={{ fontWeight: 700, boxShadow: "0 12px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent)" }}>{busy ? "Sending…" : hideMoney ? "Confirm my place" : free ? (couponMode ? "Confirm my place" : "Confirm free enrolment") : "Submit receipt"}</button>
+      <button onClick={submit} disabled={busy || hideMoney || (!free && !file)} className="btn-primary rounded-full px-8 py-4 text-[16px] w-full disabled:opacity-50" style={{ fontWeight: 700, boxShadow: "0 12px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent)" }}>{busy ? "Sending…" : hideMoney ? "Confirm my place" : free ? "Confirm my place" : "Submit receipt"}</button>
     </>
   );
 }

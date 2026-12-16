@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { couponFromAnswers } from "./lib/payments.js";
+import { couponFromAnswers, isCouponApplicant } from "./lib/payments.js";
 import {
   Lock, CheckCircle2, Circle, ArrowRight, ArrowLeft, BookOpen, Users,
   MessageCircle, ListChecks, Settings, LogOut, Library, ChevronRight,
@@ -1244,11 +1244,11 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
             {pendingApplications.filter((a) => a.status === "reviewed" || a.status === "receipt").map((a) => (
               <button key={a.id} onClick={() => setPayForId(a.id)} className="w-full text-left rounded-2xl px-6 py-5 mb-6 flex items-center justify-between gap-4 flex-wrap" style={{ background: a.status === "reviewed" ? HERO : "#E4F3E9", boxShadow: "0 18px 36px -24px rgba(40,30,10,.5)" }}>
                 <div className="min-w-0" style={{ flex: "1 1 240px" }}>
-                  <div className="f-label text-[11px] mb-1" style={{ color: a.status === "reviewed" ? GOLD_ON_DARK : "#2F7D4F" }}>{a.status === "reviewed" ? "YOU'VE BEEN REVIEWED" : "RECEIPT RECEIVED"}</div>
+                  <div className="f-label text-[11px] mb-1" style={{ color: a.status === "reviewed" ? GOLD_ON_DARK : "#2F7D4F" }}>{a.status === "reviewed" ? "YOU'VE BEEN REVIEWED" : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "PLACE CONFIRMED" : "RECEIPT RECEIVED"}</div>
                   <div className="f-display text-[20px]" style={{ fontWeight: 800, color: a.status === "reviewed" ? "#fff" : "#1F3D2B" }}>{courses.find((c) => c.id === a.courseId)?.title}</div>
-                  <div className="text-[13.5px] mt-0.5" style={{ color: a.status === "reviewed" ? "rgba(255,255,255,.85)" : "#2F7D4F" }}>{a.status === "reviewed" ? (courses.find((c) => c.id === a.courseId)?.couponCourse ? "Enter your coupon code to confirm your place." : couponFromAnswers(a.answers) ? "Your coupon code will be applied — confirm your place to get your access code." : "Complete your payment to get your access code.") : "We're confirming it — keep an eye on your email for your code."}</div>
+                  <div className="text-[13.5px] mt-0.5" style={{ color: a.status === "reviewed" ? "rgba(255,255,255,.85)" : "#2F7D4F" }}>{a.status === "reviewed" ? (courses.find((c) => c.id === a.courseId)?.couponCourse ? "Enter your coupon code to confirm your place." : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your coupon code will be applied — confirm your place to get your access code." : "Complete your payment to get your access code.") : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your place is confirmed — keep an eye on your email for your access code." : "We're confirming it — keep an eye on your email for your code."}</div>
                 </div>
-                {a.status === "reviewed" && <span className="rounded-full px-6 py-2.5 text-[14px] shrink-0" style={{ background: "#fff", color: "var(--accent)", fontWeight: 800 }}>{courses.find((c) => c.id === a.courseId)?.couponCourse || couponFromAnswers(a.answers) ? "Confirm →" : "Pay now →"}</span>}
+                {a.status === "reviewed" && <span className="rounded-full px-6 py-2.5 text-[14px] shrink-0" style={{ background: "#fff", color: "var(--accent)", fontWeight: 800 }}>{isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Confirm →" : "Pay now →"}</span>}
               </button>
             ))}
             <div className="f-label text-[12px] mb-5" style={{ color: "#71675A" }}>MY COURSES</div>
@@ -1281,7 +1281,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
                 <div className="f-label text-[12px] mb-3" style={{ color: "#71675A" }}>APPLICATIONS IN REVIEW</div>
                 <div className="flex flex-col gap-2">{pendingApplications.map((a) => a.status === "pending"
                   ? <div key={a.id} className="card rounded-xl p-4 flex items-center justify-between"><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">IN REVIEW</span></div>
-                  : <button key={a.id} onClick={() => setPayForId(a.id)} className="card rounded-xl p-4 flex items-center justify-between gap-3 text-left" style={{ borderColor: a.status === "reviewed" ? "var(--accent)" : undefined }}><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: a.status === "reviewed" ? "var(--accent)" : "#E4F3E9", color: a.status === "reviewed" ? "#FAF6EC" : "#2F7D4F", fontWeight: 700 }}>{a.status === "reviewed" ? "REVIEWED — PAY NOW →" : "RECEIPT RECEIVED"}</span></button>)}</div>
+                  : <button key={a.id} onClick={() => setPayForId(a.id)} className="card rounded-xl p-4 flex items-center justify-between gap-3 text-left" style={{ borderColor: a.status === "reviewed" ? "var(--accent)" : undefined }}><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: a.status === "reviewed" ? "var(--accent)" : "#E4F3E9", color: a.status === "reviewed" ? "#FAF6EC" : "#2F7D4F", fontWeight: 700 }}>{a.status === "reviewed" ? (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "CONFIRM YOUR PLACE →" : "REVIEWED — PAY NOW →") : (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "PLACE CONFIRMED" : "RECEIPT RECEIVED")}</span></button>)}</div>
               </div>
             )}
             <div className="f-label text-[12px] mb-5" style={{ color: "#71675A" }}>COURSES</div>
