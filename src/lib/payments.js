@@ -31,8 +31,22 @@ export function couponFromAnswers(answers) {
 
 // Someone who came in through a coupon -- a coupon course, a code typed on the form, or a
 // coupon that already covered the whole fee -- should never be shown "pay" wording.
+// When Fidelia reviews an application she picks which email to send; the pick is kept as a
+// marker in the application's answers so the student's own screens match that email.
+export const ROUTE_COUPON = "ROUTE:COUPON";
+export const ROUTE_PAYMENT = "ROUTE:PAYMENT";
+export function routeOf(answers) {
+  const list = answers || [];
+  if (list.includes(ROUTE_COUPON)) return "coupon";
+  if (list.includes(ROUTE_PAYMENT)) return "payment";
+  return null;
+}
 export function isCouponApplicant(a, course) {
-  return !!(course?.couponCourse || couponFromAnswers(a?.answers) || a?.discountPercent === 100);
+  if (a?.discountPercent === 100) return true;
+  const r = routeOf(a?.answers);
+  if (r === "coupon") return true;
+  if (r === "payment") return false;
+  return !!(course?.couponCourse || couponFromAnswers(a?.answers));
 }
 
 // ---- Coupons, as a student sees them: ask "is this code OK for my course?" and

@@ -23,7 +23,8 @@ import { PhotoCleanupTab } from "./photoCleanup.jsx";
 import { fmtMinutes, fmtClock, EXTRA_ATTEMPTS } from "./timedcheck.jsx";
 import { CouponsTab } from "./coupons.jsx";
 import { WaitlistTab } from "./waitlist.jsx";
-import { formatLikePrice, couponFromAnswers, fetchCoupons } from "./lib/payments.js";
+import { setApplicantAnswers } from "./lib/db.js";
+import { formatLikePrice, couponFromAnswers, fetchCoupons, routeOf, ROUTE_COUPON, ROUTE_PAYMENT } from "./lib/payments.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges, AnswerValue } from "./submissions.jsx";
 
 // One applicant row, shared by the "pending" and "awaiting payment" queues
@@ -57,11 +58,11 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
   return (
     <div className="card rounded-2xl p-6">
       <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>AWAITING PAYMENT</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "#71675A" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="#A79B84" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
-      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "#FBF3DC", color: "#6B5516" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <> It is a valid coupon that covers the whole fee. When you click <strong>Mark reviewed</strong> they get the coupon email — no fee, no account details.</> : <> It is a valid coupon for {couponInfo.percent}% off. They still get the normal payment email and pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). They will get the normal payment email.</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
+      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "#FBF3DC", color: "#6B5516" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <> It is a valid coupon that covers the whole fee. Click <strong>send coupon email</strong> below — no fee, no account details.</> : <> It is a valid coupon for {couponInfo.percent}% off. <strong>Send payment info</strong> is usually right — they still pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). You choose: <strong>send payment info</strong> (they pay normally) or <strong>send coupon email</strong> (they enter the right code themselves).</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
             <button disabled={accepting === a.id} onClick={() => onAccept(a)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{accepting === a.id ? "Accepting…" : "Accept & generate code"}</button>
-            {showMarkReviewed && <button onClick={() => onMarkReviewed(a)} className="btn-soft rounded-lg px-5 py-2.5 text-[14px]">{(couponInfo?.valid && couponInfo?.percent === 100) || course?.couponCourse ? "Mark reviewed — send coupon email" : "Mark reviewed — send payment info"}</button>}
+            {showMarkReviewed && <><button onClick={() => onMarkReviewed(a, "payment")} className="btn-soft rounded-lg px-5 py-2.5 text-[14px]">Mark reviewed — send payment info</button><button onClick={() => onMarkReviewed(a, "coupon")} className="btn-soft rounded-lg px-5 py-2.5 text-[14px]">Mark reviewed — send coupon email</button></>}
             <button onClick={() => onDecline(a)} className="btn-ghost rounded-lg px-5 py-2.5 text-[14px]">Decline</button>
           </div>
           {confirmDeleteId === a.id ? (
@@ -125,10 +126,15 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   // them what to pay and sends no access code. She confirms the transfer
   // herself (no payment gateway involved) and only then clicks Accept,
   // same as for any other applicant.
-  async function markReviewed(a) {
-    setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "reviewed" } : x));
-    const out = await sendApplicationReviewedEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title, price: course(a.courseId)?.price, couponCourse: !!course(a.courseId)?.couponCourse || (couponInfoOf(a)?.valid && couponInfoOf(a)?.percent === 100) });
-    setEmailNote(out?.ok ? { ok: true, text: `${(couponInfoOf(a)?.valid && couponInfoOf(a)?.percent === 100) ? "Coupon email (no fee mentioned)" : "Payment-info email"} sent to ${a.email} ✓` } : { ok: false, text: `Marked reviewed, but the payment email did NOT go out (${out?.message || "unknown reason"}).` });
+  // She chooses which email goes out: "payment" (fee + her account details) or "coupon" (no money).
+  // The choice is saved with the application so the student's own screens match the email.
+  async function markReviewed(a, mode) {
+    const withoutRoute = (a.answers || []).filter((x) => x !== ROUTE_COUPON && x !== ROUTE_PAYMENT);
+    const newAnswers = [...withoutRoute, mode === "coupon" ? ROUTE_COUPON : ROUTE_PAYMENT];
+    setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "reviewed", answers: newAnswers } : x));
+    try { await setApplicantAnswers(a.id, newAnswers); } catch (e) { console.error("couldn't save the review choice", e); }
+    const out = await sendApplicationReviewedEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title, price: course(a.courseId)?.price, couponCourse: mode === "coupon" });
+    setEmailNote(out?.ok ? { ok: true, text: `${mode === "coupon" ? "Coupon email (no fee mentioned)" : "Payment-info email"} sent to ${a.email} ✓` } : { ok: false, text: `Marked reviewed, but the payment email did NOT go out (${out?.message || "unknown reason"}).` });
   }
   function decline(a) { setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "declined" } : x)); }
   function confirmRemove(id) { onRemove(id); setConfirmDeleteId(null); setOpenId(null); }
@@ -139,13 +145,13 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   const reviewing = applicants.filter((a) => a.status === "reviewed");
   const receipts = applicants.filter((a) => a.status === "receipt");
   const resolved = applicants.filter((a) => a.status === "accepted" || a.status === "declined");
-  const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onAccept: accept, onMarkReviewed: (x) => { markReviewed(x); setOpenId(null); }, onDecline: (x) => { decline(x); setOpenId(null); }, confirmDeleteId, setConfirmDeleteId };
+  const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onAccept: accept, onMarkReviewed: (x, mode) => { markReviewed(x, mode); setOpenId(null); }, onDecline: (x) => { decline(x); setOpenId(null); }, confirmDeleteId, setConfirmDeleteId };
   // Folders, same idea as Submissions: she opens the one she's working on.
   const folders = [
     { key: "pending", label: "New", list: pending, empty: "No new applications." },
     { key: "reviewed", label: "Awaiting payment", list: reviewing, empty: "Nobody is waiting to pay right now." },
     { key: "receipt", label: "Receipt uploaded", list: receipts, empty: "No receipts waiting for you." },
-    { key: "coupon", label: "Used a coupon", list: applicants.filter((a) => a.status !== "accepted" && a.status !== "declined" && couponFromAnswers(a.answers)), empty: "Nobody who is still in progress has used a coupon code." },
+    { key: "coupon", label: "Used a coupon", list: applicants.filter((a) => a.status !== "accepted" && a.status !== "declined" && (couponFromAnswers(a.answers) || routeOf(a.answers) === "coupon")), empty: "Nobody who is still in progress has used a coupon code." },
     { key: "decided", label: "Decided", list: resolved, empty: "Nothing decided yet." },
   ];
   const activeFolder = folders.find((f) => f.key === folder) || folders[0];
@@ -181,7 +187,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {a.status === "receipt" && a.amountDue != null && <span className="text-[13px]" style={{ fontWeight: 700, color: "#2F7D4F" }}>{a.discountPercent === 100 ? "Free" : formatLikePrice(course(a.courseId)?.price, Number(a.amountDue))}{a.couponCode ? ` · ${a.couponCode}` : ""}</span>}
-            {a.status === "reviewed" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>{(couponInfoOf(a)?.valid && couponInfoOf(a)?.percent === 100) ? "CONFIRMING THEIR PLACE" : "AWAITING PAYMENT"}</span>}
+            {a.status === "reviewed" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>{(routeOf(a.answers) === "coupon" || (routeOf(a.answers) !== "payment" && couponInfoOf(a)?.valid && couponInfoOf(a)?.percent === 100)) ? "CONFIRMING THEIR PLACE" : "AWAITING PAYMENT"}</span>}
             {a.status === "receipt" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}
             {a.status === "pending" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge" style={{ fontWeight: 700 }}>NEW</span>}
             <ChevronRight size={18} color="#A79B84" />

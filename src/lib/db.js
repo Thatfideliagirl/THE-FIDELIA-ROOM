@@ -81,6 +81,12 @@ export async function updateApplicant(id, applicant) {
   if (error) throw error;
   return applicantOut(data);
 }
+// Used when Fidelia picks which "reviewed" email to send: the choice is kept as a small
+// marker inside the application's answers (see lib/payments.js), so no database change is needed.
+export async function setApplicantAnswers(id, answers) {
+  const { error } = await supabase.from("applicants").update({ answers }).eq("id", id);
+  if (error) throw error;
+}
 export async function deleteApplicant(id) {
   const { error } = await supabase.from("applicants").delete().eq("id", id);
   if (error) throw error;

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { CheckCircle2, ArrowLeft, UploadCloud, FileText, X, Ticket, Landmark, Copy, Mail, ShieldCheck, Check } from "lucide-react";
 import { LogoMark } from "./components.jsx";
 import { GOLD, GOLD_ON_DARK, HERO, BACKDROP, CARD_SHADOW } from "./lib/theme.js";
-import { parsePrice, formatLikePrice, discountedPrice, checkCoupon, uploadReceipt, submitPaymentProof, couponFromAnswers } from "./lib/payments.js";
+import { parsePrice, formatLikePrice, discountedPrice, checkCoupon, uploadReceipt, submitPaymentProof, couponFromAnswers, routeOf } from "./lib/payments.js";
 
 // What an applicant sees once they have been marked "reviewed": a clear next
 // step (payment), an optional coupon, the amount, where to pay, and a place to
@@ -25,7 +25,8 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
   // A code typed on the application form also puts them in "coupon" wording -- unless it turns out not to work.
   const [typedBad, setTypedBad] = useState(false);
   const [preChecked, setPreChecked] = useState(!fromForm || !!coupon);
-  const couponMode = !!course?.couponCourse || (!!fromForm && !typedBad) || applicant.discountPercent === 100;
+  const route = routeOf(applicant.answers);
+  const couponMode = applicant.discountPercent === 100 || (route === "coupon") || (route !== "payment" && (!!course?.couponCourse || (!!fromForm && !typedBad)));
   const percent = coupon?.valid ? coupon.percent : 0;
   const free = percent === 100;
   const hideMoney = couponMode && !coupon;
