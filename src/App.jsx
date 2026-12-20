@@ -186,11 +186,22 @@ export default function App() {
   // sync wrapper below a single shared place to surface "that didn't actually
   // save" instead of only logging to a console nobody's watching.
   const [saveError, setSaveError] = useState("");
+  // The red save warning clears itself after a while so it never lingers over the page.
+  useEffect(() => { if (!saveError) return; const t = setTimeout(() => setSaveError(""), 15000); return () => clearTimeout(t); }, [saveError]);
   // Showing only a generic "check your connection" message hid the real
   // cause for every one of these -- Accept's actual error (a duplicate
   // student code) turned out to have nothing to do with connectivity, and
   // wouldn't have been found nearly as fast without seeing the real text.
-  function reportSaveError(context) { return (e) => { console.error(context, e); setSaveError(e?.message ? `Didn't save: ${e.message}` : "Something didn't save -- check your connection and try that again."); }; }
+  function reportSaveError(context) {
+    return (e) => {
+      console.error(context, e);
+      const label = String(context || "").replace(/ failed$/, "");
+      const blip = /failed to fetch|networkerror|load failed|network request failed/i.test(String(e?.message || e));
+      setSaveError(blip
+        ? `Your connection dropped for a moment, so that change may not have saved. Check it is still there — if not, do it again. (${label})`
+        : e?.message ? `Didn't save: ${e.message} (${label})` : `Something didn't save -- check your connection and try that again. (${label})`);
+    };
+  }
   function syncStudents(updater) {
     setStudents((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
