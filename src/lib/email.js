@@ -70,8 +70,8 @@ export function sendAcceptanceEmail({ email, name, courseName, accessCode, login
 }
 // Payment details come from her own Branding settings, read server-side --
 // only the fee (specific to this course) travels with the request.
-export function sendApplicationReviewedEmail({ email, name, courseName, price, couponCourse }) {
-  if (couponCourse) return send("application-reviewed-coupon", { email, name, courseName, loginUrl: window.location.origin });
+export function sendApplicationReviewedEmail({ email, name, courseName, price, couponCourse, couponCode }) {
+  if (couponCourse) return send("application-reviewed-coupon", { email, name, courseName, couponCode: couponCode || "", loginUrl: window.location.origin });
   return send("application-reviewed", { email, name, courseName, price, loginUrl: window.location.origin });
 }
 // Sent to a student when a quick check she changed is reassigned to them.

@@ -24,7 +24,7 @@ import { fmtMinutes, fmtClock, EXTRA_ATTEMPTS } from "./timedcheck.jsx";
 import { CouponsTab } from "./coupons.jsx";
 import { WaitlistTab } from "./waitlist.jsx";
 import { setApplicantAnswers } from "./lib/db.js";
-import { formatLikePrice, couponFromAnswers, fetchCoupons, routeOf, ROUTE_COUPON, ROUTE_PAYMENT } from "./lib/payments.js";
+import { formatLikePrice, couponFromAnswers, fetchCoupons, routeOf, ROUTE_COUPON, ROUTE_PAYMENT, FIXCODE_PREFIX, interpretCode, isCouponApplicant } from "./lib/payments.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges, AnswerValue } from "./submissions.jsx";
 
 // One applicant row, shared by the "pending" and "awaiting payment" queues
@@ -58,7 +58,7 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
   return (
     <div className="card rounded-2xl p-6">
       <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>AWAITING PAYMENT</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "#71675A" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="#A79B84" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
-      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "#FBF3DC", color: "#6B5516" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <> It is a valid coupon that covers the whole fee. Click <strong>send coupon email</strong> below — no fee, no account details.</> : <> It is a valid coupon for {couponInfo.percent}% off. <strong>Send payment info</strong> is usually right — they still pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). You choose: <strong>send payment info</strong> (they pay normally) or <strong>send coupon email</strong> (they enter the right code themselves).</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
+      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "#FBF3DC", color: "#6B5516" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <>{couponInfo.corrected && <> That is not exactly one of your codes, but it matches <strong>{couponInfo.code}</strong>, so the coupon email will carry <strong>{couponInfo.code}</strong> and fill it in for them. </>} It is a valid coupon that covers the whole fee. Click <strong>send coupon email</strong> below — no fee, no account details.</> : <>{couponInfo.corrected && <> It matches your coupon <strong>{couponInfo.code}</strong>. </>} It is a valid coupon for {couponInfo.percent}% off. <strong>Send payment info</strong> is usually right — they still pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). You choose: <strong>send payment info</strong> (they pay normally) or <strong>send coupon email</strong> (they enter the right code themselves).</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
             <button disabled={accepting === a.id} onClick={() => onAccept(a)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{accepting === a.id ? "Accepting…" : "Accept & generate code"}</button>
@@ -88,17 +88,8 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   // Her coupons (readable only by her login) -- used to tell whether a code an applicant typed really works.
   const [coupons, setCoupons] = useState([]);
   useEffect(() => { fetchCoupons().then(setCoupons).catch((e) => console.error("couldn't load coupons", e)); }, []);
-  function couponInfoOf(a) {
-    const code = couponFromAnswers(a.answers);
-    if (!code) return null;
-    const c = coupons.find((x) => String(x.code).toUpperCase() === code);
-    if (!c) return { code, valid: false, reason: "that code isn't in your coupon list" };
-    if (!c.active) return { code, valid: false, reason: "it is switched off" };
-    if (c.expires_at && new Date(c.expires_at) < new Date()) return { code, valid: false, reason: "it has expired" };
-    if (c.max_uses && c.uses >= c.max_uses) return { code, valid: false, reason: "it has been used up" };
-    if ((c.course_ids || []).length && !c.course_ids.includes(a.courseId)) return { code, valid: false, reason: "it isn't for this course" };
-    return { code, valid: true, percent: Number(c.percent) };
-  }
+  // What an applicant's typed code really means (a near-miss like FJO10 for FJ010 is matched to the one coupon it must be).
+  const couponInfoOf = (a) => interpretCode(a.answers, a.courseId, coupons);
   // Cohorts load asynchronously and can still be empty the instant this
   // tab first mounts -- that initial useState above would otherwise lock
   // cohortInput to undefined forever once cohorts actually arrive, since
@@ -119,7 +110,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     const stu = (students || []).find((s) => s.email.toLowerCase() === a.email.toLowerCase());
     const code = stu?.enrollments.find((e) => e.courseId === a.courseId)?.code;
     if (!code) { setEmailNote({ ok: false, text: `Couldn't find ${a.name}'s access code. Open them in Students to see or reissue it.` }); return; }
-    const out = await sendAcceptanceEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title || "your course", accessCode: code, loginUrl: window.location.origin, couponWording: !!course(a.courseId)?.couponCourse || a.discountPercent === 100 });
+    const out = await sendAcceptanceEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title || "your course", accessCode: code, loginUrl: window.location.origin, couponWording: isCouponApplicant(a, course(a.courseId)) });
     setEmailNote(out.ok ? { ok: true, text: `Access-code email re-sent to ${a.email} ✓` } : { ok: false, text: `Still couldn't send it (${out.message}).` });
   }
   // A separate stage from Accept, not a replacement for it -- this tells
@@ -128,13 +119,41 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   // same as for any other applicant.
   // She chooses which email goes out: "payment" (fee + her account details) or "coupon" (no money).
   // The choice is saved with the application so the student's own screens match the email.
-  async function markReviewed(a, mode) {
-    const withoutRoute = (a.answers || []).filter((x) => x !== ROUTE_COUPON && x !== ROUTE_PAYMENT);
-    const newAnswers = [...withoutRoute, mode === "coupon" ? ROUTE_COUPON : ROUTE_PAYMENT];
-    setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "reviewed", answers: newAnswers } : x));
-    try { await setApplicantAnswers(a.id, newAnswers); } catch (e) { console.error("couldn't save the review choice", e); }
-    const out = await sendApplicationReviewedEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title, price: course(a.courseId)?.price, couponCourse: mode === "coupon" });
-    setEmailNote(out?.ok ? { ok: true, text: `${mode === "coupon" ? "Coupon email (no fee mentioned)" : "Payment-info email"} sent to ${a.email} ✓` } : { ok: false, text: `Marked reviewed, but the payment email did NOT go out (${out?.message || "unknown reason"}).` });
+  async function markReviewed(a, mode, opts = {}) {
+    const info = couponInfoOf(a);
+    const withoutRoute = (a.answers || []).filter((x) => x !== ROUTE_COUPON && x !== ROUTE_PAYMENT && !(typeof x === "string" && x.startsWith(FIXCODE_PREFIX)));
+    // For the coupon email: the REAL coupon code goes in the email and is filled in on the student's page.
+    const sendCode = mode === "coupon" && info?.valid ? info.code : "";
+    const newAnswers = [...withoutRoute, mode === "coupon" ? ROUTE_COUPON : ROUTE_PAYMENT, ...(sendCode && info?.corrected ? [FIXCODE_PREFIX + sendCode] : [])];
+    const apply = async () => {
+      setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "reviewed", answers: newAnswers } : x));
+      try { await setApplicantAnswers(a.id, newAnswers); } catch (e) { console.error("couldn't save the review choice", e); }
+    };
+    // One at a time: mark first, then email. In a bulk send: email first, so a person whose email
+    // didn't go out stays in "New" and you can see exactly who is left.
+    if (!opts.emailFirst) await apply();
+    const out = await sendApplicationReviewedEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title, price: course(a.courseId)?.price, couponCourse: mode === "coupon", couponCode: sendCode });
+    if (opts.emailFirst && out?.ok) await apply();
+    if (!opts.silent) setEmailNote(out?.ok ? { ok: true, text: `${mode === "coupon" ? "Coupon email (no fee mentioned)" : "Payment-info email"} sent to ${a.email} ✓` } : { ok: false, text: `Marked reviewed, but the payment email did NOT go out (${out?.message || "unknown reason"}).` });
+    return !!out?.ok;
+  }
+  // ---- Sending the coupon email to many people at once (with a preview first).
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulk, setBulk] = useState(null); // null | { phase: "confirm" } | { phase: "sending", i, total } | { phase: "done", sent, failed, notTried }
+  const toggleSel = (id) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const selectedPeople = () => applicants.filter((a) => selected.has(a.id) && a.status === "pending");
+  async function bulkSend() {
+    const people = selectedPeople();
+    setBulk({ phase: "sending", i: 0, total: people.length });
+    const sent = [], failed = []; let strikes = 0, stoppedAt = -1;
+    for (let k = 0; k < people.length; k++) {
+      setBulk({ phase: "sending", i: k + 1, total: people.length });
+      const ok = await markReviewed(people[k], "coupon", { emailFirst: true, silent: true });
+      if (ok) { sent.push(people[k]); strikes = 0; } else { failed.push(people[k]); strikes += 1; if (strikes >= 3) { stoppedAt = k + 1; break; } }
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    setSelected(new Set());
+    setBulk({ phase: "done", sent, failed, notTried: stoppedAt >= 0 ? people.slice(stoppedAt) : [] });
   }
   function decline(a) { setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "declined" } : x)); }
   function confirmRemove(id) { onRemove(id); setConfirmDeleteId(null); setOpenId(null); }
@@ -150,6 +169,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   const folders = [
     { key: "pending", label: "New", list: pending, empty: "No new applications." },
     { key: "reviewed", label: "Awaiting payment", list: reviewing, empty: "Nobody is waiting to pay right now." },
+    { key: "opened", label: "Opened the page", list: reviewing.filter((a) => a.openedAt), empty: "Nobody has opened their reviewed page yet (or the small tracking set-up hasn't been run — see the note I sent you)." },
     { key: "receipt", label: "Receipt uploaded", list: receipts, empty: "No receipts waiting for you." },
     { key: "coupon", label: "Used a coupon", list: applicants.filter((a) => a.status !== "accepted" && a.status !== "declined" && (couponFromAnswers(a.answers) || routeOf(a.answers) === "coupon")), empty: "Nobody who is still in progress has used a coupon code." },
     { key: "decided", label: "Decided", list: resolved, empty: "Nothing decided yet." },
@@ -177,22 +197,62 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     <>
       <SectionHeader eyebrow="REVIEW QUEUE" title="Applicants" />
       {emailNote && <div className="rounded-xl px-5 py-3 mb-5 text-[14px] flex items-start justify-between gap-3" style={{ background: emailNote.ok ? "#E4F3E9" : "#FBEAE7", color: emailNote.ok ? "#2F7D4F" : "#B04A3A", fontWeight: 600 }}><span>{emailNote.text}</span><button onClick={() => setEmailNote(null)}><X size={14} /></button></div>}
+      {bulk && (
+        <div className="rounded-2xl p-5 mb-6" style={{ background: "#fff", border: "1.5px solid var(--accent)" }}>
+          {bulk.phase === "confirm" && (() => { const people = selectedPeople(); const ready = people.filter((a) => couponInfoOf(a)?.valid); return (
+            <>
+              <div className="f-display text-[19px] mb-1" style={{ fontWeight: 800 }}>Send the coupon email to {people.length} {people.length === 1 ? "person" : "people"}?</div>
+              <div className="text-[13.5px] mb-3" style={{ color: "#71675A" }}>Each person gets the "reviewed" coupon email with their real coupon code in it (a code typed slightly wrong, like an O for a 0, is matched to your coupon). Their page will have the code filled in. Check the list, then send.</div>
+              <div className="rounded-xl overflow-hidden mb-3" style={{ border: "1px solid #E7DEC9", maxHeight: 320, overflowY: "auto" }}>
+                {people.map((a) => { const ci = couponInfoOf(a); return (
+                  <div key={a.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13.5px]" style={{ borderBottom: "1px solid #F0E7D6" }}>
+                    <span className="min-w-0" style={{ overflowWrap: "anywhere" }}><strong>{a.name}</strong> <span style={{ color: "#A79B84" }}>· {a.email}</span></span>
+                    <span className="shrink-0 text-[12.5px]" style={{ fontWeight: 700, color: ci?.valid ? "#2F7D4F" : "#8A6A1F" }}>{ci?.valid ? (ci.corrected ? `${ci.typed} → ${ci.code}` : ci.code) : ci ? `${ci.typed || "code"}: no match` : "no code typed"}</span>
+                  </div>); })}
+              </div>
+              {ready.length < people.length && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "#FBF3DC", color: "#6B5516" }}>{people.length - ready.length} of them have no working code. They still get the coupon email, but without a code in it, and they type their own on the page.</div>}
+              {people.length > 90 && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "#FBEAE7", color: "#B04A3A" }}>That is a lot at once. Your email service may only allow about 100 emails a day on the free plan. If sending fails, it stops by itself and tells you who is left.</div>}
+              <div className="flex gap-3 flex-wrap"><button onClick={bulkSend} disabled={people.length === 0} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-50">Send {people.length} coupon {people.length === 1 ? "email" : "emails"} now</button><button onClick={() => setBulk(null)} className="btn-ghost rounded-lg px-5 py-2.5 text-[14px]">Cancel</button></div>
+            </>); })()}
+          {bulk.phase === "sending" && <div><div className="f-display text-[19px]" style={{ fontWeight: 800 }}>Sending {bulk.i} of {bulk.total}…</div><div className="text-[13.5px] mt-1" style={{ color: "#71675A" }}>Please keep this page open until it finishes.</div><div className="rounded-full overflow-hidden mt-3" style={{ height: 8, background: "#EDE6D6" }}><div style={{ width: `${Math.round((bulk.i / Math.max(1, bulk.total)) * 100)}%`, height: "100%", background: "var(--accent)", transition: "width .3s" }} /></div></div>}
+          {bulk.phase === "done" && (
+            <>
+              <div className="f-display text-[19px] mb-1" style={{ fontWeight: 800 }}>{bulk.sent.length} sent{bulk.failed.length ? `, ${bulk.failed.length} did not go out` : ""}.</div>
+              {bulk.sent.length > 0 && <div className="text-[13.5px] mb-2" style={{ color: "#2F7D4F" }}>Sent to {bulk.sent.map((a) => a.name).join(", ")}. They have moved to "Awaiting payment" (shown as "confirming their place").</div>}
+              {bulk.failed.length > 0 && <div className="text-[13.5px] mb-2" style={{ color: "#B04A3A" }}>Did not go out: {bulk.failed.map((a) => a.name).join(", ")}. They are still in "New", so you can tick them and try again.</div>}
+              {bulk.notTried.length > 0 && <div className="text-[13.5px] mb-2" style={{ color: "#B04A3A" }}>I stopped after three failures in a row. Not tried yet: {bulk.notTried.map((a) => a.name).join(", ")}.</div>}
+              <button onClick={() => setBulk(null)} className="btn-soft rounded-lg px-5 py-2.5 text-[14px] mt-1">Close</button>
+            </>)}
+        </div>
+      )}
       <div className="flex items-center gap-2 flex-wrap mb-5">{folders.map(pill)}</div>
       {activeFolder.key !== "decided" && activeFolder.list.length === 0 && <div className="text-[15px] mb-8" style={{ color: "#A79B84" }}>{activeFolder.empty}</div>}
+      {(activeFolder.key === "pending" || activeFolder.key === "coupon") && activeFolder.list.some((a) => a.status === "pending") && (
+        <div className="rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9" }}>
+          <span style={{ fontWeight: 700 }}>Send the coupon email to many people at once:</span>
+          <button onClick={() => setSelected(new Set(activeFolder.list.filter((a) => a.status === "pending" && (couponInfoOf(a)?.valid)).map((a) => a.id)))} className="btn-soft rounded-lg px-3 py-1.5 text-[12.5px]">Tick everyone with a working code</button>
+          <button onClick={() => setSelected(new Set(activeFolder.list.filter((a) => a.status === "pending").map((a) => a.id)))} className="btn-soft rounded-lg px-3 py-1.5 text-[12.5px]">Tick everyone here</button>
+          {selected.size > 0 && <><button onClick={() => setSelected(new Set())} className="text-[12.5px]" style={{ color: "#71675A" }}>Clear</button><button onClick={() => setBulk({ phase: "confirm" })} className="btn-primary rounded-lg px-4 py-2 text-[13px]">Review and send to {selectedPeople().length}</button></>}
+        </div>
+      )}
       {activeFolder.key !== "decided" && <div className="flex flex-col gap-3 mb-10">{activeFolder.list.map((a) => (
-        <button key={a.id} onClick={() => { setOpenId(a.id); window.scrollTo({ top: 0 }); }} className="card rounded-2xl px-5 py-4 w-full text-left flex items-center justify-between gap-4 flex-wrap" style={{ transition: "box-shadow .15s" }}>
+        <div key={a.id} className="flex items-center gap-3">
+        {a.status === "pending" && (activeFolder.key === "pending" || activeFolder.key === "coupon") && <input type="checkbox" aria-label={`Tick ${a.name}`} checked={selected.has(a.id)} onChange={() => toggleSel(a.id)} style={{ width: 20, height: 20, flexShrink: 0 }} />}
+        <button onClick={() => { setOpenId(a.id); window.scrollTo({ top: 0 }); }} className="card rounded-2xl px-5 py-4 w-full text-left flex items-center justify-between gap-4 flex-wrap" style={{ transition: "box-shadow .15s", flex: 1, minWidth: 0 }}>
           <div className="min-w-0" style={{ flex: "1 1 260px" }}>
-            <div className="text-[16px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{couponFromAnswers(a.answers) && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: couponInfoOf(a)?.valid ? "#E4F3E9" : "#F0E7D6", color: couponInfoOf(a)?.valid ? "#2F7D4F" : "#71675A", fontWeight: 700 }}>COUPON {couponFromAnswers(a.answers)}{couponInfoOf(a) ? (couponInfoOf(a).valid ? ` · ${couponInfoOf(a).percent}% OFF` : " · NOT VALID") : ""}</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLinesOf(a).length + 1}</span>}</div>
+            <div className="text-[16px]" style={{ fontWeight: 700 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">EXISTING STUDENT</span>}{couponFromAnswers(a.answers) && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: couponInfoOf(a)?.valid ? "#E4F3E9" : "#F0E7D6", color: couponInfoOf(a)?.valid ? "#2F7D4F" : "#71675A", fontWeight: 700 }}>COUPON {couponFromAnswers(a.answers)}{couponInfoOf(a)?.corrected && couponInfoOf(a).code ? ` → ${couponInfoOf(a).code}` : ""}{couponInfoOf(a) ? (couponInfoOf(a).valid ? ` · ${couponInfoOf(a).percent}% OFF` : " · NOT VALID") : ""}</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 700 }}>REAPPLIED · #{priorLinesOf(a).length + 1}</span>}</div>
             <div className="text-[13px] mt-0.5" style={{ color: "#71675A", overflowWrap: "anywhere" }}>{a.email} · {course(a.courseId)?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {a.status === "receipt" && a.amountDue != null && <span className="text-[13px]" style={{ fontWeight: 700, color: "#2F7D4F" }}>{a.discountPercent === 100 ? "Free" : formatLikePrice(course(a.courseId)?.price, Number(a.amountDue))}{a.couponCode ? ` · ${a.couponCode}` : ""}</span>}
+            {a.status === "reviewed" && a.openedAt && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>OPENED THE PAGE</span>}
             {a.status === "reviewed" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#F0E7D6", color: "#71675A", fontWeight: 700 }}>{(routeOf(a.answers) === "coupon" || (routeOf(a.answers) !== "payment" && couponInfoOf(a)?.valid && couponInfoOf(a)?.percent === 100)) ? "CONFIRMING THEIR PLACE" : "AWAITING PAYMENT"}</span>}
             {a.status === "receipt" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 700 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}
             {a.status === "pending" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge" style={{ fontWeight: 700 }}>NEW</span>}
             <ChevronRight size={18} color="#A79B84" />
           </div>
         </button>
+        </div>
       ))}</div>}
       {activeFolder.key === "decided" && (resolved.length === 0 ? <div className="text-[15px]" style={{ color: "#A79B84" }}>{activeFolder.empty}</div> : <div className="flex flex-col gap-2">{resolved.map((a) => (
         <div key={a.id} className="flex items-center justify-between gap-3 flex-wrap px-5 py-3 rounded-lg text-[14px]" style={{ background: "#F0E7D6" }}>

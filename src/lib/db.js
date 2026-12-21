@@ -10,6 +10,7 @@ const applicantOut = (a) => ({
   // Payment step (see supabase-payments-waitlist.sql). All empty until a coupon/receipt is used.
   couponCode: a.coupon_code || null, discountPercent: a.discount_percent ?? null, amountDue: a.amount_due ?? null,
   receiptUrl: a.receipt_url || null, receiptName: a.receipt_name || null, receiptAt: a.receipt_at || null,
+  openedAt: a.opened_at || null,
 });
 const applicantIn = (a) => ({
   name: a.name, email: a.email, phone: a.phone || null,

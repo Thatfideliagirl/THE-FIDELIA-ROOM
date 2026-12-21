@@ -19,6 +19,7 @@ import { fetchFreeResourceEmails } from "./lib/leads.js";
 import { PaymentPage } from "./payment.jsx";
 import { WaitlistPage, WaitlistBanner } from "./waitlist.jsx";
 import { fetchWaitlists, fetchWaitlistEntries } from "./lib/waitlist.js";
+import { isCouponApplicant } from "./lib/payments.js";
 import { sendWelcomeEmail, sendAcceptanceEmail, logSignupBranch, notifyAdminMessageReceived, sendMessageReceivedEmail } from "./lib/email.js";
 import { checkTeamInvite, signUpTeamMember, getMyTeamAccess, logActivity } from "./lib/team.js";
 
@@ -641,7 +642,7 @@ export default function App() {
       const acceptedApplicant = await updateApplicant(applicant.id, { ...applicant, status: "accepted" });
       setApplicants((prev) => prev.map((a) => a.id === acceptedApplicant.id ? acceptedApplicant : a));
       const acceptCourse = courses.find((c) => c.id === applicant.courseId);
-      const out = await sendAcceptanceEmail({ email: applicant.email, name: applicant.name, courseName: acceptCourse?.title || "your course", accessCode: code, loginUrl: window.location.origin, couponWording: !!acceptCourse?.couponCourse || applicant.discountPercent === 100 });
+      const out = await sendAcceptanceEmail({ email: applicant.email, name: applicant.name, courseName: acceptCourse?.title || "your course", accessCode: code, loginUrl: window.location.origin, couponWording: isCouponApplicant(applicant, acceptCourse) });
       return { name: applicant.name, email: applicant.email, emailOk: !!out?.ok, emailMessage: out?.message };
     } catch (e) {
       console.error("acceptApplicant failed", e);

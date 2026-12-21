@@ -72,6 +72,13 @@ function wrap(bodyHtml) {
 function button(label, url) {
   return `<a href="${url}" style="display:inline-block;background:${BRAND.accent};color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:14px;font-weight:700;">${label}</a>`;
 }
+// The coupon the student should use to confirm their place (the real code, even if they typed it slightly wrong).
+function couponCodeBox(code) {
+  return `<div style="border:1.5px dashed #E7DEC9;border-radius:12px;padding:18px;text-align:center;margin:0 0 24px;">
+    <div style="font-size:11px;letter-spacing:.08em;color:${BRAND.muted};margin-bottom:6px;">YOUR COUPON CODE</div>
+    <div style="font-size:22px;font-weight:700;color:${BRAND.accent};letter-spacing:.04em;">${escapeHtml(code)}</div>
+  </div>`;
+}
 function accessCodeBox(code) {
   return `<div style="border:1.5px dashed #E7DEC9;border-radius:12px;padding:18px;text-align:center;margin:0 0 24px;">
     <div style="font-size:11px;letter-spacing:.08em;color:${BRAND.muted};margin-bottom:6px;">ACCESS CODE</div>
@@ -126,7 +133,7 @@ function filesBox(files) {
 // or the button that actually links anywhere.
 function extra(templateKey, vars) {
   if (templateKey === "application-reviewed") return paymentBox(vars.price, vars.paymentDetails) + `<div style="margin:0 0 4px;">${button("Open your payment page", vars.loginUrl || SITE_URL)}</div><div style="margin:10px 0 0;font-size:13px;line-height:1.6;color:${BRAND.muted};">Sign in to see your amount, add a coupon code if you have one, and upload your receipt after paying.</div>`;
-  if (templateKey === "application-reviewed-coupon") return `<div style="margin:0 0 4px;">${button("Open your enrolment page", vars.loginUrl || SITE_URL)}</div>`;
+  if (templateKey === "application-reviewed-coupon") return (vars.couponCode ? couponCodeBox(vars.couponCode) : "") + `<div style="margin:0 0 4px;">${button("Open your enrolment page", vars.loginUrl || SITE_URL)}</div>`;
   if (templateKey === "quickcheck-reassigned" || templateKey === "quickcheck-attempts-approved") return button("Open the quick check", vars.loginUrl || SITE_URL);
   if (templateKey === "quickcheck-attempts-requested") return button("Review the request", SITE_URL);
   if (templateKey === "acceptance" || templateKey === "acceptance-coupon") return accessCodeBox(vars.accessCode) + (vars.loginUrl ? button("Sign in to FJ Room", vars.loginUrl) : "");
@@ -149,7 +156,7 @@ function extra(templateKey, vars) {
 // (api/send-deadline-reminders.js) can call it directly -- a plain function
 // call within the same serverless bundle, not a second HTTP round trip --
 // and so both paths share one template/customization system instead of two.
-export async function sendTemplatedEmail({ kind, email, name, courseName, accessCode, loginUrl, taskTitle, moduleTitle, studentName, itemTitle, approved, deadlineText, fromName, price, paymentDetails, noticeText, meetingTitle, meetingTime, resourceTitle }) {
+export async function sendTemplatedEmail({ kind, email, name, courseName, accessCode, loginUrl, taskTitle, moduleTitle, studentName, itemTitle, approved, deadlineText, fromName, price, paymentDetails, couponCode, noticeText, meetingTitle, meetingTime, resourceTitle }) {
   if (!RESEND_API_KEY || !FROM) return { skipped: true, reason: "Email not configured yet" };
   if (!kind) return { error: "Missing kind", status: 400 };
 
@@ -178,7 +185,7 @@ export async function sendTemplatedEmail({ kind, email, name, courseName, access
   // submitting a task doesn't need to know or care that her admin-notify
   // email happens to be paused right now).
   if (custom?.muted) return { ok: true, skipped: true, reason: "This email is currently paused" };
-  const vars = { name: firstName(name), studentName, courseName, accessCode, loginUrl, taskTitle: taskTitle || itemTitle, moduleTitle: moduleTitle || itemTitle, deadlineText, fromName, price, paymentDetails: brand.paymentDetails, noticeText, meetingTitle, meetingTime, resourceTitle };
+  const vars = { name: firstName(name), studentName, courseName, accessCode, loginUrl, taskTitle: taskTitle || itemTitle, moduleTitle: moduleTitle || itemTitle, deadlineText, fromName, price, couponCode, paymentDetails: brand.paymentDetails, noticeText, meetingTitle, meetingTime, resourceTitle };
   // Her contact links (set in Branding), turned into a row of links for the
   // free-resource thank-you.
   vars.socialsHtml = socialsRow(brand);
@@ -189,7 +196,9 @@ export async function sendTemplatedEmail({ kind, email, name, courseName, access
   const messageHtml = custom?.body ? fillTemplate(custom.body, vars) : defaults.body(vars);
   // The payment box under the message already shows the fee. If her own wording
   // also writes the fee with {{price}}, drop it from the box so it appears once.
-  const boxVars = templateKey === "application-reviewed" && custom?.body && /\{\{\s*price\s*\}\}/.test(custom.body) ? { ...vars, price: "" } : vars;
+  let boxVars = templateKey === "application-reviewed" && custom?.body && /\{\{\s*price\s*\}\}/.test(custom.body) ? { ...vars, price: "" } : vars;
+  // Same for the coupon code: if her own wording already writes {{couponCode}}, don't show it twice.
+  if (templateKey === "application-reviewed-coupon" && custom?.body && /\{\{\s*couponCode\s*\}\}/.test(custom.body)) boxVars = { ...vars, couponCode: "" };
   const html = wrap(messageHtml + extra(templateKey, boxVars) + filesBox(custom?.files));
 
   // She wants a quiet copy of her own when an application comes in, same as

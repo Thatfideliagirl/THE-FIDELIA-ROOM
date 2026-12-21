@@ -41,6 +41,53 @@ export function routeOf(answers) {
   if (list.includes(ROUTE_PAYMENT)) return "payment";
   return null;
 }
+// Quietly records that the student opened their "you've been reviewed" page (needs the small
+// supabase-opened-tracking.sql to have been run; until then this just does nothing).
+export async function markApplicationOpened(id) {
+  try { await supabase.rpc("mark_application_opened", { p_applicant_id: id }); } catch { /* not set up yet -- fine */ }
+}
+
+// ---- Near-miss codes. People often type the letter O for the digit 0 (or I for 1 ...). When
+// exactly one of Fidelia's coupons matches once those look-alikes are treated as the same,
+// we know which coupon they meant, and the coupon email carries the correct code.
+export const FIXCODE_PREFIX = "FIXCODE:";
+export function fixCodeFromAnswers(answers) {
+  const hit = (answers || []).find((a) => typeof a === "string" && a.startsWith(FIXCODE_PREFIX));
+  return hit ? hit.slice(FIXCODE_PREFIX.length).trim().toUpperCase() : "";
+}
+// The code the student's own screens should use: the corrected one if Fidelia fixed it, else what they typed.
+export function codeToUse(answers) { return fixCodeFromAnswers(answers) || couponFromAnswers(answers); }
+const LOOKALIKE = { O: "0", I: "1", L: "1", S: "5", B: "8", Z: "2" };
+export function normalizeCode(c) {
+  return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").split("").map((ch) => LOOKALIKE[ch] || ch).join("");
+}
+// Why a coupon can't be used for this course right now ("" = it can).
+export function couponProblem(c, courseId) {
+  if (!c.active) return "it is switched off";
+  if (c.expires_at && new Date(c.expires_at) < new Date()) return "it has expired";
+  if (c.max_uses && c.uses >= c.max_uses) return "it has been used up";
+  if ((c.course_ids || []).length && !c.course_ids.includes(courseId)) return "it isn't for this course";
+  return "";
+}
+// Works out what an applicant's typed code means. Returns null when they typed nothing.
+// { typed, code (the real coupon code), corrected, valid, percent, reason }
+export function interpretCode(answers, courseId, coupons) {
+  const typed = couponFromAnswers(answers);
+  const fixed = fixCodeFromAnswers(answers);
+  if (!typed && !fixed) return null;
+  const want = fixed || typed;
+  let c = coupons.find((x) => String(x.code).toUpperCase() === want);
+  let corrected = !!fixed && fixed !== typed;
+  if (!c) {
+    const near = coupons.filter((x) => normalizeCode(x.code) === normalizeCode(want));
+    if (near.length === 1) { c = near[0]; corrected = true; }
+    else return { typed, code: "", corrected: false, valid: false, reason: near.length > 1 ? "it matches more than one of your coupons" : "that code isn't in your coupon list" };
+  }
+  const problem = couponProblem(c, courseId);
+  if (problem) return { typed, code: String(c.code).toUpperCase(), corrected, valid: false, reason: problem };
+  return { typed, code: String(c.code).toUpperCase(), corrected, valid: true, percent: Number(c.percent) };
+}
+
 export function isCouponApplicant(a, course) {
   if (a?.discountPercent === 100) return true;
   const r = routeOf(a?.answers);

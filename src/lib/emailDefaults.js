@@ -10,7 +10,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   { key: "welcome", label: "Application received", to: "student", vars: ["name", "courseName"] },
   { key: "application-reviewed", label: "Application reviewed — payment required", to: "student", vars: ["name", "courseName", "price"] },
   { key: "acceptance", label: "Access code", to: "student", vars: ["name", "courseName", "accessCode"] },
-  { key: "application-reviewed-coupon", label: "Application reviewed — coupon course (no fee or account details)", to: "student", vars: ["name", "courseName"] },
+  { key: "application-reviewed-coupon", label: "Application reviewed — coupon course (no fee or account details)", to: "student", vars: ["name", "courseName", "couponCode"] },
   { key: "acceptance-coupon", label: "Access code — coupon course", to: "student", vars: ["name", "courseName", "accessCode"] },
   { key: "quickcheck-attempts-requested", label: "Student asked for more quick check attempts — notifies you", to: "admin", vars: ["studentName", "moduleTitle", "courseName"] },
   { key: "quickcheck-attempts-approved", label: "More quick check attempts approved", to: "student", vars: ["name", "moduleTitle", "courseName"] },
@@ -41,6 +41,7 @@ export const VAR_LABELS = {
   accessCode: "Access code",
   fromName: "Who tagged them",
   price: "Training fee",
+  couponCode: "Their coupon code",
   noticeText: "The notice you posted",
   meetingTitle: "Meeting title",
   meetingTime: "Start time",
@@ -70,7 +71,7 @@ export const SAMPLE_VARS = {
 export const EMAIL_STARTERS = {
   welcome: { subject: "You're in review, {{name}} — FJ Room", body: "<h1>Thanks for applying, {{name}}.</h1><p>Your application to <strong>{{courseName}}</strong> is being reviewed by the Room.</p><p>Keep an eye on your inbox — including spam, just in case — for your access code.</p>" },
   "application-reviewed": { subject: "Your application has been reviewed — next step", body: "<h1>Good news, {{name}}.</h1><p>Your application to <strong>{{courseName}}</strong> has been reviewed. To complete your enrollment, please pay the training fee below — once we confirm it, your access code will follow.</p>" },
-  "application-reviewed-coupon": { subject: "Your application has been reviewed — next step", body: "<h1>Good news, {{name}}.</h1><p>Your application to <strong>{{courseName}}</strong> has been reviewed. To confirm your place, sign in and enter your coupon code on your enrolment page.</p><p>Don't have a code? Just reply to this email and we'll help you.</p>" },
+  "application-reviewed-coupon": { subject: "Your application has been reviewed — next step", body: "<h1>Good news, {{name}}.</h1><p>Your application to <strong>{{courseName}}</strong> has been reviewed. To confirm your place, sign in and confirm your coupon code on your enrolment page. If your code is shown below, it will already be filled in for you. Once it is confirmed, your access code follows.</p><p>Don't have a code? Just reply to this email and we'll help you.</p>" },
   "acceptance-coupon": { subject: "Your place is confirmed! Your FJ Room access code", body: "<h1>Your place is confirmed, {{name}}.</h1><p>Your coupon has been confirmed and your spot in <strong>{{courseName}}</strong> is secured. Use the code below to unlock your course.</p>" },
   "quickcheck-attempts-requested": { subject: "{{studentName}} asked for more attempts: {{moduleTitle}}", body: "<h1>A request for more attempts.</h1><p><strong>{{studentName}}</strong> used all their attempts on the timed quick check <strong>{{moduleTitle}}</strong> in <strong>{{courseName}}</strong> and asked for more.</p>" },
   "quickcheck-attempts-approved": { subject: "You have more attempts: {{moduleTitle}}", body: "<h1>More attempts, {{name}}.</h1><p>You can now try the timed quick check <strong>{{moduleTitle}}</strong> in <strong>{{courseName}}</strong> again.</p>" },
@@ -108,7 +109,7 @@ export const EMAIL_DEFAULTS = {
   },
   "application-reviewed-coupon": {
     subject: () => "Your application has been reviewed — next step",
-    body: (v) => `<h1>Good news, ${firstName(v.name)}.</h1><p>Your application to <strong>${v.courseName || "FJ Room"}</strong> has been reviewed. To confirm your place, sign in and enter your coupon code on your enrolment page.</p><p>Don't have a code? Just reply to this email and we'll help you.</p>`,
+    body: (v) => `<h1>Good news, ${firstName(v.name)}.</h1><p>Your application to <strong>${v.courseName || "FJ Room"}</strong> has been reviewed. To confirm your place, sign in and confirm your coupon code on your enrolment page. If your code is shown below, it will already be filled in for you. Once it is confirmed, your access code follows.</p><p>Don't have a code? Just reply to this email and we'll help you.</p>`,
   },
   "acceptance-coupon": {
     subject: () => "Your place is confirmed! Your FJ Room access code",

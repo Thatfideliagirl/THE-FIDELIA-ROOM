@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { CheckCircle2, ArrowLeft, UploadCloud, FileText, X, Ticket, Landmark, Copy, Mail, ShieldCheck, Check } from "lucide-react";
 import { LogoMark } from "./components.jsx";
 import { GOLD, GOLD_ON_DARK, HERO, BACKDROP, CARD_SHADOW } from "./lib/theme.js";
-import { parsePrice, formatLikePrice, discountedPrice, checkCoupon, uploadReceipt, submitPaymentProof, couponFromAnswers, routeOf } from "./lib/payments.js";
+import { parsePrice, formatLikePrice, discountedPrice, checkCoupon, uploadReceipt, submitPaymentProof, couponFromAnswers, routeOf, codeToUse, markApplicationOpened } from "./lib/payments.js";
 
 // What an applicant sees once they have been marked "reviewed": a clear next
 // step (payment), an optional coupon, the amount, where to pay, and a place to
@@ -14,9 +14,12 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
   const price = course?.price || "";
   const priceNum = parsePrice(price);
   const [view, setView] = useState(applicant.status === "receipt" ? "received" : "intro"); // intro | pay | received
-  const fromForm = couponFromAnswers(applicant.answers);
+  // The code to use: the corrected one if Fidelia matched a near-miss, else what they typed on the form.
+  const fromForm = codeToUse(applicant.answers);
   const [couponInput, setCouponInput] = useState(applicant.couponCode || fromForm || "");
   const [coupon, setCoupon] = useState(applicant.couponCode && applicant.discountPercent ? { valid: true, code: applicant.couponCode, percent: applicant.discountPercent } : null);
+  // Tell Fidelia (once) that they opened their reviewed page.
+  useEffect(() => { if (applicant.status === "reviewed") markApplicationOpened(applicant.id); }, [applicant.id]);
   const [couponMsg, setCouponMsg] = useState(""); const [checking, setChecking] = useState(false);
   const [file, setFile] = useState(null); const [preview, setPreview] = useState(null);
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
