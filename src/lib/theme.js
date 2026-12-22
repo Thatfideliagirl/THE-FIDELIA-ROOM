@@ -1,8 +1,10 @@
-// The look of the newer pages: the brand's blue as a deep gradient, a touch of
-// gold from the logo, soft cream behind. All colours follow the brand colour
-// she sets in Branding (var(--accent)).
-export const GOLD = "#C9A24B";
-export const GOLD_ON_DARK = "#F1D993";
-export const HERO = "linear-gradient(135deg, color-mix(in srgb, var(--accent) 92%, #000) 0%, color-mix(in srgb, var(--accent) 62%, #061826) 100%)";
-export const BACKDROP = "radial-gradient(900px 420px at 50% -6%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 70%), radial-gradient(500px 300px at 95% 30%, rgba(201,162,75,.10), transparent 70%), linear-gradient(180deg, #FCF9F1 0%, #F5EFE0 100%)";
-export const CARD_SHADOW = { boxShadow: "0 24px 48px -28px rgba(40,30,10,.35), 0 2px 6px rgba(40,30,10,.05)", border: "1px solid #EADFC6" };
+// Shared look of the payment, waitlist and coupon pages: flat colour, no gradients.
+// Everything follows the brand colour she picks in Branding (var(--accent)).
+export const GOLD = "var(--accent)";
+export const GOLD_ON_DARK = "#D9D0F5";
+export const HERO = "var(--accent)";
+export const BACKDROP = "var(--page)";
+export const CARD_SHADOW = { boxShadow: "0 14px 34px -26px rgba(35,28,64,.35)", border: "1px solid var(--line)" };
+// The first version of the site used this plum. It is shown as today's violet, without
+// changing what is saved in Branding; any other colour she picks is used exactly.
+export const brandAccent = (saved) => (!saved || /^#6E4C6B$/i.test(saved) ? "#54408F" : saved);

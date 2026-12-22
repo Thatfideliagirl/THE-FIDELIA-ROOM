@@ -49,9 +49,9 @@ export function PhotoCleanupTab({ courses, setCourses, students, setStudents, te
     <>
       <SectionHeader eyebrow="KEEP THE SITE FAST" title="Photo Cleanup" />
       <div className="card rounded-2xl p-6 mb-5 max-w-[720px]">
-        <div className="text-[14.5px]" style={{ color: "#4A4338", lineHeight: 1.6 }}>Big pictures make the site slow, especially on phones. This looks through your course pictures, certificate templates, testimonials, student photos and library, and shows you the heavy ones. Press <strong>Clean up</strong> and they're shrunk — they look the same, they just load much faster.</div>
+        <div className="text-[14.5px]" style={{ color: "var(--ink2)", lineHeight: 1.6 }}>Big pictures make the site slow, especially on phones. This looks through your course pictures, certificate templates, testimonials, student photos and library, and shows you the heavy ones. Press <strong>Clean up</strong> and they're shrunk — they look the same, they just load much faster.</div>
         {(phase === "idle" || phase === "done") && <button onClick={scan} className="btn-primary rounded-lg px-6 py-2.5 text-[14px] mt-4 flex items-center gap-2"><Sparkles size={15} /> {phase === "done" ? "Scan again" : "Scan for big pictures"}</button>}
-        {phase === "scanning" && <div className="text-[14px] mt-4" style={{ color: "#71675A" }}>Looking through everything… this can take a moment.</div>}
+        {phase === "scanning" && <div className="text-[14px] mt-4" style={{ color: "var(--mut)" }}>Looking through everything… this can take a moment.</div>}
       </div>
 
       {phase === "found" && items.length === 0 && <div className="card rounded-2xl p-6 max-w-[720px] text-[14.5px] flex items-center gap-2" style={{ color: "#3F7A55" }}><Check size={18} /> All good — no big pictures found. Your site is already light.</div>}
@@ -59,17 +59,17 @@ export function PhotoCleanupTab({ courses, setCourses, students, setStudents, te
       {phase === "found" && items.length > 0 && (
         <div className="max-w-[720px]">
           <div className="flex items-center gap-3 flex-wrap mb-4">
-            <div className="card rounded-xl px-5 py-3"><div className="f-code text-[10px]" style={{ color: "#A79B84" }}>BIG PICTURES</div><div className="f-display text-[24px]" style={{ fontWeight: 800 }}>{items.length}</div></div>
-            <div className="card rounded-xl px-5 py-3"><div className="f-code text-[10px]" style={{ color: "#A79B84" }}>TOTAL WEIGHT</div><div className="f-display text-[24px]" style={{ fontWeight: 800 }}>{formatBytes(total)}</div></div>
+            <div className="card rounded-xl px-5 py-3"><div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>Big pictures</div><div className="f-display text-[24px]" style={{ fontWeight: 600 }}>{items.length}</div></div>
+            <div className="card rounded-xl px-5 py-3"><div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>Total weight</div><div className="f-display text-[24px]" style={{ fontWeight: 600 }}>{formatBytes(total)}</div></div>
             <button onClick={clean} className="btn-primary rounded-lg px-6 py-2.5 text-[14px] ml-auto">Clean up {items.length === 1 ? "this picture" : "all " + items.length}</button>
           </div>
           <div className="flex flex-col gap-2">{items.map((it, i) => {
             const d = describe(it.source.label, it.path);
             return (
               <div key={i} className="card rounded-xl px-4 py-3 flex items-center gap-3">
-                <div className="rounded-lg overflow-hidden shrink-0" style={{ width: 48, height: 48, background: "#F1ECE1" }}><img src={it.url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>
-                <div className="min-w-0 flex-1"><div className="text-[14px]" style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{d.title}</div><div className="text-[12px]" style={{ color: "#71675A" }}>{d.part}</div></div>
-                <div className="f-display text-[16px] shrink-0" style={{ fontWeight: 800, color: it.bytes > 2000000 ? "#B04A3A" : "var(--accent)" }}>{formatBytes(it.bytes)}</div>
+                <div className="rounded-lg overflow-hidden shrink-0" style={{ width: 48, height: 48, background: "var(--tint)" }}><img src={it.url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>
+                <div className="min-w-0 flex-1"><div className="text-[14px]" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{d.title}</div><div className="text-[12px]" style={{ color: "var(--mut)" }}>{d.part}</div></div>
+                <div className="f-display text-[16px] shrink-0" style={{ fontWeight: 600, color: it.bytes > 2000000 ? "#B04A3A" : "var(--accent)" }}>{formatBytes(it.bytes)}</div>
               </div>
             );
           })}</div>
@@ -78,16 +78,16 @@ export function PhotoCleanupTab({ courses, setCourses, students, setStudents, te
 
       {phase === "cleaning" && (
         <div className="card rounded-2xl p-6 max-w-[720px]">
-          <div className="text-[14.5px] mb-3" style={{ fontWeight: 700 }}>Shrinking pictures… {progress[0]} of {progress[1]}</div>
-          <div className="rounded-full overflow-hidden" style={{ height: 8, background: "#EDE6D6" }}><div style={{ width: `${progress[1] ? (progress[0] / progress[1]) * 100 : 0}%`, height: "100%", background: "var(--accent)", transition: "width .3s" }} /></div>
-          <div className="text-[12.5px] mt-3" style={{ color: "#A79B84" }}>Please keep this page open until it finishes.</div>
+          <div className="text-[14.5px] mb-3" style={{ fontWeight: 600 }}>Shrinking pictures… {progress[0]} of {progress[1]}</div>
+          <div className="rounded-full overflow-hidden" style={{ height: 8, background: "var(--tint)" }}><div style={{ width: `${progress[1] ? (progress[0] / progress[1]) * 100 : 0}%`, height: "100%", background: "var(--accent)", transition: "width .3s" }} /></div>
+          <div className="text-[12.5px] mt-3" style={{ color: "var(--mut2)" }}>Please keep this page open until it finishes.</div>
         </div>
       )}
 
       {phase === "done" && result && (
         <div className="card rounded-2xl p-6 max-w-[720px] mt-5">
-          <div className="text-[16px] flex items-center gap-2" style={{ fontWeight: 800, color: "#3F7A55" }}><Check size={18} /> Done</div>
-          <div className="text-[14.5px] mt-2" style={{ color: "#4A4338", lineHeight: 1.6 }}>
+          <div className="text-[16px] flex items-center gap-2" style={{ fontWeight: 600, color: "#3F7A55" }}><Check size={18} /> Done</div>
+          <div className="text-[14.5px] mt-2" style={{ color: "var(--ink2)", lineHeight: 1.6 }}>
             {result.cleaned > 0 ? <>Shrunk <strong>{result.cleaned}</strong> {result.cleaned === 1 ? "picture" : "pictures"} and freed up about <strong>{formatBytes(result.savedBytes)}</strong>. </> : "Nothing needed shrinking. "}
             {result.alreadySmall > 0 && <>{result.alreadySmall} {result.alreadySmall === 1 ? "was" : "were"} already as small as they can get, so I won't list {result.alreadySmall === 1 ? "it" : "them"} again. </>}
             {result.failed > 0 && <span style={{ color: "#B04A3A" }}>{result.failed} couldn't be done — press Scan again to retry them.</span>}

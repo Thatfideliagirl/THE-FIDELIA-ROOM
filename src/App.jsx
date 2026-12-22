@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { moveDataUrlToStorage } from "./lib/imageCompress.js";
 import { noticePlain, FONT_STYLE, genCode, nextStudentId, noticeReaches, meetingBellItems } from "./lib/data.js";
 import {
-  Landing, CoursesIndex, CourseDetail, ResourcesPage, TestimonialsPage, ApplicationForm,
+  CoursesIndex, CourseDetail, ResourcesPage, TestimonialsPage, ApplicationForm,
   SignInScreen, InReviewScreen, CodeRedeemScreen, LogoMark, Field, ResourceDetail,
 } from "./components.jsx";
 // Loaded on demand instead of bundled into the initial page -- these two
@@ -19,6 +19,8 @@ import { fetchFreeResourceEmails } from "./lib/leads.js";
 import { PaymentPage } from "./payment.jsx";
 import { WaitlistPage, WaitlistBanner } from "./waitlist.jsx";
 import { fetchWaitlists, fetchWaitlistEntries } from "./lib/waitlist.js";
+import { Landing } from "./landing.jsx";
+import { brandAccent } from "./lib/theme.js";
 import { isCouponApplicant } from "./lib/payments.js";
 import { sendWelcomeEmail, sendAcceptanceEmail, logSignupBranch, notifyAdminMessageReceived, sendMessageReceivedEmail } from "./lib/email.js";
 import { checkTeamInvite, signUpTeamMember, getMyTeamAccess, logActivity } from "./lib/team.js";
@@ -58,8 +60,8 @@ function cacheBrand(brand) {
 // a flash rather than a real wait).
 function LazyLoadingScreen() {
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "#FAF6EC" }}>
-      <div className="f-label text-[13px]" style={{ color: "#A79B84" }}>LOADING…</div>
+    <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--panel)" }}>
+      <div className="f-label text-[13px]" style={{ color: "var(--mut2)" }}>LOADING…</div>
     </div>
   );
 }
@@ -123,7 +125,7 @@ export default function App() {
       const cached = localStorage.getItem("fjroom_brand_cache");
       if (cached) return JSON.parse(cached);
     } catch { /* ignore -- fall through to the default below */ }
-    return { name: "FJ Room", accent: "#1C6FA0", email: "FJRoomm@gmail.com", whatsapp: "2348135793935", instagram: "VA_WEY_DEY_PAMPER", twitter: "VA_WeyDeyPamper" };
+    return { name: "FJ Room", accent: "#54408F", email: "FJRoomm@gmail.com", whatsapp: "2348135793935", instagram: "VA_WEY_DEY_PAMPER", twitter: "VA_WeyDeyPamper" };
   });
   const [adminProfile, setAdminProfile] = useState({ name: "Fidelia Joseph", photo: null, bio: "" });
   const [activeStudent, setActiveStudent] = useState(null);
@@ -781,15 +783,15 @@ export default function App() {
   ] : [];
 
   return (
-    <div className="lms-root" style={{ "--accent": brand.accent }}>
+    <div className="lms-root" style={{ "--accent": brandAccent(brand.accent) }}>
       {saveError && (
         <div className="fixed left-1/2 z-[999] flex items-center gap-3 rounded-xl px-5 py-3 text-[13px]" style={{ top: 16, transform: "translateX(-50%)", background: "#B04A3A", color: "#FAF6EC", boxShadow: "0 14px 30px -10px rgba(0,0,0,.35)", fontWeight: 600 }}>
           {saveError}
-          <button onClick={() => setSaveError("")} className="f-label text-[11px]" style={{ opacity: .85 }}>DISMISS</button>
+          <button onClick={() => setSaveError("")} className="f-label text-[11px]" style={{ opacity: .85 }}>Dismiss</button>
         </div>
       )}
       {page === "landing" && (isAdminSession || teamAccess || liveStudent) && (
-        <button onClick={() => setPage(isAdminSession || teamAccess ? "adminDash" : "studentDash")} className="fixed z-[999] f-label text-[11px] px-4 py-2 rounded-full" style={{ top: 16, left: 16, background: "var(--accent)", color: "#FAF6EC", fontWeight: 700, boxShadow: "0 10px 22px -10px rgba(0,0,0,.4)" }}>BACK TO DASHBOARD</button>
+        <button onClick={() => setPage(isAdminSession || teamAccess ? "adminDash" : "studentDash")} className="fixed z-[999] f-label text-[11px] px-4 py-2 rounded-full" style={{ bottom: 20, left: 18, minHeight: 46, padding: "0 20px", fontSize: 15, background: "#231C40", color: "#FAF6EC", fontWeight: 500, boxShadow: "0 10px 22px -10px rgba(0,0,0,.4)" }}>Back to dashboard</button>
       )}
       {sharedResourceId && resources.find((r) => r.id === sharedResourceId) && (
         <ResourceDetail
@@ -799,13 +801,13 @@ export default function App() {
         />
       )}
       {page === "landing" && <Landing waitlistBanner={<WaitlistBanner waitlists={waitlists} courses={courses} onJoin={(id) => { setActiveWaitlistId(id); setPage("waitlist"); }} />} courses={courses} resources={resources} testimonials={testimonials} faqs={faqs} brand={brand} onSignIn={() => setPage("login")} onSignUp={(courseId) => { setPresetCourseId(typeof courseId === "string" ? courseId : null); setApplyingAsExisting(null); setPage("signup"); }} onViewCourses={() => setPage("courses")} onViewResources={() => setPage("resources")} onViewCourseDetail={(id) => { setViewCourseId(id); setPage("courseDetail"); }} onViewTestimonials={() => setPage("testimonials")} />}
-      {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "#A79B84" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active)} courses={courses} onBack={() => { window.history.replaceState({}, "", window.location.pathname); setPage("landing"); }} />)}
+      {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active)} courses={courses} onBack={() => { window.history.replaceState({}, "", window.location.pathname); setPage("landing"); }} />)}
       {page === "courses" && <CoursesIndex courses={courses} onBack={() => setPage("landing")} onOpen={(id) => { setViewCourseId(id); setPage("courseDetail"); }} />}
-      {page === "courseDetail" && !viewCourse && !coursesLoaded && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "#A79B84" }}>Loading…</div>}
+      {page === "courseDetail" && !viewCourse && !coursesLoaded && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}
       {page === "courseDetail" && viewCourse && <CourseDetail course={viewCourse} testimonials={testimonials} brand={brand} onBack={() => setPage("courses")} onApply={(id) => { setPresetCourseId(id); setApplyingAsExisting(null); setPage("signup"); }} onViewTestimonials={() => setPage("testimonials")} />}
       {page === "resources" && <ResourcesPage resources={resources} onBack={() => setPage("landing")} />}
       {page === "testimonials" && <TestimonialsPage testimonials={testimonials} brand={brand} onBack={() => setPage("landing")} />}
-      {page === "signup" && applyLinkId && !coursesLoaded && !applyingAsExisting && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "#A79B84" }}>Loading…</div>}
+      {page === "signup" && applyLinkId && !coursesLoaded && !applyingAsExisting && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}
       {page === "signup" && (coursesLoaded || !applyLinkId || applyingAsExisting) && <ApplicationForm courses={courses} cohorts={cohorts} presetCourseId={presetCourseId} existingUser={applyingAsExisting} onSubmit={submitApplication} onCancel={() => setPage(applyingAsExisting ? (applyingAsExisting.isReapplicant ? "inReview" : applyingAsExisting.isTeamMember ? "adminDash" : "studentDash") : "landing")} />}
       {page === "login" && <SignInScreen students={students} applicants={applicants} onBack={() => setPage("landing")} onSignIn={handleSignIn} onForgotPassword={handleForgotPassword} onEnterStudent={(s) => { setActiveStudent(s); setPage("studentDash"); }} onEnterApplicant={(a) => { setActiveApplicant(a); setPage("inReview"); }} onEnterAdmin={() => setPage("adminDash")} />}
       {page === "inReview" && liveApplicant && (liveApplicant.status === "reviewed" || liveApplicant.status === "receipt") && <PaymentPage key={liveApplicant.id} applicant={liveApplicant} course={courses.find((c) => c.id === liveApplicant.courseId)} brand={brand} onPaid={applicantPaid} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}
@@ -813,7 +815,7 @@ export default function App() {
       {page === "resetPassword" && (
         <div className="min-h-screen flex items-center justify-center px-6">
           <div className="reveal in w-full max-w-[420px]">
-            <div className="flex flex-col items-center text-center mb-8"><LogoMark height={80} /><div className="f-label text-[13px] mt-5 mb-1 accent-text">RESET PASSWORD</div><h2 className="f-display text-[26px]" style={{ fontWeight: 800 }}>Choose a new password.</h2></div>
+            <div className="flex flex-col items-center text-center mb-8"><LogoMark height={80} /><div className="f-label text-[13px] mt-5 mb-1 accent-text">Reset password</div><h2 className="f-display text-[26px]" style={{ fontWeight: 600 }}>Choose a new password.</h2></div>
             <div className="card rounded-2xl p-7 flex flex-col gap-4" style={{ boxShadow: "0 20px 50px -24px rgba(38,32,25,0.16)" }}>
               {resetDone ? (
                 <>
@@ -835,9 +837,9 @@ export default function App() {
         <div className="min-h-screen flex items-center justify-center px-6 text-center">
           <div className="reveal in max-w-[420px]">
             <LogoMark height={64} />
-            <div className="f-label text-[13px] mt-6 mb-3 accent-text">LINK EXPIRED</div>
-            <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 800 }}>That link's no longer valid.</h1>
-            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "#71675A" }}>It's either expired or was already used once — email links only work one time. Head back to sign in and request a fresh one.</p>
+            <div className="f-label text-[13px] mt-6 mb-3 accent-text">Link expired</div>
+            <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 600 }}>That link's no longer valid.</h1>
+            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "var(--mut)" }}>It's either expired or was already used once — email links only work one time. Head back to sign in and request a fresh one.</p>
             <button onClick={() => setPage("login")} className="btn-primary rounded-lg py-3 px-6 text-[15px]">Back to sign in</button>
           </div>
         </div>
@@ -845,20 +847,20 @@ export default function App() {
       {page === "teamSignup" && (
         <div className="min-h-screen flex items-center justify-center px-6">
           <div className="reveal in w-full max-w-[400px]">
-            <div className="flex flex-col items-center text-center mb-8"><LogoMark height={80} /><div className="f-label text-[13px] mt-5 mb-1 accent-text">JOIN THE TEAM</div><h2 className="f-display text-[26px]" style={{ fontWeight: 800 }}>{teamAwaitingConfirm ? "Check your email." : "Set up your account."}</h2></div>
+            <div className="flex flex-col items-center text-center mb-8"><LogoMark height={80} /><div className="f-label text-[13px] mt-5 mb-1 accent-text">Join the team</div><h2 className="f-display text-[26px]" style={{ fontWeight: 600 }}>{teamAwaitingConfirm ? "Check your email." : "Set up your account."}</h2></div>
             <div className="card rounded-2xl p-7 flex flex-col gap-4" style={{ boxShadow: "0 20px 50px -24px rgba(38,32,25,0.16)" }}>
               {teamAwaitingConfirm ? (
-                <p className="text-[14px] text-center" style={{ color: "#71675A" }}>We've sent a confirmation link to <strong>{teamEmail}</strong>. Open it on this device and you'll be signed straight in.</p>
+                <p className="text-[14px] text-center" style={{ color: "var(--mut)" }}>We've sent a confirmation link to <strong>{teamEmail}</strong>. Open it on this device and you'll be signed straight in.</p>
               ) : teamStep === "email" ? (
                 <>
-                  <p className="text-[13px]" style={{ color: "#71675A" }}>Enter the email address you were invited with.</p>
+                  <p className="text-[13px]" style={{ color: "var(--mut)" }}>Enter the email address you were invited with.</p>
                   <Field label="Email" value={teamEmail} onChange={(e) => setTeamEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submitTeamEmail()} />
                   {teamError && (
                     <div className="text-[13px]" style={{ color: "#B04A3A" }}>
                       {teamError}
                       {teamError.includes("hasn't been invited") && (
                         <div className="mt-2">
-                          <button onClick={() => setPage("landing")} className="text-[13px]" style={{ color: "var(--accent)", fontWeight: 700, textDecoration: "underline" }}>Not meant to be here? Go to the sign-up page instead →</button>
+                          <button onClick={() => setPage("landing")} className="text-[13px]" style={{ color: "var(--accent)", fontWeight: 600, textDecoration: "underline" }}>Not meant to be here? Go to the sign-up page instead →</button>
                         </div>
                       )}
                     </div>
@@ -867,7 +869,7 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <p className="text-[13px]" style={{ color: "#71675A" }}>You've been invited to FJ Room as <strong>{teamRoleLabel}</strong>. Create a password to get started, {teamName.split(" ")[0]}.</p>
+                  <p className="text-[13px]" style={{ color: "var(--mut)" }}>You've been invited to FJ Room as <strong>{teamRoleLabel}</strong>. Create a password to get started, {teamName.split(" ")[0]}.</p>
                   <Field label="Password" type="password" value={teamPassword} onChange={(e) => setTeamPassword(e.target.value)} placeholder="At least 6 characters" onKeyDown={(e) => e.key === "Enter" && submitTeamPassword()} />
                   {teamError && <div className="text-[13px]" style={{ color: "#B04A3A" }}>{teamError}</div>}
                   <button disabled={teamSubmitting} onClick={submitTeamPassword} className="btn-primary rounded-lg py-3 text-[15px]">{teamSubmitting ? "Creating…" : "Create account"}</button>
@@ -881,10 +883,10 @@ export default function App() {
         <div className="min-h-screen flex items-center justify-center px-6 text-center">
           <div className="reveal in max-w-[420px]">
             <LogoMark height={64} />
-            <div className="f-label text-[13px] mt-6 mb-3 accent-text">CHECK YOUR EMAIL</div>
-            <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 800 }}>Confirm your email to continue.</h1>
-            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "#71675A" }}>We've sent a confirmation link to <strong>{pendingConfirmEmail}</strong>. Open it and tap the link — it'll bring you right back here, and your application will be submitted automatically. Don't see it? Check your spam/junk folder too.</p>
-            <button onClick={() => setPage("landing")} className="f-label text-[12px]" style={{ color: "#A79B84" }}>BACK TO HOME</button>
+            <div className="f-label text-[13px] mt-6 mb-3 accent-text">Check your email</div>
+            <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 600 }}>Confirm your email to continue.</h1>
+            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "var(--mut)" }}>We've sent a confirmation link to <strong>{pendingConfirmEmail}</strong>. Open it and tap the link — it'll bring you right back here, and your application will be submitted automatically. Don't see it? Check your spam/junk folder too.</p>
+            <button onClick={() => setPage("landing")} className="f-label text-[12px]" style={{ color: "var(--mut2)" }}>Back to home</button>
           </div>
         </div>
       )}
@@ -892,12 +894,12 @@ export default function App() {
         <div className="min-h-screen flex items-center justify-center px-6 text-center">
           <div className="reveal in max-w-[420px]">
             <LogoMark height={64} />
-            <div className="f-label text-[13px] mt-6 mb-3 accent-text">ACCOUNT NOT FOUND</div>
-            <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 800 }}>We can't find an application for this account.</h1>
-            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "#71675A" }}>You're signed in, but there's no application on file for this email. If you started applying before and it didn't go through, please apply again.</p>
+            <div className="f-label text-[13px] mt-6 mb-3 accent-text">Account not found</div>
+            <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 600 }}>We can't find an application for this account.</h1>
+            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "var(--mut)" }}>You're signed in, but there's no application on file for this email. If you started applying before and it didn't go through, please apply again.</p>
             <div className="flex flex-col gap-3">
               <button onClick={() => setPage("signup")} className="btn-primary rounded-lg py-3 text-[15px]">Apply again</button>
-              <button onClick={handleSignOut} className="f-label text-[12px]" style={{ color: "#A79B84" }}>SIGN OUT</button>
+              <button onClick={handleSignOut} className="f-label text-[12px]" style={{ color: "var(--mut2)" }}>Sign out</button>
             </div>
           </div>
         </div>

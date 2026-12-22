@@ -155,7 +155,7 @@ function ListenButton({ text }) {
     }
   }
   return (
-    <button onClick={toggle} className="btn-soft rounded-full px-3.5 py-1.5 text-[11.5px] flex items-center gap-1.5 shrink-0" style={{ fontWeight: 700 }}>
+    <button onClick={toggle} className="btn-soft rounded-full px-3.5 py-1.5 text-[11.5px] flex items-center gap-1.5 shrink-0" style={{ fontWeight: 600 }}>
       {state === "playing" ? <Pause size={12} /> : <PlayCircle size={12} />} {state === "playing" ? "Pause" : state === "paused" ? "Resume" : "Listen"}
     </button>
   );
@@ -331,9 +331,9 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   if (justPassed) return (
     <div className="min-h-screen px-10 md:px-16 py-12 max-w-[600px] mx-auto flex flex-col items-center text-center justify-center" style={{ minHeight: "70vh" }}>
       <CheckCircle2 size={48} color="var(--accent)" className="mb-5" />
-      <div className="f-display text-[28px] mb-3" style={{ fontWeight: 800 }}>Well done — you passed!</div>
-      <div className="text-[15px] mb-8" style={{ color: "#71675A" }}>{passedRedo ? "Thanks — your updated quick check is done. Everything you've unlocked stays unlocked." : hasNext ? "The next module is unlocked." : "That was the last module — nicely done."}</div>
-      <div className="flex gap-3">{hasNext && <button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onNext ? onNext() : setJustPassed(false); }} className="btn-primary rounded-full px-7 py-3.5 text-[15px]" style={{ fontWeight: 700 }}>Continue to next module</button>}<button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onBack(); }} className="btn-ghost rounded-full px-7 py-3.5 text-[15px]">Back to your path</button></div>
+      <div className="f-display text-[28px] mb-3" style={{ fontWeight: 600 }}>Well done — you passed!</div>
+      <div className="text-[15px] mb-8" style={{ color: "var(--mut)" }}>{passedRedo ? "Thanks — your updated quick check is done. Everything you've unlocked stays unlocked." : hasNext ? "The next module is unlocked." : "That was the last module — nicely done."}</div>
+      <div className="flex gap-3">{hasNext && <button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onNext ? onNext() : setJustPassed(false); }} className="btn-primary rounded-full px-7 py-3.5 text-[15px]" style={{ fontWeight: 600 }}>Continue to next module</button>}<button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onBack(); }} className="btn-ghost rounded-full px-7 py-3.5 text-[15px]">Back to your path</button></div>
     </div>
   );
   const tabs = [
@@ -343,15 +343,15 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   ];
   return (
     <div className="min-h-screen px-5 md:px-16 py-8 md:py-12 max-w-[760px] mx-auto">
-      <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6 md:mb-8" style={{ color: "#71675A" }}><ArrowLeft size={14} /> Back to your path</button>
+      <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6 md:mb-8" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to your path</button>
       <div className="f-code text-[12px] mb-2 accent-text">{module.testType === "milestone" ? "MILESTONE" : "MODULE"} {String(moduleIndex + 1).padStart(2, "0")}</div>
-      <h1 className="f-display text-[22px] md:text-[30px] mb-4 md:mb-6" style={{ fontWeight: 800 }}>{module.title}</h1>
-      <div className="flex items-center gap-2 mb-6 flex-wrap">{tabs.map((t) => <button key={t.id} onClick={() => setView(t.id)} className="f-label text-[12px] px-4 py-2 rounded-full" style={{ background: view === t.id ? "var(--accent)" : "#F0E7D6", color: view === t.id ? "#FAF6EC" : "#71675A" }}>{t.label}</button>)}</div>
+      <h1 className="f-display text-[22px] md:text-[30px] mb-4 md:mb-6" style={{ fontWeight: 600 }}>{module.title}</h1>
+      <div className="flex items-center gap-2 mb-6 flex-wrap">{tabs.map((t) => <button key={t.id} onClick={() => setView(t.id)} className="f-label text-[12px] px-4 py-2 rounded-full" style={{ background: view === t.id ? "var(--accent)" : "var(--tint)", color: view === t.id ? "#FAF6EC" : "var(--mut)" }}>{t.label}</button>)}</div>
 
       {view === "lecture" && lectureStep === "brief" && (
         <div className="card rounded-2xl p-5 md:p-8">
-          <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "#A79B84" }}>BEFORE YOU START</div><ListenButton text={stripHtml(module.brief)} /></div>
-          <RichText html={module.brief} className="rich-content text-[17px] leading-relaxed mb-6" style={{ color: "#4A4237" }} />
+          <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Before you start</div><ListenButton text={stripHtml(module.brief)} /></div>
+          <RichText html={module.brief} className="rich-content text-[17px] leading-relaxed mb-6" style={{ color: "var(--ink2)" }} />
           <div className="flex justify-end"><button onClick={() => setLectureStep("content")} className="btn-primary rounded-lg px-6 py-3 text-[14px] flex items-center gap-2">Next <ArrowRight size={15} /></button></div>
         </div>
       )}
@@ -359,25 +359,25 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
       {view === "lecture" && lectureStep === "content" && (
         <div className="card rounded-2xl overflow-hidden">
           {module.videoUrl && (
-            <div className="px-5 md:px-8 pt-6"><a href={module.videoUrl} target="_blank" rel="noreferrer" className="btn-soft rounded-full px-4 py-2 text-[13px] inline-flex items-center gap-1.5" style={{ fontWeight: 700 }}><PlayCircle size={14} /> Watch lecture</a></div>
+            <div className="px-5 md:px-8 pt-6"><a href={module.videoUrl} target="_blank" rel="noreferrer" className="btn-soft rounded-full px-4 py-2 text-[13px] inline-flex items-center gap-1.5" style={{ fontWeight: 600 }}><PlayCircle size={14} /> Watch lecture</a></div>
           )}
           <div className={showSectionNav ? "md:flex" : ""}>
             {showSectionNav && (
-              <div className="md:w-[220px] shrink-0 md:border-r" style={{ borderColor: "#E7DEC9" }}>
-                <button onClick={() => setDrawerOpen((s) => !s)} className="md:hidden w-full flex items-center justify-between px-5 py-3.5 text-[13px]" style={{ background: "#F0E7D6", color: "var(--accent)", fontWeight: 700 }}>
+              <div className="md:w-[220px] shrink-0 md:border-r" style={{ borderColor: "var(--line)" }}>
+                <button onClick={() => setDrawerOpen((s) => !s)} className="md:hidden w-full flex items-center justify-between px-5 py-3.5 text-[13px]" style={{ background: "var(--tint)", color: "var(--accent)", fontWeight: 600 }}>
                   <span>Sections — {atDeck ? "slide deck" : `${sectionIdx + 1} of ${sections.length}`}</span>
                   <ChevronDown size={14} style={{ transform: drawerOpen ? "rotate(180deg)" : "none", transition: "transform .15s ease" }} />
                 </button>
                 <div className={`${drawerOpen ? "flex" : "hidden"} md:flex flex-col gap-0.5 p-3.5`}>
                   {sections.map((s, i) => (
-                    <button key={i} onClick={() => goToSection(i)} className="text-left text-[13.5px] px-3 py-2 rounded-lg flex items-center gap-2" style={{ background: !atDeck && i === sectionIdx ? "#F0E7D6" : "transparent", color: !atDeck && i === sectionIdx ? "var(--accent)" : "#71675A", fontWeight: !atDeck && i === sectionIdx ? 700 : 400 }}>
-                      <span style={{ width: 6, height: 6, borderRadius: 99, background: !atDeck && i <= sectionIdx ? "var(--accent)" : "#E7DEC9", flexShrink: 0 }} />
+                    <button key={i} onClick={() => goToSection(i)} className="text-left text-[13.5px] px-3 py-2 rounded-lg flex items-center gap-2" style={{ background: !atDeck && i === sectionIdx ? "var(--tint)" : "transparent", color: !atDeck && i === sectionIdx ? "var(--accent)" : "var(--mut)", fontWeight: !atDeck && i === sectionIdx ? 700 : 400 }}>
+                      <span style={{ width: 6, height: 6, borderRadius: 99, background: !atDeck && i <= sectionIdx ? "var(--accent)" : "var(--line)", flexShrink: 0 }} />
                       {s.heading || `Part ${i + 1}`}
                     </button>
                   ))}
                   {hasDeck && (
-                    <button onClick={() => goToSection(sections.length)} className="text-left text-[13.5px] px-3 py-2 rounded-lg mt-1.5 pt-2.5 flex items-center gap-2" style={{ borderTop: "1px dashed #E7DEC9", background: atDeck ? "#F0E7D6" : "transparent", color: atDeck ? "var(--accent)" : "#71675A", fontWeight: atDeck ? 700 : 400 }}>
-                      <span style={{ width: 6, height: 6, borderRadius: 99, background: atDeck ? "var(--accent)" : "#E7DEC9", flexShrink: 0 }} /> Slide deck
+                    <button onClick={() => goToSection(sections.length)} className="text-left text-[13.5px] px-3 py-2 rounded-lg mt-1.5 pt-2.5 flex items-center gap-2" style={{ borderTop: "1px dashed var(--line)", background: atDeck ? "var(--tint)" : "transparent", color: atDeck ? "var(--accent)" : "var(--mut)", fontWeight: atDeck ? 700 : 400 }}>
+                      <span style={{ width: 6, height: 6, borderRadius: 99, background: atDeck ? "var(--accent)" : "var(--line)", flexShrink: 0 }} /> Slide deck
                     </button>
                   )}
                 </div>
@@ -386,23 +386,23 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
             <div className="flex-1 p-5 md:p-8">
               {!atDeck ? (
                 <>
-                  <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "#A79B84" }}>{module.testType === "milestone" ? "PROJECT OVERVIEW" : "LECTURE NOTES"}</div><ListenButton text={stripHtml(sections[sectionIdx]?.html)} /></div>
-                  {sections[sectionIdx]?.heading && <div className="f-display text-[20px] mb-3" style={{ fontWeight: 800 }}>{sections[sectionIdx].heading}</div>}
-                  <RichText html={sections[sectionIdx]?.html || "Lecture content coming soon."} className="rich-content text-[15px] leading-relaxed mb-5" style={{ color: "#4A4237" }} />
+                  <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>{module.testType === "milestone" ? "PROJECT OVERVIEW" : "LECTURE NOTES"}</div><ListenButton text={stripHtml(sections[sectionIdx]?.html)} /></div>
+                  {sections[sectionIdx]?.heading && <div className="f-display text-[20px] mb-3" style={{ fontWeight: 600 }}>{sections[sectionIdx].heading}</div>}
+                  <RichText html={sections[sectionIdx]?.html || "Lecture content coming soon."} className="rich-content text-[15px] leading-relaxed mb-5" style={{ color: "var(--ink2)" }} />
                 </>
               ) : (
                 <>
-                  <div className="f-label text-[11px] mb-3" style={{ color: "#A79B84" }}>SLIDE DECK</div>
-                  {module.slideDescription && <p className="text-[15px] leading-relaxed mb-5" style={{ color: "#4A4237", whiteSpace: "pre-wrap" }}>{module.slideDescription}</p>}
+                  <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut2)" }}>Slide deck</div>
+                  {module.slideDescription && <p className="text-[15px] leading-relaxed mb-5" style={{ color: "var(--ink2)", whiteSpace: "pre-wrap" }}>{module.slideDescription}</p>}
                   <div className="flex items-center gap-3 flex-wrap mb-5">
-                    {module.slideUrl && <a href={module.slideUrl} target="_blank" rel="noreferrer" className="btn-primary rounded-lg px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 700 }}><FileText size={14} /> View slides</a>}
-                    {module.slideFile && <a href={module.slideFile.dataUrl} download={module.slideFile.name} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 700 }}><Download size={14} /> Download {module.slideFile.name}</a>}
+                    {module.slideUrl && <a href={module.slideUrl} target="_blank" rel="noreferrer" className="btn-primary rounded-lg px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><FileText size={14} /> View slides</a>}
+                    {module.slideFile && <a href={module.slideFile.dataUrl} download={module.slideFile.name} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Download {module.slideFile.name}</a>}
                   </div>
-                  {module.resourceFiles?.length > 0 && <><div className="f-label text-[11px] mb-2" style={{ color: "#A79B84" }}>RESOURCES</div><TaskFileList files={module.resourceFiles} /></>}
+                  {module.resourceFiles?.length > 0 && <><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut2)" }}>Resources</div><TaskFileList files={module.resourceFiles} /></>}
                 </>
               )}
               <div className="flex items-center justify-between mt-6">
-                {(sectionIdx > 0 || module.brief) ? <button onClick={backSection} className="text-[13px]" style={{ color: "#A79B84" }}>Back</button> : <span />}
+                {(sectionIdx > 0 || module.brief) ? <button onClick={backSection} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button> : <span />}
                 <button onClick={nextSection} className="btn-primary rounded-lg px-6 py-3 text-[14px] flex items-center gap-2">{sectionIdx === totalSteps - 1 ? "Next: Summary" : "Next"} <ArrowRight size={15} /></button>
               </div>
             </div>
@@ -412,10 +412,10 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 
       {view === "lecture" && lectureStep === "summary" && (
         <div className="card rounded-2xl p-5 md:p-8">
-          <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "#A79B84" }}>SUMMARY</div><ListenButton text={stripHtml(module.summary)} /></div>
-          <RichText html={module.summary || "No summary yet for this module."} className="rich-content text-[17px] leading-relaxed mb-6" style={{ color: "#4A4237" }} />
+          <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Summary</div><ListenButton text={stripHtml(module.summary)} /></div>
+          <RichText html={module.summary || "No summary yet for this module."} className="rich-content text-[17px] leading-relaxed mb-6" style={{ color: "var(--ink2)" }} />
           <div className="flex items-center justify-between mt-6">
-            <button onClick={() => setLectureStep("content")} className="text-[13px]" style={{ color: "#A79B84" }}>Back</button>
+            <button onClick={() => setLectureStep("content")} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button>
             {hasVideoResource ? (
               <button onClick={() => setLectureStep("videos")} className="btn-primary rounded-lg px-6 py-3 text-[14px] flex items-center gap-2">Next: Video Resource <ArrowRight size={15} /></button>
             ) : (
@@ -427,20 +427,20 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 
       {view === "lecture" && lectureStep === "videos" && (
         <div className="card rounded-2xl p-5 md:p-8">
-          <div className="f-label text-[11px] mb-3" style={{ color: "#A79B84" }}>VIDEO RESOURCE</div>
-          {module.videoIntro && <RichText html={module.videoIntro} className="rich-content text-[15px] leading-relaxed mb-6" style={{ color: "#4A4237" }} />}
+          <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut2)" }}>Video resource</div>
+          {module.videoIntro && <RichText html={module.videoIntro} className="rich-content text-[15px] leading-relaxed mb-6" style={{ color: "var(--ink2)" }} />}
           <div className="flex flex-col gap-4 mb-2">{(module.videos || []).map((v, i) => (
-            <div key={v.id || i} className="rounded-xl p-4" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9" }}>
-              {v.label && <div className="text-[14px] mb-2.5" style={{ fontWeight: 700 }}>{v.label}</div>}
+            <div key={v.id || i} className="rounded-xl p-4" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
+              {v.label && <div className="text-[14px] mb-2.5" style={{ fontWeight: 600 }}>{v.label}</div>}
               {v.file ? (
                 <video controls src={v.file.dataUrl} className="w-full rounded-lg" style={{ maxHeight: 360 }} />
               ) : v.url ? (
-                <a href={v.url} target="_blank" rel="noreferrer" className="btn-soft rounded-full px-4 py-2 text-[13px] inline-flex items-center gap-1.5" style={{ fontWeight: 700 }}><PlayCircle size={14} /> Watch video ↗</a>
+                <a href={v.url} target="_blank" rel="noreferrer" className="btn-soft rounded-full px-4 py-2 text-[13px] inline-flex items-center gap-1.5" style={{ fontWeight: 600 }}><PlayCircle size={14} /> Watch video ↗</a>
               ) : null}
             </div>
           ))}</div>
           <div className="flex items-center justify-between mt-6">
-            <button onClick={() => setLectureStep("summary")} className="text-[13px]" style={{ color: "#A79B84" }}>Back</button>
+            <button onClick={() => setLectureStep("summary")} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button>
             <button onClick={() => setView("check")} className="btn-primary rounded-lg px-6 py-3 text-[14px] flex items-center gap-2">I've watched this — Next: {module.testType === "milestone" ? "Milestone Project" : "Quick Check"} <ArrowRight size={15} /></button>
           </div>
         </div>
@@ -448,7 +448,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 
       {view === "meetings" && (
         <div className="card rounded-2xl p-5 md:p-8">
-          <div className="f-display text-[19px] mb-5" style={{ fontWeight: 700 }}>Virtual meetings for this module</div>
+          <div className="f-display text-[19px] mb-5" style={{ fontWeight: 600 }}>Virtual meetings for this module</div>
           {(() => {
             // A meeting with no cohort set is old data from before cohort
             // scoping existed -- treated as visible to everyone, same as it
@@ -459,18 +459,18 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
             // scheduled inside it is only ever really for one of them.
             const myMeetings = (module.meetings || []).filter((mt) => !mt.cohortId || mt.cohortId === student.cohortId);
             return <>
-              {myMeetings.length === 0 && <div className="text-[14px]" style={{ color: "#A79B84" }}>No classes scheduled yet — check back soon.</div>}
+              {myMeetings.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>No classes scheduled yet — check back soon.</div>}
               <div className="flex flex-col gap-2">{myMeetings.map((mt) => (
-            <div key={mt.id} className="rounded-lg px-4 py-3.5" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9" }}>
+            <div key={mt.id} className="rounded-lg px-4 py-3.5" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
               <div className="flex items-center justify-between">
-                <div><div className="text-[14px]" style={{ fontWeight: 700 }}>{mt.label}</div><div className="text-[12px] flex items-center gap-1.5 mt-0.5" style={{ color: "#71675A" }}><Clock size={12} /> {mt.date ? new Date(mt.date).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Date to be confirmed"}</div></div>
-                {mt.link ? <a href={mt.link} target="_blank" rel="noreferrer" className="btn-primary rounded-full px-4 py-2 text-[13px]">Join class</a> : <span className="text-[12px]" style={{ color: "#A79B84" }}>Link coming soon</span>}
+                <div><div className="text-[14px]" style={{ fontWeight: 600 }}>{mt.label}</div><div className="text-[12px] flex items-center gap-1.5 mt-0.5" style={{ color: "var(--mut)" }}><Clock size={12} /> {mt.date ? new Date(mt.date).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Date to be confirmed"}</div></div>
+                {mt.link ? <a href={mt.link} target="_blank" rel="noreferrer" className="btn-primary rounded-full px-4 py-2 text-[13px]">Join class</a> : <span className="text-[12px]" style={{ color: "var(--mut2)" }}>Link coming soon</span>}
               </div>
               {(mt.recordingLink || mt.recordingFile) && (
-                <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: "1px dashed #E7DEC9" }}>
-                  <span className="f-label text-[10px]" style={{ color: "#A79B84" }}>RECORDING:</span>
-                  {mt.recordingLink && <a href={mt.recordingLink} target="_blank" rel="noreferrer" className="text-[12px] accent-text" style={{ fontWeight: 700 }}>View recording</a>}
-                  {mt.recordingFile && <a href={mt.recordingFile.dataUrl} download={mt.recordingFile.name} className="text-[12px] accent-text flex items-center gap-1" style={{ fontWeight: 700 }}><Download size={11} /> {mt.recordingFile.name}</a>}
+                <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: "1px dashed var(--line)" }}>
+                  <span className="f-label text-[10px]" style={{ color: "var(--mut2)" }}>Recording:</span>
+                  {mt.recordingLink && <a href={mt.recordingLink} target="_blank" rel="noreferrer" className="text-[12px] accent-text" style={{ fontWeight: 600 }}>View recording</a>}
+                  {mt.recordingFile && <a href={mt.recordingFile.dataUrl} download={mt.recordingFile.name} className="text-[12px] accent-text flex items-center gap-1" style={{ fontWeight: 600 }}><Download size={11} /> {mt.recordingFile.name}</a>}
                 </div>
               )}
             </div>
@@ -482,56 +482,56 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 
       {view === "check" && (
         <div className="card rounded-2xl p-5 md:p-8">
-          {(() => { const last = (enrollment.quickChecks || []).filter((q) => q.moduleId === module.id).sort((a, b) => b.submittedAt - a.submittedAt)[0]; return last?.remark ? <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "#4A4237", overflowWrap: "anywhere" }}><div className="f-label text-[10px] mb-1" style={{ color: "#8A6A1F" }}>REMARK FROM FIDELIA</div>{last.remark}</div> : null; })()}
+          {(() => { const last = (enrollment.quickChecks || []).filter((q) => q.moduleId === module.id).sort((a, b) => b.submittedAt - a.submittedAt)[0]; return last?.remark ? <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "var(--ink2)", overflowWrap: "anywhere" }}><div className="f-label text-[10px] mb-1" style={{ color: "#8A6A1F" }}>Remark from fidelia</div>{last.remark}</div> : null; })()}
           {status === "complete" && redoHere && !pendingHere && <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This quick check has been updated.</strong> Fidelia asked you to complete the new version below. Your progress and the modules after this one stay unlocked.</div>}
-          {status === "complete" && !redoHere && <div className="flex items-center gap-3" style={{ color: "var(--accent)" }}><CheckCircle2 size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>You've completed this module's quick check.</span></div>}
-          {pendingHere && <div className="flex items-center gap-3" style={{ color: "#71675A" }}><Clock size={20} /><span className="text-[14px]" style={{ fontWeight: 700 }}>Submitted — awaiting review. You'll be notified once it's graded.</span></div>}
+          {status === "complete" && !redoHere && <div className="flex items-center gap-3" style={{ color: "var(--accent)" }}><CheckCircle2 size={20} /><span className="text-[14px]" style={{ fontWeight: 600 }}>You've completed this module's quick check.</span></div>}
+          {pendingHere && <div className="flex items-center gap-3" style={{ color: "var(--mut)" }}><Clock size={20} /><span className="text-[14px]" style={{ fontWeight: 600 }}>Submitted — awaiting review. You'll be notified once it's graded.</span></div>}
           {canAnswer && !mcTimed && module.testType === "multiple-choice" && (
             <>
-              <div className="f-display text-[19px] mb-5" style={{ fontWeight: 700 }}>Quick check — {module.passPct}% to pass</div>
-              {module.quiz.map((q, qi) => <div key={qi} className="mb-6"><div className="text-[15px] mb-3" style={{ fontWeight: 600 }}>{q.q}</div><div className="flex flex-col gap-2">{q.options.map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[14px] rounded-lg px-4 py-2.5" style={{ background: answers[qi] === oi ? "color-mix(in srgb, var(--accent) 10%, white)" : "#FAF6EC", border: answers[qi] === oi ? "1.5px solid var(--accent)" : "1px solid #E7DEC9" }}><input type="radio" name={`q${qi}`} checked={answers[qi] === oi} onChange={() => setAnswers((a) => ({ ...a, [qi]: oi }))} /> {o}</label>)}</div></div>)}
-              {result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "#B04A3A", fontWeight: 700 }}>Not quite there yet — look back over the lesson and try again to unlock the next module.</div>}
+              <div className="f-display text-[19px] mb-5" style={{ fontWeight: 600 }}>Quick check — {module.passPct}% to pass</div>
+              {module.quiz.map((q, qi) => <div key={qi} className="mb-6"><div className="text-[15px] mb-3" style={{ fontWeight: 600 }}>{q.q}</div><div className="flex flex-col gap-2">{q.options.map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[14px] rounded-lg px-4 py-2.5" style={{ background: answers[qi] === oi ? "color-mix(in srgb, var(--accent) 10%, white)" : "var(--panel)", border: answers[qi] === oi ? "1.5px solid var(--accent)" : "1px solid var(--line)" }}><input type="radio" name={`q${qi}`} checked={answers[qi] === oi} onChange={() => setAnswers((a) => ({ ...a, [qi]: oi }))} /> {o}</label>)}</div></div>)}
+              {result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "#B04A3A", fontWeight: 600 }}>Not quite there yet — look back over the lesson and try again to unlock the next module.</div>}
               <button onClick={submitQuiz} className="btn-primary rounded-lg px-6 py-3 text-[14px]">Submit answers</button>
             </>
           )}
-          {canAnswer && module.testType === "checklist" && <><div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>Self-check</div><button onClick={completeModule} className="btn-primary rounded-lg px-6 py-3 text-[14px]">I've completed this module</button></>}
-          {canAnswer && mcTimed && result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "#B04A3A", fontWeight: 700 }}>You scored {result}% — {module.passPct || 70}% is needed to pass. Look back over the lesson, then use another attempt below.</div>}
+          {canAnswer && module.testType === "checklist" && <><div className="f-display text-[19px] mb-3" style={{ fontWeight: 600 }}>Self-check</div><button onClick={completeModule} className="btn-primary rounded-lg px-6 py-3 text-[14px]">I've completed this module</button></>}
+          {canAnswer && mcTimed && result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "#B04A3A", fontWeight: 600 }}>You scored {result}% — {module.passPct || 70}% is needed to pass. Look back over the lesson, then use another attempt below.</div>}
           {canAnswer && mcTimed && <TimedCheck module={module} questions={module.quiz.map((q) => ({ prompt: q.q, options: q.options, timeLimit: q.timeLimit }))} kinds={module.quiz.map(() => "choice")} linkTypes={[]} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers) => finishTimedQuiz(answers)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
           {canAnswer && timedMode && !mcTimed && <TimedCheck module={module} questions={checkQuestions} kinds={kinds} linkTypes={linkTypes} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers, hints) => submitForReview(answers, hints)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
           {canAnswer && !timedMode && (module.testType === "written" || module.testType === "file-upload" || module.testType === "milestone") && (
             <>
-              <div className="f-display text-[19px] mb-3" style={{ fontWeight: 700 }}>{module.testType === "written" ? "Written response" : module.testType === "milestone" ? "Milestone project" : `Upload your work${module.proofType === "document" ? " (document)" : ""}`}</div>
+              <div className="f-display text-[19px] mb-3" style={{ fontWeight: 600 }}>{module.testType === "written" ? "Written response" : module.testType === "milestone" ? "Milestone project" : `Upload your work${module.proofType === "document" ? " (document)" : ""}`}</div>
               <div className="flex flex-col gap-6">
                 {checkQuestions.map((q, qi) => (
                   <div key={q.id || qi}>
-                    {checkQuestions.length > 1 && <div className="f-label text-[11px] mb-1.5" style={{ color: "#A79B84" }}>QUESTION {qi + 1} OF {checkQuestions.length}</div>}
-                    {q.prompt && <RichText html={q.prompt} className="rich-content text-[14px] mb-3" style={{ color: "#4A4237" }} />}
+                    {checkQuestions.length > 1 && <div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut2)" }}>Question {qi + 1} OF {checkQuestions.length}</div>}
+                    {q.prompt && <RichText html={q.prompt} className="rich-content text-[14px] mb-3" style={{ color: "var(--ink2)" }} />}
                     {kinds[qi] === "picture" ? (
                       <div>
-                        <div className="f-label text-[12px] mb-1.5" style={{ color: "#71675A" }}>Your picture</div>
-                        {proofs[qi] && <img src={proofs[qi]} alt="Your upload" style={{ maxWidth: "100%", maxHeight: 260, borderRadius: 12, border: "1px solid #E7DEC9", display: "block", marginBottom: 8 }} />}
-                        <label className="btn-soft rounded-lg px-4 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer" style={{ fontWeight: 700 }}>{uploadingIdx === qi ? "Uploading…" : proofs[qi] ? "Replace picture" : "Choose a picture"}<input type="file" accept="image/*" style={{ display: "none" }} disabled={uploadingIdx !== null} onChange={(e) => { pickPicture(qi, e.target.files?.[0]); e.target.value = ""; }} /></label>
+                        <div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>Your picture</div>
+                        {proofs[qi] && <img src={proofs[qi]} alt="Your upload" style={{ maxWidth: "100%", maxHeight: 260, borderRadius: 12, border: "1px solid var(--line)", display: "block", marginBottom: 8 }} />}
+                        <label className="btn-soft rounded-lg px-4 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer" style={{ fontWeight: 600 }}>{uploadingIdx === qi ? "Uploading…" : proofs[qi] ? "Replace picture" : "Choose a picture"}<input type="file" accept="image/*" style={{ display: "none" }} disabled={uploadingIdx !== null} onChange={(e) => { pickPicture(qi, e.target.files?.[0]); e.target.value = ""; }} /></label>
                         {uploadErr && uploadingIdx === null && <div className="text-[12.5px] mt-1.5" style={{ color: "#B04A3A" }}>{uploadErr}</div>}
                       </div>
                     ) : kinds[qi] === "link" ? (
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="f-label text-[11px]" style={{ color: "#71675A" }}>{linkTypes[qi]?.label?.toUpperCase()} LINK</span>
-                          <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !(proofs[qi] || "").trim() ? "#F0E7D6" : linkValids[qi] ? "#E4F3E9" : "#FBEAE7", color: !(proofs[qi] || "").trim() ? "#A79B84" : linkValids[qi] ? "#2F7D4F" : "#B04A3A" }}>{!(proofs[qi] || "").trim() ? "NOT FILLED" : linkValids[qi] ? "✓ LOOKS RIGHT" : `NOT A ${linkTypes[qi]?.label?.toUpperCase()} LINK`}</span>
+                          <span className="f-label text-[11px]" style={{ color: "var(--mut)" }}>{linkTypes[qi]?.label?.toUpperCase()} LINK</span>
+                          <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !(proofs[qi] || "").trim() ? "var(--tint)" : linkValids[qi] ? "#E4F3E9" : "#FBEAE7", color: !(proofs[qi] || "").trim() ? "var(--mut2)" : linkValids[qi] ? "#2F7D4F" : "#B04A3A" }}>{!(proofs[qi] || "").trim() ? "NOT FILLED" : linkValids[qi] ? "✓ LOOKS RIGHT" : `NOT A ${linkTypes[qi]?.label?.toUpperCase()} LINK`}</span>
                         </div>
                         <input className="input-field rounded-lg px-3.5 py-2.5 text-[14px] w-full" placeholder={linkTypes[qi]?.placeholder} value={proofs[qi] || ""} onChange={(e) => setProofAt(qi, e.target.value)} />
-                        {linkValids[qi] && <a href={(proofs[qi] || "").trim()} target="_blank" rel="noreferrer" className="text-[12px] accent-text mt-1 inline-flex items-center gap-1" style={{ fontWeight: 700 }}>Preview ↗</a>}
+                        {linkValids[qi] && <a href={(proofs[qi] || "").trim()} target="_blank" rel="noreferrer" className="text-[12px] accent-text mt-1 inline-flex items-center gap-1" style={{ fontWeight: 600 }}>Preview ↗</a>}
                       </div>
                     ) : module.testType === "written" ? (
-                      <div><div className="f-label text-[12px] mb-1.5" style={{ color: "#71675A" }}>Your answer</div><RichTextEditor value={proofs[qi] || ""} onChange={(v) => setProofAt(qi, v)} minRows={6} /></div>
+                      <div><div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>Your answer</div><RichTextEditor value={proofs[qi] || ""} onChange={(v) => setProofAt(qi, v)} minRows={6} /></div>
                     ) : (
                       <TextArea label="Link to your file" value={proofs[qi] || ""} onChange={(e) => setProofAt(qi, e.target.value)} />
                     )}
                   </div>
                 ))}
               </div>
-              {module.autoGradeOnly && result != null && result < (module.passPct || 70) && <div className="text-[14px] mt-3" style={{ color: "#B04A3A", fontWeight: 700 }}>Not quite there yet — revise your answer{checkQuestions.length > 1 ? "s" : ""} and try again to unlock the next module.</div>}
-              <div className="flex items-center gap-3 flex-wrap mt-4"><button onClick={() => submitForReview()} disabled={!allFilled} className="btn-primary rounded-lg px-6 py-3 text-[14px]">{module.autoGradeOnly && !needsReview ? "Submit answer" : "Submit for review"}</button>{canDraft && <button type="button" onClick={saveDraft} className="btn-soft rounded-lg px-5 py-3 text-[14px]">Save draft</button>}{canDraft && (draftSavedAt || enrollment.quickCheckDrafts?.[module.id]) && <span className="text-[12.5px]" style={{ color: "#71675A" }}>Draft saved ✓ — you can leave and come back to finish.</span>}</div>
+              {module.autoGradeOnly && result != null && result < (module.passPct || 70) && <div className="text-[14px] mt-3" style={{ color: "#B04A3A", fontWeight: 600 }}>Not quite there yet — revise your answer{checkQuestions.length > 1 ? "s" : ""} and try again to unlock the next module.</div>}
+              <div className="flex items-center gap-3 flex-wrap mt-4"><button onClick={() => submitForReview()} disabled={!allFilled} className="btn-primary rounded-lg px-6 py-3 text-[14px]">{module.autoGradeOnly && !needsReview ? "Submit answer" : "Submit for review"}</button>{canDraft && <button type="button" onClick={saveDraft} className="btn-soft rounded-lg px-5 py-3 text-[14px]">Save draft</button>}{canDraft && (draftSavedAt || enrollment.quickCheckDrafts?.[module.id]) && <span className="text-[12.5px]" style={{ color: "var(--mut)" }}>Draft saved ✓ — you can leave and come back to finish.</span>}</div>
             </>
           )}
         </div>
@@ -572,8 +572,8 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
 
   const sidebar = (
     <>
-      <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6 px-2" style={{ color: "#71675A" }}><ArrowLeft size={14} /> My Courses</button>
-      <div className="mb-6 px-2"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>COURSE</div><div className="f-display text-[16px]" style={{ fontWeight: 700 }}>{course.title}</div></div>
+      <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6 px-2" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> My Courses</button>
+      <div className="mb-6 px-2"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Course</div><div className="f-display text-[16px]" style={{ fontWeight: 600 }}>{course.title}</div></div>
       <div className="flex flex-col gap-1 flex-1">
         {!restrictedTabs.has("path") && <SidebarLink icon={BookOpen} label="Your path" active={tab === "path"} onClick={() => { setTab("path"); setOpenModuleId(null); }} />}
         {!restrictedTabs.has("meetings") && <SidebarLink icon={PlayCircle} label="Virtual Meetings" active={tab === "meetings"} onClick={() => setTab("meetings")} />}
@@ -590,7 +590,7 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
   );
   if (allowedTabs.length === 0) return (
     <DashboardShell sidebar={sidebar} maxWidth={880}>
-      <div className="card rounded-2xl p-10 text-center"><div className="f-display text-[20px] mb-2" style={{ fontWeight: 800 }}>Access to this course has been paused.</div><div className="text-[14px]" style={{ color: "#71675A" }}>Reach out to the Room if you think this isn't right.</div></div>
+      <div className="card rounded-2xl p-10 text-center"><div className="f-display text-[20px] mb-2" style={{ fontWeight: 600 }}>Access to this course has been paused.</div><div className="text-[14px]" style={{ color: "var(--mut)" }}>Reach out to the Room if you think this isn't right.</div></div>
     </DashboardShell>
   );
   return (
@@ -599,9 +599,9 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
 
         {tab === "path" && openModuleId === null && (
           <>
-            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{course.title.toUpperCase()}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 800 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "All modules complete." : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
-            <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--accent)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "DONE" : "CONTINUE"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 800 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "#FAF6EC", color: "var(--accent)", fontWeight: 700 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>
-            <div className="card rounded-2xl p-8"><div className="f-label text-[12px] mb-6" style={{ color: "#71675A" }}>YOUR PATH</div><Spine course={course} enrollment={enrollment} onOpen={(id) => setOpenModuleId(id)} /></div>
+            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{course.title.toUpperCase()}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "All modules complete." : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
+            <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--accent)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "DONE" : "CONTINUE"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>
+            <div className="card rounded-2xl p-8"><div className="f-label text-[12px] mb-6" style={{ color: "var(--mut)" }}>Your path</div><Spine course={course} enrollment={enrollment} onOpen={(id) => setOpenModuleId(id)} /></div>
           </>
         )}
         {tab === "path" && openModuleId !== null && (() => {
@@ -648,17 +648,17 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
             return (
               <div key={mt.id} className="card rounded-xl overflow-hidden">
                 <button onClick={() => setExpandedMeetingId(expanded ? null : mt.id)} className="w-full flex items-center justify-between px-5 py-4 text-left">
-                  <div><div className="text-[14px]" style={{ fontWeight: 700 }}>{mt.label}</div><div className="text-[12px] flex items-center gap-1.5 mt-0.5" style={{ color: "#71675A" }}><Clock size={12} /> {mt.date ? new Date(mt.date).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Date to be confirmed"}</div></div>
+                  <div><div className="text-[14px]" style={{ fontWeight: 600 }}>{mt.label}</div><div className="text-[12px] flex items-center gap-1.5 mt-0.5" style={{ color: "var(--mut)" }}><Clock size={12} /> {mt.date ? new Date(mt.date).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Date to be confirmed"}</div></div>
                   <div className="flex items-center gap-3">
                     {mt.link && <a href={mt.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="btn-primary rounded-full px-4 py-2 text-[13px]">Join class</a>}
-                    {hasRecording && <ChevronDown size={16} color="#A79B84" style={{ transform: expanded ? "rotate(180deg)" : "none" }} />}
+                    {hasRecording && <ChevronDown size={16} color="var(--mut2)" style={{ transform: expanded ? "rotate(180deg)" : "none" }} />}
                   </div>
                 </button>
                 {expanded && hasRecording && (
-                  <div className="px-5 py-4 flex items-center gap-2" style={{ background: "#FAF6EC", borderTop: "1px solid #E7DEC9" }}>
-                    <span className="f-label text-[10px]" style={{ color: "#A79B84" }}>RECORDING:</span>
-                    {mt.recordingLink && <a href={mt.recordingLink} target="_blank" rel="noreferrer" className="text-[12px] accent-text" style={{ fontWeight: 700 }}>View recording</a>}
-                    {mt.recordingFile && <a href={mt.recordingFile.dataUrl} download={mt.recordingFile.name} className="text-[12px] accent-text flex items-center gap-1" style={{ fontWeight: 700 }}><Download size={11} /> {mt.recordingFile.name}</a>}
+                  <div className="px-5 py-4 flex items-center gap-2" style={{ background: "var(--panel)", borderTop: "1px solid var(--line)" }}>
+                    <span className="f-label text-[10px]" style={{ color: "var(--mut2)" }}>Recording:</span>
+                    {mt.recordingLink && <a href={mt.recordingLink} target="_blank" rel="noreferrer" className="text-[12px] accent-text" style={{ fontWeight: 600 }}>View recording</a>}
+                    {mt.recordingFile && <a href={mt.recordingFile.dataUrl} download={mt.recordingFile.name} className="text-[12px] accent-text flex items-center gap-1" style={{ fontWeight: 600 }}><Download size={11} /> {mt.recordingFile.name}</a>}
                   </div>
                 )}
               </div>
@@ -668,19 +668,19 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
             <>
               <SectionHeader eyebrow="ALL CLASSES" title="Virtual Meetings" />
               <div className="flex items-center gap-2 mb-8">
-                <button onClick={() => setMeetingsFilter("upcoming")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "upcoming" ? "var(--accent)" : "#F0E7D6", color: meetingsFilter === "upcoming" ? "#FAF6EC" : "#71675A" }}>Upcoming</button>
-                <button onClick={() => setMeetingsFilter("past")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "past" ? "var(--accent)" : "#F0E7D6", color: meetingsFilter === "past" ? "#FAF6EC" : "#71675A" }}>Past</button>
+                <button onClick={() => setMeetingsFilter("upcoming")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "upcoming" ? "var(--accent)" : "var(--tint)", color: meetingsFilter === "upcoming" ? "#FAF6EC" : "var(--mut)" }}>Upcoming</button>
+                <button onClick={() => setMeetingsFilter("past")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "past" ? "var(--accent)" : "var(--tint)", color: meetingsFilter === "past" ? "#FAF6EC" : "var(--mut)" }}>Past</button>
               </div>
-              {grouped.length === 0 && generalMeetings.length === 0 && <div className="text-[14px]" style={{ color: "#A79B84" }}>No {meetingsFilter} classes right now.</div>}
+              {grouped.length === 0 && generalMeetings.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>No {meetingsFilter} classes right now.</div>}
               {generalMeetings.length > 0 && (
                 <div className="mb-8">
-                  <div className="f-label text-[12px] mb-3" style={{ color: "#71675A" }}>JUST FOR YOU</div>
+                  <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Just for you</div>
                   <div className="flex flex-col gap-2">{generalMeetings.map(renderMeetingCard)}</div>
                 </div>
               )}
               {grouped.map((g) => (
                 <div key={g.module.id} className="mb-8">
-                  <div className="f-label text-[12px] mb-3" style={{ color: "#71675A" }}>MODULE {String(g.index + 1).padStart(2, "0")} — {g.module.title.toUpperCase()}</div>
+                  <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Module {String(g.index + 1).padStart(2, "0")} — {g.module.title.toUpperCase()}</div>
                   <div className="flex flex-col gap-2">{g.meetings.map(renderMeetingCard)}</div>
                 </div>
               ))}
@@ -701,17 +701,17 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
               <SectionHeader eyebrow="ALWAYS OPEN" title="Resource library" />
               {libraryFolders.length > 1 && (
                 <div className="flex items-center gap-2 mb-6 flex-wrap">
-                  <button onClick={() => setLibraryFolder("all")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === "all" ? "var(--accent)" : "#F0E7D6", color: libraryFolder === "all" ? "#FAF6EC" : "#71675A" }}>ALL</button>
-                  {libraryFolders.map((f) => <button key={f} onClick={() => setLibraryFolder(f)} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === f ? "var(--accent)" : "#F0E7D6", color: libraryFolder === f ? "#FAF6EC" : "#71675A" }}>{f.toUpperCase()}</button>)}
+                  <button onClick={() => setLibraryFolder("all")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === "all" ? "var(--accent)" : "var(--tint)", color: libraryFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All</button>
+                  {libraryFolders.map((f) => <button key={f} onClick={() => setLibraryFolder(f)} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === f ? "var(--accent)" : "var(--tint)", color: libraryFolder === f ? "#FAF6EC" : "var(--mut)" }}>{f.toUpperCase()}</button>)}
                 </div>
               )}
-              {myResources.length === 0 && <div className="text-[15px]" style={{ color: "#A79B84" }}>No resources here yet.</div>}
+              {myResources.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>No resources here yet.</div>}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {visibleResources.map((r) => (
                   <div key={r.id} className="card rounded-xl p-4 flex flex-col gap-3">
-                    <div className="flex items-center gap-3"><FileText size={18} color="var(--accent)" /><div className="text-[15px]" style={{ fontWeight: 700 }}>{r.title}</div></div>
-                    <div className="text-[12px]" style={{ color: "#71675A" }}>{r.description.slice(0, 90)}{r.description.length > 90 ? "…" : ""}</div>
-                    <button onClick={() => setViewingResourceId(r.id)} className="btn-soft rounded-full px-4 py-2 text-[12px] flex items-center gap-1.5 self-start mt-auto" style={{ fontWeight: 700 }}><Eye size={13} /> View</button>
+                    <div className="flex items-center gap-3"><FileText size={18} color="var(--accent)" /><div className="text-[15px]" style={{ fontWeight: 600 }}>{r.title}</div></div>
+                    <div className="text-[12px]" style={{ color: "var(--mut)" }}>{r.description.slice(0, 90)}{r.description.length > 90 ? "…" : ""}</div>
+                    <button onClick={() => setViewingResourceId(r.id)} className="btn-soft rounded-full px-4 py-2 text-[12px] flex items-center gap-1.5 self-start mt-auto" style={{ fontWeight: 600 }}><Eye size={13} /> View</button>
                   </div>
                 ))}
               </div>
@@ -720,7 +720,7 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
           );
         })()}
 
-        {tab === "tasks" && (openTask ? <TaskDetailStudent task={openTask} student={student} allStudents={allStudents} setTasks={setTasks} onBack={() => setOpenTaskId(null)} courseName={course.title} /> : <><SectionHeader eyebrow="ASSIGNED TO YOU" title="Tasks" />{myTasks.length === 0 && <div className="text-[15px]" style={{ color: "#A79B84" }}>No tasks assigned yet.</div>}<div className="flex flex-col gap-3">{myTasks.map((t) => { const sub = t.submissions[student.id]; return <button key={t.id} onClick={() => setOpenTaskId(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px]" style={{ fontWeight: 700 }}>{t.title}</div>{sub ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sub.status.toUpperCase()}</span> : t.deadlineAt && Date.now() > new Date(t.deadlineAt).getTime() ? <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "#B04A3A" }}><Clock size={11} /> CLOSED</span> : <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "#A79B84" }}><Clock size={11} /> {t.deadlineAt ? new Date(t.deadlineAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : `${t.dueInDays}D LEFT`}</span>}</div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "#71675A" }} /></button>; })}</div></>)}
+        {tab === "tasks" && (openTask ? <TaskDetailStudent task={openTask} student={student} allStudents={allStudents} setTasks={setTasks} onBack={() => setOpenTaskId(null)} courseName={course.title} /> : <><SectionHeader eyebrow="ASSIGNED TO YOU" title="Tasks" />{myTasks.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>No tasks assigned yet.</div>}<div className="flex flex-col gap-3">{myTasks.map((t) => { const sub = t.submissions[student.id]; return <button key={t.id} onClick={() => setOpenTaskId(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px]" style={{ fontWeight: 600 }}>{t.title}</div>{sub ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sub.status.toUpperCase()}</span> : t.deadlineAt && Date.now() > new Date(t.deadlineAt).getTime() ? <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "#B04A3A" }}><Clock size={11} /> CLOSED</span> : <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--mut2)" }}><Clock size={11} /> {t.deadlineAt ? new Date(t.deadlineAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : `${t.dueInDays}D LEFT`}</span>}</div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>; })}</div></>)}
 
         {tab === "submissions" && <MySubmissions student={student} course={course} tasks={tasks} onRedoTask={(id) => { setTab("tasks"); setOpenTaskId(id); }} onRedoQuickCheck={(moduleId) => { setTab("path"); setOpenModuleId(moduleId); }} />}
 
@@ -742,9 +742,9 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
         {tab === "community" && <CommunityPanel community={community} setCommunity={setCommunity} authorName={student.name} authorId={student.id} allStudents={peers} cohortId={student.cohortId} />}
         {tab === "notice" && <><SectionHeader eyebrow="FROM THE CREATOR" title="Notice Board" /><div className="flex flex-col gap-3">{notices.filter((n) => !n.courseId || n.courseId === "all" || n.courseId === course.id).reverse().map((a) => { const seen = (a.seenBy || []).includes(student.id); return (
           <div key={a.id} className="card rounded-xl p-5">
-            <div className="f-label text-[11px] mb-2 accent-text">THE CREATOR</div>
+            <div className="f-label text-[11px] mb-2 accent-text">The creator</div>
             <RichText html={noticeHtml(a.text)} className="rich-content text-[16px] mb-3" />
-            <button onClick={() => toggleSeenNotice(a.id)} className="rounded-full px-3.5 py-1.5 text-[12px] flex items-center gap-1.5" style={{ background: seen ? "var(--accent)" : "#F0E7D6", color: seen ? "#FAF6EC" : "#71675A", fontWeight: 700 }}><Check size={12} /> {seen ? "You've seen this" : "Mark as seen"}</button>
+            <button onClick={() => toggleSeenNotice(a.id)} className="rounded-full px-3.5 py-1.5 text-[12px] flex items-center gap-1.5" style={{ background: seen ? "var(--accent)" : "var(--tint)", color: seen ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}><Check size={12} /> {seen ? "You've seen this" : "Mark as seen"}</button>
           </div>
         ); })}</div></>}
     </DashboardShell>
@@ -799,32 +799,32 @@ export function CertificateTab({ course, enrollment, student, tasks, setStudents
 
   if (!template) {
     return enrollment.certificateReady && enrollment.certificateFile ? (
-      <div className="card rounded-2xl p-10 text-center" style={{ background: "linear-gradient(155deg, color-mix(in srgb, var(--accent) 16%, white), #F0E7D6)" }}>
+      <div className="card rounded-2xl p-10 text-center" style={{ background: "linear-gradient(155deg, color-mix(in srgb, var(--accent) 16%, white), var(--tint))" }}>
         <Award size={40} color="var(--accent)" className="mx-auto mb-4" />
-        <div className="f-display text-[22px] mb-2" style={{ fontWeight: 800 }}>Certificate of Completion</div>
-        <div className="text-[14px] mb-6" style={{ color: "#4A4237" }}>{course.title} — issued to {enrollment.certificateName || student.name}</div>
+        <div className="f-display text-[22px] mb-2" style={{ fontWeight: 600 }}>Certificate of Completion</div>
+        <div className="text-[14px] mb-6" style={{ color: "var(--ink2)" }}>{course.title} — issued to {enrollment.certificateName || student.name}</div>
         <a href={enrollment.certificateFile} download className="btn-primary rounded-full px-6 py-3 text-[14px] inline-block">Download certificate</a>
       </div>
     ) : (
       <div className="card rounded-2xl p-10 text-center">
-        <Award size={32} color="#C9BFAE" className="mx-auto mb-3" />
-        <div className="text-[15px]" style={{ color: "#A79B84" }}>Not yet available — finish all modules and it will be issued here.</div>
+        <Award size={32} color="var(--line2)" className="mx-auto mb-3" />
+        <div className="text-[15px]" style={{ color: "var(--mut2)" }}>Not yet available — finish all modules and it will be issued here.</div>
       </div>
     );
   }
   return (
     <div className="card rounded-2xl p-6 max-w-[460px] mx-auto">
-      <div className="relative rounded-xl overflow-hidden mb-5" style={{ border: "1px solid #E7DEC9" }}>
+      <div className="relative rounded-xl overflow-hidden mb-5" style={{ border: "1px solid var(--line)" }}>
         <img src={finalUrl || template.file.dataUrl} alt="" style={{ display: "block", width: "100%", filter: elig.eligible ? "none" : "blur(2px)" }} />
         {!elig.eligible && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2" style={{ background: "rgba(38,32,25,.6)" }}>
             <Lock size={26} color="#fff" />
-            <span className="f-code text-[11px]" style={{ color: "#fff", fontWeight: 700, letterSpacing: "0.04em" }}>LOCKED</span>
+            <span className="f-code text-[11px]" style={{ color: "#fff", fontWeight: 600, letterSpacing: "0.04em" }}>Locked</span>
           </div>
         )}
       </div>
-      <div className="mb-2"><div className="flex items-center justify-between text-[12px] mb-1"><span style={{ color: "#71675A" }}>Course progress</span><span className="f-code" style={{ fontWeight: 700 }}>{elig.coursePct}%</span></div><div className="progress-track" style={{ height: 7 }}><div className="progress-fill" style={{ width: `${elig.coursePct}%` }} /></div></div>
-      {elig.capstone.hasCapstone && <div className="mb-4"><div className="flex items-center justify-between text-[12px] mb-1"><span style={{ color: "#71675A" }}>Capstone score</span><span className="f-code" style={{ fontWeight: 700 }}>{elig.capstone.label}</span></div><div className="progress-track" style={{ height: 7 }}><div className="progress-fill" style={{ width: `${Math.min(100, elig.capstone.pct)}%`, background: elig.capstone.passed ? undefined : "#B2572B" }} /></div></div>}
+      <div className="mb-2"><div className="flex items-center justify-between text-[12px] mb-1"><span style={{ color: "var(--mut)" }}>Course progress</span><span className="f-code" style={{ fontWeight: 600 }}>{elig.coursePct}%</span></div><div className="progress-track" style={{ height: 7 }}><div className="progress-fill" style={{ width: `${elig.coursePct}%` }} /></div></div>
+      {elig.capstone.hasCapstone && <div className="mb-4"><div className="flex items-center justify-between text-[12px] mb-1"><span style={{ color: "var(--mut)" }}>Capstone score</span><span className="f-code" style={{ fontWeight: 600 }}>{elig.capstone.label}</span></div><div className="progress-track" style={{ height: 7 }}><div className="progress-fill" style={{ width: `${Math.min(100, elig.capstone.pct)}%`, background: elig.capstone.passed ? undefined : "#B2572B" }} /></div></div>}
       {elig.eligible ? (
         // An em dash in the download filename silently breaks it in
         // Chromium -- the browser falls back to a bare "download" with no
@@ -832,9 +832,9 @@ export function CertificateTab({ course, enrollment, student, tasks, setStudents
         // testing on desktop. A plain hyphen is the safe, boring choice.
         <a href={finalUrl || "#"} download={`${enrollment.certificateName || student.name} - Certificate.png`} className="btn-primary rounded-full px-6 py-3 text-[14px] w-full text-center block" style={{ opacity: finalUrl ? 1 : 0.5, pointerEvents: finalUrl ? "auto" : "none" }}>{finalUrl ? "Download certificate" : "Preparing…"}</a>
       ) : elig.held ? (
-        <div className="f-code text-[11px] text-center" style={{ color: "#A79B84" }}>Your certificate is being finalized — check back soon.</div>
+        <div className="f-code text-[11px] text-center" style={{ color: "var(--mut2)" }}>Your certificate is being finalized — check back soon.</div>
       ) : (
-        <div className="f-code text-[11px] text-center" style={{ color: "#A79B84" }}>Needs 100% course progress{elig.capstone.hasCapstone ? " and an 80%+ capstone score" : ""} to unlock.</div>
+        <div className="f-code text-[11px] text-center" style={{ color: "var(--mut2)" }}>Needs 100% course progress{elig.capstone.hasCapstone ? " and an 80%+ capstone score" : ""} to unlock.</div>
       )}
     </div>
   );
@@ -906,20 +906,20 @@ function StudentIdTab({ course, cohort, student, setStudents, template }) {
   if (!template) {
     return (
       <div className="card rounded-2xl p-10 text-center">
-        <IdCardIcon size={32} color="#C9BFAE" className="mx-auto mb-3" />
-        <div className="text-[15px]" style={{ color: "#A79B84" }}>Not set up yet — check back once the Room has your ID card ready.</div>
+        <IdCardIcon size={32} color="var(--line2)" className="mx-auto mb-3" />
+        <div className="text-[15px]" style={{ color: "var(--mut2)" }}>Not set up yet — check back once the Room has your ID card ready.</div>
       </div>
     );
   }
   return (
     <div className="card rounded-2xl p-6 max-w-[460px] mx-auto">
-      <div className="relative rounded-xl overflow-hidden mb-5" style={{ border: "1px solid #E7DEC9" }}>
+      <div className="relative rounded-xl overflow-hidden mb-5" style={{ border: "1px solid var(--line)" }}>
         <img src={finalUrl || template.file.dataUrl} alt="" style={{ display: "block", width: "100%" }} />
       </div>
-      {!student.photo && <div className="text-[13px] mb-4 text-center" style={{ color: "#A79B84" }}>Add a photo below to finish your card.</div>}
+      {!student.photo && <div className="text-[13px] mb-4 text-center" style={{ color: "var(--mut2)" }}>Add a photo below to finish your card.</div>}
       {error && <div className="text-[13px] mb-4 text-center" style={{ color: "#B04A3A" }}>{error}</div>}
       <div className="flex items-center gap-3 flex-wrap justify-center">
-        <label className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 700, cursor: photoUploading ? "default" : "pointer", opacity: photoUploading ? 0.7 : 1 }}>{photoUploading ? "Uploading…" : student.photo ? "Change photo" : "Upload your photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} disabled={photoUploading} /></label>
+        <label className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600, cursor: photoUploading ? "default" : "pointer", opacity: photoUploading ? 0.7 : 1 }}>{photoUploading ? "Uploading…" : student.photo ? "Change photo" : "Upload your photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} disabled={photoUploading} /></label>
         <a href={finalUrl || "#"} download={`${student.name} - FJ Room ID.png`} className="btn-primary rounded-full px-6 py-2.5 text-[14px]" style={{ opacity: finalUrl && student.photo ? 1 : 0.5, pointerEvents: finalUrl && student.photo ? "auto" : "none" }}>{finalUrl ? "Download ID card" : "Preparing…"}</a>
       </div>
     </div>
@@ -939,18 +939,18 @@ export function MySubmissions({ student, course, tasks, onRedoTask, onRedoQuickC
   const folders = [{ key: "all", label: "All" }, { key: "awaiting", label: "Waiting for review" }, { key: "rework", label: "Needs rework" }, { key: "approved", label: "Approved" }];
   const shown = inFolder(folder);
   const open = openId ? items.find((i) => i.id === openId) : null;
-  const pill = (on, onClick, label, n) => <button key={label} onClick={onClick} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: on ? "var(--accent)" : "#F0E7D6", color: on ? "#FAF6EC" : "#71675A", fontWeight: 700 }}>{label}{n != null && <span className="f-code text-[10px] rounded-full px-1.5" style={{ background: on ? "rgba(250,246,236,.25)" : "#E7DEC9" }}>{n}</span>}</button>;
+  const pill = (on, onClick, label, n) => <button key={label} onClick={onClick} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: on ? "var(--accent)" : "var(--tint)", color: on ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{label}{n != null && <span className="f-code text-[10px] rounded-full px-1.5" style={{ background: on ? "rgba(250,246,236,.25)" : "var(--line)" }}>{n}</span>}</button>;
   if (open) {
     return (
       <div className="max-w-[720px]">
-        <button onClick={() => setOpenId(null)} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "#71675A" }}><ArrowLeft size={14} /> Back to my submissions</button>
+        <button onClick={() => setOpenId(null)} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to my submissions</button>
         <div className="card rounded-2xl p-7">
           <div className="flex items-center gap-2 flex-wrap mb-2"><SubmissionBadges it={open} viewer="student" /></div>
-          <div className="f-display text-[22px]" style={{ fontWeight: 800 }}>{open.title}</div>
-          <div className="text-[12.5px] mt-1 mb-4" style={{ color: "#71675A" }}>{[open.course, open.at ? formatDateTime(open.at) : null].filter(Boolean).join(" · ")}</div>
-          <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "#F0E7D6", color: submissionStatusColor(open.status), fontWeight: 700 }}>{(open.label || "").toUpperCase()}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 700 }}>{open.score}%</span>}</div>
+          <div className="f-display text-[22px]" style={{ fontWeight: 600 }}>{open.title}</div>
+          <div className="text-[12.5px] mt-1 mb-4" style={{ color: "var(--mut)" }}>{[open.course, open.at ? formatDateTime(open.at) : null].filter(Boolean).join(" · ")}</div>
+          <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: submissionStatusColor(open.status), fontWeight: 600 }}>{(open.label || "").toUpperCase()}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 600 }}>{open.score}%</span>}</div>
           <div className="flex flex-col gap-3 mb-5"><SubmissionBody it={open} viewer="student" /></div>
-          {open.folder === "awaiting" && <div className="text-[13px] rounded-lg px-4 py-3" style={{ background: "#FAF6EC", color: "#71675A" }}>Waiting for Fidelia to review this.</div>}
+          {open.folder === "awaiting" && <div className="text-[13px] rounded-lg px-4 py-3" style={{ background: "var(--panel)", color: "var(--mut)" }}>Waiting for Fidelia to review this.</div>}
           {open.folder === "rework" && open.kind === "task" && <button onClick={() => onRedoTask(open.task.id)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px]">Open this task to resubmit</button>}
           {open.folder === "rework" && open.kind === "quick" && <button onClick={() => onRedoQuickCheck(open.q.moduleId)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px]">Go to this module to redo the quick check</button>}
         </div>
@@ -960,13 +960,13 @@ export function MySubmissions({ student, course, tasks, onRedoTask, onRedoQuickC
   return (
     <>
       <SectionHeader eyebrow="WHAT YOU'VE HANDED IN" title="My Submissions" />
-      <div className="flex items-center gap-2 flex-wrap mb-3"><span className="f-label text-[11px]" style={{ color: "#A79B84" }}>SHOW</span>{pill(kind === "all", () => setKind("all"), "Tasks & quick checks")}{pill(kind === "task", () => setKind("task"), "Tasks")}{pill(kind === "quick", () => setKind("quick"), "Quick checks")}</div>
+      <div className="flex items-center gap-2 flex-wrap mb-3"><span className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Show</span>{pill(kind === "all", () => setKind("all"), "Tasks & quick checks")}{pill(kind === "task", () => setKind("task"), "Tasks")}{pill(kind === "quick", () => setKind("quick"), "Quick checks")}</div>
       <div className="flex items-center gap-2 flex-wrap mb-5">{folders.map((f) => pill(folder === f.key, () => setFolder(f.key), f.label, inFolder(f.key).length))}</div>
-      {shown.length === 0 && <div className="text-[15px]" style={{ color: "#A79B84" }}>{items.length === 0 ? "You haven't handed in anything yet." : "Nothing in this folder."}</div>}
+      {shown.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>{items.length === 0 ? "You haven't handed in anything yet." : "Nothing in this folder."}</div>}
       <div className="flex flex-col gap-2">{shown.map((it) => (
-        <button key={it.id} onClick={() => setOpenId(it.id)} className="w-full text-left rounded-lg px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ background: "#FAF6EC", border: "1px solid #E7DEC9" }}>
-          <div className="min-w-0"><div className="flex items-center gap-2 flex-wrap"><SubmissionBadges it={it} viewer="student" /><span className="text-[14px]" style={{ fontWeight: 700 }}>{it.title}</span></div><div className="text-[11.5px] mt-0.5" style={{ color: "#A79B84" }}>{it.at ? formatDateTime(it.at) : ""}{it.folder == null ? " · earlier attempt" : ""}</div></div>
-          <div className="flex items-center gap-2 shrink-0"><span className="f-code text-[10px]" style={{ color: submissionStatusColor(it.status), fontWeight: 700 }}>{(it.label || "").toUpperCase()}</span>{it.score != null && <span className="f-code text-[11px]" style={{ fontWeight: 700 }}>{it.score}%</span>}<ChevronRight size={15} color="#A79B84" /></div>
+        <button key={it.id} onClick={() => setOpenId(it.id)} className="w-full text-left rounded-lg px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
+          <div className="min-w-0"><div className="flex items-center gap-2 flex-wrap"><SubmissionBadges it={it} viewer="student" /><span className="text-[14px]" style={{ fontWeight: 600 }}>{it.title}</span></div><div className="text-[11.5px] mt-0.5" style={{ color: "var(--mut2)" }}>{it.at ? formatDateTime(it.at) : ""}{it.folder == null ? " · earlier attempt" : ""}</div></div>
+          <div className="flex items-center gap-2 shrink-0"><span className="f-code text-[10px]" style={{ color: submissionStatusColor(it.status), fontWeight: 600 }}>{(it.label || "").toUpperCase()}</span>{it.score != null && <span className="f-code text-[11px]" style={{ fontWeight: 600 }}>{it.score}%</span>}<ChevronRight size={15} color="var(--mut2)" /></div>
         </button>
       ))}</div>
     </>
@@ -1033,30 +1033,30 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
   const proofLabel = { link: "a link", image: "an image link", document: "a document link", text: "a written answer" }[task.proofType] || "your proof";
   return (
     <div>
-      <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "#71675A" }}><ArrowLeft size={14} /> Back to tasks</button>
+      <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to tasks</button>
       <div className="card rounded-2xl p-8">
-        <div className="f-display text-[23px] mb-2" style={{ fontWeight: 800 }}>{task.title}</div>
-        <RichText html={task.description} className="rich-content text-[15px] mb-4" style={{ color: "#4A4237" }} />
-        {task.tools && <div className="text-[14px] mb-2" style={{ color: "#71675A" }}><strong>Tools:</strong> {task.tools}</div>}
-        {task.files?.length > 0 && <div className="mb-4"><div className="f-label text-[11px] mb-2" style={{ color: "#71675A" }}>FILES FOR THIS TASK</div><TaskFileList files={task.files} /></div>}
-        {!hasLinks && <div className="text-[14px] mb-2" style={{ color: "#71675A" }}><strong>Submit:</strong> {proofLabel}</div>}
+        <div className="f-display text-[23px] mb-2" style={{ fontWeight: 600 }}>{task.title}</div>
+        <RichText html={task.description} className="rich-content text-[15px] mb-4" style={{ color: "var(--ink2)" }} />
+        {task.tools && <div className="text-[14px] mb-2" style={{ color: "var(--mut)" }}><strong>Tools:</strong> {task.tools}</div>}
+        {task.files?.length > 0 && <div className="mb-4"><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Files for this task</div><TaskFileList files={task.files} /></div>}
+        {!hasLinks && <div className="text-[14px] mb-2" style={{ color: "var(--mut)" }}><strong>Submit:</strong> {proofLabel}</div>}
         {task.deadlineAt ? (
-          <div className="f-code text-[11px] mb-1 flex items-center gap-1.5" style={{ color: isPastDeadline ? "#B04A3A" : "#A79B84" }}><Clock size={11} /> {isPastDeadline ? "CLOSED" : "CLOSES"} {new Date(task.deadlineAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</div>
+          <div className="f-code text-[11px] mb-1 flex items-center gap-1.5" style={{ color: isPastDeadline ? "#B04A3A" : "var(--mut2)" }}><Clock size={11} /> {isPastDeadline ? "CLOSED" : "CLOSES"} {new Date(task.deadlineAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</div>
         ) : (
-          <div className="f-code text-[11px] mb-1 flex items-center gap-1.5" style={{ color: "#A79B84" }}><Clock size={11} /> DUE IN {task.dueInDays} DAYS</div>
+          <div className="f-code text-[11px] mb-1 flex items-center gap-1.5" style={{ color: "var(--mut2)" }}><Clock size={11} /> DUE IN {task.dueInDays} DAYS</div>
         )}
-        {others.length > 0 && <div className="text-[13px] mb-6" style={{ color: "#A79B84" }}>Also assigned to: {others.join(", ")}</div>}
+        {others.length > 0 && <div className="text-[13px] mb-6" style={{ color: "var(--mut2)" }}>Also assigned to: {others.join(", ")}</div>}
         {sub ? (
-          <div className="rounded-xl p-4 mt-2" style={{ background: "#FAF6EC" }}>
+          <div className="rounded-xl p-4 mt-2" style={{ background: "var(--panel)" }}>
             {sub.status === "approved" && hasLinks ? (
-              <div className="rounded-xl p-4 mb-3" style={{ background: "linear-gradient(155deg, color-mix(in srgb, var(--accent) 14%, white), #F0E7D6)" }}>
-                <div className="f-label text-[11px] mb-1" style={{ color: "#71675A" }}>YOUR RESULT</div>
-                <div className="f-display text-[28px]" style={{ fontWeight: 800 }}>{sub.score}%</div>
-                {sub.comment && <div className="text-[13.5px] mt-2 rounded-lg px-3 py-2.5" style={{ background: "#FFFFFF", color: "#4A4237" }}>"{sub.comment}"</div>}
-                {task.isCapstone && <div className="text-[13px] mt-3 flex items-start gap-1.5" style={{ color: "#71675A" }}><Award size={14} color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} /><span>This was your capstone — head to your <strong>Certificate</strong> tab to see where you stand.</span></div>}
+              <div className="rounded-xl p-4 mb-3" style={{ background: "linear-gradient(155deg, color-mix(in srgb, var(--accent) 14%, white), var(--tint))" }}>
+                <div className="f-label text-[11px] mb-1" style={{ color: "var(--mut)" }}>Your result</div>
+                <div className="f-display text-[28px]" style={{ fontWeight: 600 }}>{sub.score}%</div>
+                {sub.comment && <div className="text-[13.5px] mt-2 rounded-lg px-3 py-2.5" style={{ background: "var(--card)", color: "var(--ink2)" }}>"{sub.comment}"</div>}
+                {task.isCapstone && <div className="text-[13px] mt-3 flex items-start gap-1.5" style={{ color: "var(--mut)" }}><Award size={14} color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} /><span>This was your capstone — head to your <strong>Certificate</strong> tab to see where you stand.</span></div>}
               </div>
             ) : (
-              <div className="flex items-center gap-2 flex-wrap"><span className="f-code text-[10px] tint-badge px-2.5 py-1 rounded-full">{sub.status.toUpperCase()}{sub.score != null ? ` · ${sub.score}%` : ""}</span>{sub.submittedAt && <span className="text-[11.5px]" style={{ color: "#A79B84" }}>Submitted {formatDateTime(sub.submittedAt)}</span>}</div>
+              <div className="flex items-center gap-2 flex-wrap"><span className="f-code text-[10px] tint-badge px-2.5 py-1 rounded-full">{sub.status.toUpperCase()}{sub.score != null ? ` · ${sub.score}%` : ""}</span>{sub.submittedAt && <span className="text-[11.5px]" style={{ color: "var(--mut2)" }}>Submitted {formatDateTime(sub.submittedAt)}</span>}</div>
             )}
             {sub.links ? (
               <div className="flex flex-col gap-2.5 mt-3">{task.requiredLinks.map((r, i) => {
@@ -1065,29 +1065,29 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
                 if (!url) return null;
                 if (grade?.decision === "approved") return (
                   <div key={i} className="rounded-lg px-3.5 py-2.5 text-[13.5px]" style={{ background: "#E4F3E9" }}>
-                    <div className="flex items-center gap-1.5"><span style={{ fontWeight: 700 }}>{r.label || r.type}</span> <span className="flex items-center gap-1" style={{ color: "#2F7D4F" }}><Check size={13} /> Approved · {grade.score}%</span></div>
-                    {grade.feedback && <div className="text-[13px] mt-1.5 rounded-lg px-3 py-2" style={{ background: "#FFFFFF", color: "#4A4237" }}>"{grade.feedback}"</div>}
+                    <div className="flex items-center gap-1.5"><span style={{ fontWeight: 600 }}>{r.label || r.type}</span> <span className="flex items-center gap-1" style={{ color: "#2F7D4F" }}><Check size={13} /> Approved · {grade.score}%</span></div>
+                    {grade.feedback && <div className="text-[13px] mt-1.5 rounded-lg px-3 py-2" style={{ background: "var(--card)", color: "var(--ink2)" }}>"{grade.feedback}"</div>}
                   </div>
                 );
                 if (grade?.decision === "resubmit") return (
                   <div key={i} className="rounded-lg px-3.5 py-3 text-[13.5px]" style={{ background: "#FBEAE0" }}>
-                    <div style={{ fontWeight: 700 }}>{r.label || r.type} — needs a resubmission</div>
-                    {grade.feedback && <div className="text-[13px] mt-1.5 rounded-lg px-3 py-2" style={{ background: "#FFFFFF", color: "#4A4237" }}>"{grade.feedback}"</div>}
+                    <div style={{ fontWeight: 600 }}>{r.label || r.type} — needs a resubmission</div>
+                    {grade.feedback && <div className="text-[13px] mt-1.5 rounded-lg px-3 py-2" style={{ background: "var(--card)", color: "var(--ink2)" }}>"{grade.feedback}"</div>}
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-2">
                       <input className="input-field rounded-lg px-3 py-2 text-[13.5px] flex-1 min-w-0" placeholder="Paste your new link…" value={resubmitDrafts[i] || ""} onChange={(e) => setResubmitDrafts((p) => ({ ...p, [i]: e.target.value }))} />
                       <button onClick={() => resubmitLink(i)} disabled={!(resubmitDrafts[i] || "").trim()} className="btn-primary rounded-lg px-4 py-2 text-[13px] sm:shrink-0 disabled:opacity-40">Resubmit</button>
                     </div>
                   </div>
                 );
-                return <a key={i} href={url} target="_blank" rel="noreferrer" className="text-[13.5px] accent-text flex items-center gap-1.5" style={{ fontWeight: 700 }}>{r.label || r.type} ↗</a>;
+                return <a key={i} href={url} target="_blank" rel="noreferrer" className="text-[13.5px] accent-text flex items-center gap-1.5" style={{ fontWeight: 600 }}>{r.label || r.type} ↗</a>;
               })}</div>
             ) : (
               <div className="mt-3">
-                <div className="text-[14px] whitespace-pre-wrap" style={{ overflowWrap: "anywhere", color: "#4A4237" }}>{sub.note}</div>
-                {sub.comment && <div className="text-[13px] mt-3 rounded-lg px-3 py-2.5" style={{ background: sub.status === "waiting on student" ? "#FBEAE0" : "#FFFFFF", color: "#4A4237" }}><strong>Note from Fidelia:</strong> "{sub.comment}"</div>}
+                <div className="text-[14px] whitespace-pre-wrap" style={{ overflowWrap: "anywhere", color: "var(--ink2)" }}>{sub.note}</div>
+                {sub.comment && <div className="text-[13px] mt-3 rounded-lg px-3 py-2.5" style={{ background: sub.status === "waiting on student" ? "#FBEAE0" : "var(--card)", color: "var(--ink2)" }}><strong>Note from Fidelia:</strong> "{sub.comment}"</div>}
                 {sub.status === "waiting on student" && (
                   <div className="mt-3">
-                    <div className="text-[13.5px] mb-2" style={{ fontWeight: 700 }}>This needs another try — write your new answer below.</div>
+                    <div className="text-[13.5px] mb-2" style={{ fontWeight: 600 }}>This needs another try — write your new answer below.</div>
                     <textarea className="input-field rounded-lg px-3 py-2.5 text-[14px] w-full" rows={4} placeholder="Your new answer…" value={resubmitDrafts.note || ""} onChange={(e) => setResubmitDrafts((p) => ({ ...p, note: e.target.value }))} />
                     <button onClick={resubmitWritten} disabled={!(resubmitDrafts.note || "").trim()} className="btn-primary rounded-lg px-5 py-2.5 text-[13px] mt-2 disabled:opacity-40">Resubmit</button>
                   </div>
@@ -1110,11 +1110,11 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
               return (
                 <div key={i}>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="f-label text-[11px]" style={{ color: "#71675A" }}>{(r.label || type?.label || "Link").toUpperCase()}</span>
-                    <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !filled ? "#F0E7D6" : valid ? "#E4F3E9" : "#FBEAE7", color: !filled ? "#A79B84" : valid ? "#2F7D4F" : "#B04A3A" }}>{!filled ? "NOT FILLED" : valid ? "✓ LOOKS RIGHT" : `NOT A ${type?.label?.toUpperCase()} LINK`}</span>
+                    <span className="f-label text-[11px]" style={{ color: "var(--mut)" }}>{(r.label || type?.label || "Link").toUpperCase()}</span>
+                    <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !filled ? "var(--tint)" : valid ? "#E4F3E9" : "#FBEAE7", color: !filled ? "var(--mut2)" : valid ? "#2F7D4F" : "#B04A3A" }}>{!filled ? "NOT FILLED" : valid ? "✓ LOOKS RIGHT" : `NOT A ${type?.label?.toUpperCase()} LINK`}</span>
                   </div>
                   <input className="input-field rounded-lg px-3.5 py-2.5 text-[14px] w-full" placeholder={type?.placeholder} value={value} onChange={(e) => setLinks((prev) => prev.map((v, idx) => idx === i ? e.target.value : v))} />
-                  {valid && <a href={value} target="_blank" rel="noreferrer" className="text-[12px] accent-text mt-1 inline-flex items-center gap-1" style={{ fontWeight: 700 }}>Preview ↗</a>}
+                  {valid && <a href={value} target="_blank" rel="noreferrer" className="text-[12px] accent-text mt-1 inline-flex items-center gap-1" style={{ fontWeight: 600 }}>Preview ↗</a>}
                 </div>
               );
             })}
@@ -1156,8 +1156,8 @@ export function CommunityPanel({ community, setCommunity, authorName, authorId =
     <>
       <SectionHeader eyebrow="OPEN DISCUSSION" title="Community" />
       <div className="card rounded-2xl p-6 mb-5 relative">
-        <div className="f-display text-[18px] mb-1" style={{ fontWeight: 700 }}>Welcome to the Room community.</div>
-        <div className="text-[14px] mb-4" style={{ color: "#71675A" }}>Drop your thoughts, wins, or questions.</div>
+        <div className="f-display text-[18px] mb-1" style={{ fontWeight: 600 }}>Welcome to the Room community.</div>
+        <div className="text-[14px] mb-4" style={{ color: "var(--mut)" }}>Drop your thoughts, wins, or questions.</div>
         <div className="flex gap-2 items-start">
           <input className="input-field rounded-lg px-4 py-2.5" placeholder="Share something with the cohort…" value={text} onChange={(e) => setText(e.target.value)} />
           <button onClick={() => setShowMentions((s) => !s)} className="btn-soft rounded-lg p-2.5 shrink-0"><AtSign size={16} /></button>
@@ -1176,8 +1176,8 @@ export function CommunityPost({ post, onLike, onComment }) {
       <div className="f-label text-[11px] mb-2 accent-text">{post.author.toUpperCase()}</div>
       <div className="text-[15px] mb-3">{post.text}</div>
       {post.image && <img src={post.image} alt="" className="rounded-lg mb-3" style={{ maxWidth: "100%" }} />}
-      <div className="flex items-center gap-4 text-[13px] mb-3" style={{ color: "#A79B84" }}><button onClick={onLike} className="flex items-center gap-1.5"><Heart size={15} fill={post.liked ? "var(--accent)" : "none"} color={post.liked ? "var(--accent)" : "#A79B84"} /> {post.likes}</button><span className="flex items-center gap-1.5"><MessageSquare size={15} /> {post.comments.length}</span></div>
-      {post.comments.length > 0 && <div className="flex flex-col gap-2 mb-3">{post.comments.map((c2, i) => <div key={i} className="text-[13px] rounded-lg px-3 py-2" style={{ background: "#FAF6EC" }}><strong>{c2.author}:</strong> {c2.text}</div>)}</div>}
+      <div className="flex items-center gap-4 text-[13px] mb-3" style={{ color: "var(--mut2)" }}><button onClick={onLike} className="flex items-center gap-1.5"><Heart size={15} fill={post.liked ? "var(--accent)" : "none"} color={post.liked ? "var(--accent)" : "var(--mut2)"} /> {post.likes}</button><span className="flex items-center gap-1.5"><MessageSquare size={15} /> {post.comments.length}</span></div>
+      {post.comments.length > 0 && <div className="flex flex-col gap-2 mb-3">{post.comments.map((c2, i) => <div key={i} className="text-[13px] rounded-lg px-3 py-2" style={{ background: "var(--panel)" }}><strong>{c2.author}:</strong> {c2.text}</div>)}</div>}
       <div className="flex gap-2"><input className="input-field rounded-lg px-3 py-1.5 text-[13px]" placeholder="Write a comment…" value={c} onChange={(e) => setC(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && c.trim()) { onComment(c); setC(""); } }} /><button onClick={() => { if (c.trim()) { onComment(c); setC(""); } }} className="btn-soft rounded-lg px-3 py-1.5 text-[12px]">Send</button></div>
     </div>
   );
@@ -1213,24 +1213,24 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   if (redeemEnrollment && redeemCourse) return (
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
       <div className="reveal in max-w-[400px] w-full">
-        <LogoMark height={64} /><div className="f-label text-[13px] mt-6 mb-3 accent-text">YOU'RE ACCEPTED</div><h1 className="f-display text-[28px] mb-4" style={{ fontWeight: 800 }}>Enter your code for {redeemCourse.title}.</h1>
+        <LogoMark height={64} /><div className="f-label text-[13px] mt-6 mb-3 accent-text">You're accepted</div><h1 className="f-display text-[28px] mb-4" style={{ fontWeight: 600 }}>Enter your code for {redeemCourse.title}.</h1>
         <div className="card rounded-2xl p-6 text-left"><Field label="Access code" placeholder="FJ-XXXXX" value={redeemCodeInput} onChange={(e) => setRedeemCodeInput(e.target.value)} />{redeemError && <div className="text-[12px] mt-2" style={{ color: "#B04A3A" }}>{redeemError}</div>}<button onClick={confirmRedeem} className="btn-primary rounded-lg py-3 text-[15px] w-full mt-4">Unlock this course</button></div>
-        <button onClick={() => { setRedeemEnrollmentId(null); setRedeemCodeInput(""); setRedeemError(""); }} className="f-label text-[12px] mt-5 block mx-auto" style={{ color: "#A79B84" }}>BACK TO MY COURSES</button>
+        <button onClick={() => { setRedeemEnrollmentId(null); setRedeemCodeInput(""); setRedeemError(""); }} className="f-label text-[12px] mt-5 block mx-auto" style={{ color: "var(--mut2)" }}>Back to my courses</button>
       </div>
     </div>
   );
 
   const sidebar = (
     <>
-      <div className="flex items-center justify-between mb-8 px-2"><LogoMark height={40} /><button onClick={onExit} title="Sign out"><LogOut size={17} color="#A79B84" /></button></div>
+      <div className="flex items-center justify-between mb-8 px-2"><LogoMark height={40} /><button onClick={onExit} title="Sign out"><LogOut size={17} color="var(--mut2)" /></button></div>
       <div className="flex flex-col gap-1 flex-1">
         <div data-tour="nav-courses"><SidebarLink icon={BookOpen} label="My courses" active={tab === "courses"} onClick={() => setTab("courses")} /></div>
         <div data-tour="nav-explore"><SidebarLink icon={Compass} label="Explore More Courses" active={tab === "explore"} onClick={() => setTab("explore")} /></div>
         <div data-tour="nav-profile"><SidebarLink icon={UserCircle} label="Profile" active={tab === "profile"} onClick={() => setTab("profile")} /></div>
       </div>
-      {onSwitchToTeamAdmin && <button onClick={onSwitchToTeamAdmin} className="flex items-center gap-2 px-4 py-2.5 text-[14px]" style={{ color: "var(--accent)", fontWeight: 700 }}><Repeat size={16} /> Switch to admin view</button>}
-      <button onClick={onViewSite} className="flex items-center gap-2 px-4 py-2.5 text-[14px]" style={{ color: "#A79B84", fontWeight: 600 }}><Home size={16} /> Home page</button>
-      <button onClick={onExit} className="flex items-center gap-2 px-4 py-2.5 text-[14px]" style={{ color: "#A79B84", fontWeight: 600 }}><LogOut size={16} /> Sign out</button>
+      {onSwitchToTeamAdmin && <button onClick={onSwitchToTeamAdmin} className="flex items-center gap-2 px-4 py-2.5 text-[14px]" style={{ color: "var(--accent)", fontWeight: 600 }}><Repeat size={16} /> Switch to admin view</button>}
+      <button onClick={onViewSite} className="flex items-center gap-2 px-4 py-2.5 text-[14px]" style={{ color: "var(--mut2)", fontWeight: 600 }}><Home size={16} /> Home page</button>
+      <button onClick={onExit} className="flex items-center gap-2 px-4 py-2.5 text-[14px]" style={{ color: "var(--mut2)", fontWeight: 600 }}><LogOut size={16} /> Sign out</button>
     </>
   );
   return (
@@ -1240,18 +1240,18 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
         <div className="flex justify-end mb-4" data-tour="notif-bell"><NotifBell items={notifItems} seen={notifSeen} onMarkSeen={onMarkSeen} cleared={notifCleared} onClear={onClearNotif} /></div>
         {tab === "courses" && (
           <>
-            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">WELCOME BACK</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 800 }}>{student.name.split(" ")[0]}.</h1>{cohort && <p className="text-[16px]" style={{ color: "#71675A" }}>Your Cohort: {cohort.name}</p>}</div>
+            <div className="mb-10"><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{student.name.split(" ")[0]}.</h1>{cohort && <p className="text-[16px]" style={{ color: "var(--mut)" }}>Your Cohort: {cohort.name}</p>}</div>
             {pendingApplications.filter((a) => a.status === "reviewed" || a.status === "receipt").map((a) => (
               <button key={a.id} onClick={() => setPayForId(a.id)} className="w-full text-left rounded-2xl px-6 py-5 mb-6 flex items-center justify-between gap-4 flex-wrap" style={{ background: a.status === "reviewed" ? HERO : "#E4F3E9", boxShadow: "0 18px 36px -24px rgba(40,30,10,.5)" }}>
                 <div className="min-w-0" style={{ flex: "1 1 240px" }}>
                   <div className="f-label text-[11px] mb-1" style={{ color: a.status === "reviewed" ? GOLD_ON_DARK : "#2F7D4F" }}>{a.status === "reviewed" ? "YOU'VE BEEN REVIEWED" : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "PLACE CONFIRMED" : "RECEIPT RECEIVED"}</div>
-                  <div className="f-display text-[20px]" style={{ fontWeight: 800, color: a.status === "reviewed" ? "#fff" : "#1F3D2B" }}>{courses.find((c) => c.id === a.courseId)?.title}</div>
+                  <div className="f-display text-[20px]" style={{ fontWeight: 600, color: a.status === "reviewed" ? "#fff" : "#1F3D2B" }}>{courses.find((c) => c.id === a.courseId)?.title}</div>
                   <div className="text-[13.5px] mt-0.5" style={{ color: a.status === "reviewed" ? "rgba(255,255,255,.85)" : "#2F7D4F" }}>{a.status === "reviewed" ? (courses.find((c) => c.id === a.courseId)?.couponCourse ? "Enter your coupon code to confirm your place." : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your coupon code will be applied — confirm your place to get your access code." : "Complete your payment to get your access code.") : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your place is confirmed — keep an eye on your email for your access code." : "We're confirming it — keep an eye on your email for your code."}</div>
                 </div>
-                {a.status === "reviewed" && <span className="rounded-full px-6 py-2.5 text-[14px] shrink-0" style={{ background: "#fff", color: "var(--accent)", fontWeight: 800 }}>{isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Confirm →" : "Pay now →"}</span>}
+                {a.status === "reviewed" && <span className="rounded-full px-6 py-2.5 text-[14px] shrink-0" style={{ background: "var(--card)", color: "var(--accent)", fontWeight: 600 }}>{isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Confirm →" : "Pay now →"}</span>}
               </button>
             ))}
-            <div className="f-label text-[12px] mb-5" style={{ color: "#71675A" }}>MY COURSES</div>
+            <div className="f-label text-[12px] mb-5" style={{ color: "var(--mut)" }}>My courses</div>
             <div className="grid md:grid-cols-2 gap-5 mb-10">
               {student.enrollments.map((e) => {
                 const c = courses.find((x) => x.id === e.courseId);
@@ -1262,10 +1262,10 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
                 const clickable = !locked;
                 return (
                   <button key={e.id} onClick={() => { if (!clickable) return; awaitingCode ? setRedeemEnrollmentId(e.id) : setOpenEnrollmentId(e.id); }} disabled={!clickable} className="card card-pop rounded-2xl p-6 text-left" style={{ opacity: clickable ? 1 : 0.6 }}>
-                    <div className="flex items-center justify-between mb-3"><div className="f-display text-[18px]" style={{ fontWeight: 700 }}>{c.title}</div>{awaitingCode && <span className="f-code text-[9px] px-2 py-1 rounded-full tint-badge">ACCEPTED — ENTER CODE</span>}{locked && <span className="f-code text-[9px] px-2 py-1 rounded-full flex items-center gap-1" style={{ background: "#F0E7D6", color: "#71675A" }}><Lock size={9} /> LOCKED</span>}</div>
-                    {locked ? <div className="text-[13px]" style={{ color: "#A79B84" }}>Lectures haven't started yet — you'll be unlocked once your cohort begins.</div> : awaitingCode ? <div className="text-[13px] accent-text" style={{ fontWeight: 700 }}>Click to enter your access code</div> : <>
+                    <div className="flex items-center justify-between mb-3"><div className="f-display text-[18px]" style={{ fontWeight: 600 }}>{c.title}</div>{awaitingCode && <span className="f-code text-[9px] px-2 py-1 rounded-full tint-badge">Accepted — enter code</span>}{locked && <span className="f-code text-[9px] px-2 py-1 rounded-full flex items-center gap-1" style={{ background: "var(--tint)", color: "var(--mut)" }}><Lock size={9} /> LOCKED</span>}</div>
+                    {locked ? <div className="text-[13px]" style={{ color: "var(--mut2)" }}>Lectures haven't started yet — you'll be unlocked once your cohort begins.</div> : awaitingCode ? <div className="text-[13px] accent-text" style={{ fontWeight: 600 }}>Click to enter your access code</div> : <>
                       <ProgressBar pct={pct} />
-                      <div className="flex items-center justify-between mt-2"><span className="text-[13px]" style={{ color: "#71675A" }}>{pct}% complete</span><span className="text-[13px] accent-text" style={{ fontWeight: 700 }}>{c.modules[Math.min(e.completedModuleIds.length, c.modules.length - 1)]?.title}</span></div>
+                      <div className="flex items-center justify-between mt-2"><span className="text-[13px]" style={{ color: "var(--mut)" }}>{pct}% complete</span><span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>{c.modules[Math.min(e.completedModuleIds.length, c.modules.length - 1)]?.title}</span></div>
                     </>}
                   </button>
                 );
@@ -1275,25 +1275,25 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
         )}
         {tab === "explore" && (
           <>
-            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">EXPLORE MORE</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 800 }}>Available courses in your cohort.</h1>{cohort && <p className="text-[16px]" style={{ color: "#71675A" }}>{atCap ? `You've reached the maximum of ${MAX_COURSES_PER_COHORT} courses for ${cohort.name}.` : `You can apply for up to ${MAX_COURSES_PER_COHORT} courses per cohort.`}</p>}</div>
+            <div className="mb-10"><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>Available courses in your cohort.</h1>{cohort && <p className="text-[16px]" style={{ color: "var(--mut)" }}>{atCap ? `You've reached the maximum of ${MAX_COURSES_PER_COHORT} courses for ${cohort.name}.` : `You can apply for up to ${MAX_COURSES_PER_COHORT} courses per cohort.`}</p>}</div>
             {pendingApplications.length > 0 && (
               <div className="mb-8">
-                <div className="f-label text-[12px] mb-3" style={{ color: "#71675A" }}>APPLICATIONS IN REVIEW</div>
+                <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Applications in review</div>
                 <div className="flex flex-col gap-2">{pendingApplications.map((a) => a.status === "pending"
-                  ? <div key={a.id} className="card rounded-xl p-4 flex items-center justify-between"><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">IN REVIEW</span></div>
-                  : <button key={a.id} onClick={() => setPayForId(a.id)} className="card rounded-xl p-4 flex items-center justify-between gap-3 text-left" style={{ borderColor: a.status === "reviewed" ? "var(--accent)" : undefined }}><span className="text-[14px]" style={{ fontWeight: 700 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: a.status === "reviewed" ? "var(--accent)" : "#E4F3E9", color: a.status === "reviewed" ? "#FAF6EC" : "#2F7D4F", fontWeight: 700 }}>{a.status === "reviewed" ? (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "CONFIRM YOUR PLACE →" : "REVIEWED — PAY NOW →") : (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "PLACE CONFIRMED" : "RECEIPT RECEIVED")}</span></button>)}</div>
+                  ? <div key={a.id} className="card rounded-xl p-4 flex items-center justify-between"><span className="text-[14px]" style={{ fontWeight: 600 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">In review</span></div>
+                  : <button key={a.id} onClick={() => setPayForId(a.id)} className="card rounded-xl p-4 flex items-center justify-between gap-3 text-left" style={{ borderColor: a.status === "reviewed" ? "var(--accent)" : undefined }}><span className="text-[14px]" style={{ fontWeight: 600 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: a.status === "reviewed" ? "var(--accent)" : "#E4F3E9", color: a.status === "reviewed" ? "#FAF6EC" : "#2F7D4F", fontWeight: 600 }}>{a.status === "reviewed" ? (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "CONFIRM YOUR PLACE →" : "REVIEWED — PAY NOW →") : (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "PLACE CONFIRMED" : "RECEIPT RECEIVED")}</span></button>)}</div>
               </div>
             )}
-            <div className="f-label text-[12px] mb-5" style={{ color: "#71675A" }}>COURSES</div>
+            <div className="f-label text-[12px] mb-5" style={{ color: "var(--mut)" }}>Courses</div>
             <div className="grid md:grid-cols-2 gap-5">
               {(cohort ? courses.filter((c) => c.status === "live" && cohort.courseIds.includes(c.id)) : []).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).map((c) => (
                 <div key={c.id} className="card rounded-2xl p-6">
-                  <div className="f-display text-[18px] mb-2" style={{ fontWeight: 700 }}>{c.title}</div>
-                  <div className="text-[13px] mb-4" style={{ color: "#71675A" }}>{c.tagline}</div>
+                  <div className="f-display text-[18px] mb-2" style={{ fontWeight: 600 }}>{c.title}</div>
+                  <div className="text-[13px] mb-4" style={{ color: "var(--mut)" }}>{c.tagline}</div>
                   <button onClick={() => onApplyMore(c.id)} disabled={atCap} className="btn-primary rounded-full px-5 py-2.5 text-[13px]" style={{ opacity: atCap ? 0.5 : 1 }}>Apply</button>
                 </div>
               ))}
-              {cohort && courses.filter((c) => c.status === "live" && cohort.courseIds.includes(c.id)).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).length === 0 && <div className="text-[14px]" style={{ color: "#A79B84" }}>Nothing new to apply for right now.</div>}
+              {cohort && courses.filter((c) => c.status === "live" && cohort.courseIds.includes(c.id)).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Nothing new to apply for right now.</div>}
             </div>
           </>
         )}
@@ -1341,7 +1341,7 @@ export function ProfilePage({ student, setStudents, cohort }) {
   function save() { setStudents((prev) => prev.map((s) => s.id === student.id ? { ...s, photo, bio, socialLinks } : s)); setSaved(true); setTimeout(() => setSaved(false), 2000); }
   return (
     <div className="max-w-[520px]">
-      <div className="mb-8"><div className="f-label text-[12px] mb-2 accent-text">YOUR PROFILE</div><h1 className="f-display text-[30px]" style={{ fontWeight: 800 }}>Profile details.</h1></div>
+      <div className="mb-8"><h1 className="f-display text-[30px]" style={{ fontWeight: 600 }}>Profile details.</h1></div>
       <div className="card rounded-2xl p-8">
         <div className="flex items-center gap-5 mb-1"><div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 76, height: 76, background: "color-mix(in srgb, var(--accent) 14%, white)" }}>{photo ? <img src={photo.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={34} color="var(--accent)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px]" style={{ fontWeight: 600, cursor: photoUploading ? "default" : "pointer", opacity: photoUploading ? 0.7 : 1 }}>{photoUploading ? "Uploading…" : "Change photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} disabled={photoUploading} /></label></div>
         <div className="mb-6">{photoError && <div className="text-[12px]" style={{ color: "#B04A3A" }}>{photoError}</div>}</div>
@@ -1352,26 +1352,26 @@ export function ProfilePage({ student, setStudents, cohort }) {
             break-all gives the email somewhere to break since it has no
             spaces to wrap on at all. */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 mb-6">
-          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>NAME</div><div className="text-[14px]" style={{ fontWeight: 600 }}>{student.name}</div></div>
-          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>STUDENT ID</div><div className="text-[14px] f-code">{student.studentId}</div></div>
-          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>EMAIL</div><div className="text-[14px] break-all" style={{ fontWeight: 600 }}>{student.email}</div></div>
-          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "#A79B84" }}>COHORT</div><div className="text-[14px]" style={{ fontWeight: 600 }}>{cohort?.name || "—"}</div></div>
+          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Name</div><div className="text-[14px]" style={{ fontWeight: 600 }}>{student.name}</div></div>
+          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Student ID</div><div className="text-[14px] f-code">{student.studentId}</div></div>
+          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Email</div><div className="text-[14px] break-all" style={{ fontWeight: 600 }}>{student.email}</div></div>
+          <div className="min-w-0"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Cohort</div><div className="text-[14px]" style={{ fontWeight: 600 }}>{cohort?.name || "—"}</div></div>
         </div>
         <TextArea label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell the Room a bit about yourself…" />
-        <div className="mt-5 pt-5" style={{ borderTop: "1px solid #F0E7D6" }}>
-          <div className="f-label text-[11px] mb-3" style={{ color: "#71675A" }}>SOCIAL MEDIA (OPTIONAL)</div>
+        <div className="mt-5 pt-5" style={{ borderTop: "1px solid var(--tint)" }}>
+          <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Social media (optional)</div>
           <div className="flex flex-col gap-2 mb-2">
             {socialLinks.map((l, i) => (
               <div key={l.id} className="flex items-center gap-2">
                 <select className="input-field rounded-lg px-3 py-2.5 text-[13px]" value={l.platform} onChange={(e) => updateLink(i, { platform: e.target.value })}>{SOCIAL_PLATFORMS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</select>
                 <input className="input-field rounded-lg px-3.5 py-2.5 text-[13px] flex-1 min-w-0" placeholder="https://…" value={l.url} onChange={(e) => updateLink(i, { url: e.target.value })} />
-                <button onClick={() => removeLink(i)} className="shrink-0"><X size={16} color="#A79B84" /></button>
+                <button onClick={() => removeLink(i)} className="shrink-0"><X size={16} color="var(--mut2)" /></button>
               </div>
             ))}
           </div>
-          <button onClick={addLink} className="text-[13px] accent-text flex items-center gap-1.5" style={{ fontWeight: 700 }}><Plus size={14} /> Add a link</button>
+          <button onClick={addLink} className="text-[13px] accent-text flex items-center gap-1.5" style={{ fontWeight: 600 }}><Plus size={14} /> Add a link</button>
         </div>
-        <div className="flex items-center gap-3 mt-5"><button onClick={save} className="btn-primary rounded-lg px-6 py-2.5 text-[14px]">Save profile</button>{saved && <span className="text-[13px] accent-text" style={{ fontWeight: 700 }}>Saved.</span>}</div>
+        <div className="flex items-center gap-3 mt-5"><button onClick={save} className="btn-primary rounded-lg px-6 py-2.5 text-[14px]">Save profile</button>{saved && <span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>Saved.</span>}</div>
       </div>
       <ChangePasswordCard email={student.email} />
     </div>

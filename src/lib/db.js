@@ -285,3 +285,20 @@ export async function updateSettings({ brand, adminProfile }) {
   });
   if (insertError) throw insertError;
 }
+
+// Notes that a student opened a lesson today (for their streak and "continue where you stopped").
+// Reads the newest copy of their enrollments first and adds only these two small facts to the one
+// course, so it can't undo an approval or progress saved a moment ago from somewhere else.
+export async function recordLearning(studentId, enrollmentId, { day, moduleId }) {
+  const { data, error } = await supabase.from("students").select("enrollments").eq("id", studentId).single();
+  if (error) throw error;
+  const list = data?.enrollments;
+  const e = Array.isArray(list) ? list.find((x) => x.id === enrollmentId) : null;
+  if (!e) return false;
+  const days = Array.isArray(e.activeDays) ? e.activeDays : [];
+  if (days.includes(day) && e.lastModuleId === moduleId) return false;
+  const next = list.map((x) => x !== e ? x : { ...x, lastModuleId: moduleId, activeDays: days.includes(day) ? days : [...days, day].slice(-400) });
+  const { error: err } = await supabase.from("students").update({ enrollments: next }).eq("id", studentId);
+  if (err) throw err;
+  return true;
+}
