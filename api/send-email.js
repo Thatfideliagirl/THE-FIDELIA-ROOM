@@ -201,10 +201,9 @@ export async function sendTemplatedEmail({ kind, email, name, courseName, access
   if (templateKey === "application-reviewed-coupon" && custom?.body && /\{\{\s*couponCode\s*\}\}/.test(custom.body)) boxVars = { ...vars, couponCode: "" };
   const html = wrap(messageHtml + extra(templateKey, boxVars) + filesBox(custom?.files));
 
-  // She wants a quiet copy of her own when an application comes in, same as
-  // the old EmailJS setup used to send her -- a BCC, not a second email, so
-  // it never shows the applicant another recipient.
-  const bcc = (["welcome", "acceptance", "application-reviewed", "acceptance-coupon", "application-reviewed-coupon"].includes(templateKey)) && String(to).toLowerCase() !== ADMIN_EMAIL.toLowerCase() ? [ADMIN_EMAIL] : undefined;
+  // Her own quiet copy (BCC, so the student never sees it) -- only for the emails where
+  // she ticked "Send me a copy", because each copy counts towards the daily limit.
+  const bcc = custom?.copyMe && String(to).toLowerCase() !== ADMIN_EMAIL.toLowerCase() ? [ADMIN_EMAIL] : undefined;
 
   try {
     const r = await fetch("https://api.resend.com/emails", {
