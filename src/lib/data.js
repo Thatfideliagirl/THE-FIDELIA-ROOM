@@ -1,3 +1,4 @@
+import { inCohort } from "./cohort.js";
 // Seed/mock data and small pure helpers shared across the app.
 
 export const ADMIN_EMAIL = "fjroomm@gmail.com";
@@ -434,7 +435,7 @@ export function allMeetings(courses) {
 // only those people.
 export function meetingReaches(mt, courseId, student) {
   if (!student.enrollments.some((e) => e.courseId === courseId)) return false;
-  if (mt.cohortId && mt.cohortId !== student.cohortId) return false;
+  if (mt.cohortId && !inCohort(student, mt.cohortId, courseId)) return false;
   const tagged = mt.assignedStudentIds || [];
   return tagged.length ? tagged.includes(student.id) : true;
 }
@@ -470,7 +471,7 @@ export function noticePlain(text) {
   return new DOMParser().parseFromString(s, "text/html").documentElement.textContent.replace(/\n{3,}/g, "\n\n").trim();
 }
 export function noticeReaches(n, student) {
-  const cohortOk = !n.cohortId || n.cohortId === "all" || n.cohortId === student.cohortId;
+  const cohortOk = !n.cohortId || n.cohortId === "all" || inCohort(student, n.cohortId, n.courseId);
   const courseOk = !n.courseId || n.courseId === "all" || student.enrollments.some((e) => e.courseId === n.courseId);
   return cohortOk && courseOk;
 }

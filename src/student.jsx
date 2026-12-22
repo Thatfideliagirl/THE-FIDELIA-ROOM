@@ -1,3 +1,4 @@
+import { cohortNames, enrolCohort, inCohort, likelyCohort } from "./lib/cohort.js";
 import { sent } from "./lib/words.js";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { StudentHome } from "./studentHome.jsx";
@@ -460,7 +461,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
             // which is the actual fix: a module stays shared across every
             // cohort that takes the course, but a specific class session
             // scheduled inside it is only ever really for one of them.
-            const myMeetings = (module.meetings || []).filter((mt) => !mt.cohortId || mt.cohortId === student.cohortId);
+            const myMeetings = (module.meetings || []).filter((mt) => !mt.cohortId || mt.cohortId === enrolCohort(student, enrollment));
             return <>
               {myMeetings.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>No classes scheduled yet — check back soon.</div>}
               <div className="flex flex-col gap-2">{myMeetings.map((mt) => (
@@ -567,7 +568,9 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
   const [expandedMeetingId, setExpandedMeetingId] = useState(null);
   const [libraryFolder, setLibraryFolder] = useState("all");
   const myTasks = tasks.filter((t) => t.courseId === course.id && t.assigned.includes(student.id));
-  const peers = allStudents.filter((s) => s.id !== student.id && s.cohortId === student.cohortId);
+  // The cohort this person is taking THIS course in; classmates are whoever shares it.
+  const myCohortId = enrolCohort(student, enrollment);
+  const peers = allStudents.filter((s) => s.id !== student.id && inCohort(s, myCohortId));
   const key = pairKey(student.id, activePeer);
   const thread = directThreads[key] || [];
 
@@ -644,7 +647,7 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
           // it always was; one that does have a cohort only shows to that
           // cohort, so a module shared across cohorts doesn't leak a class
           // session meant for a different one.
-          const myCohortMeeting = (mt) => !mt.cohortId || mt.cohortId === student.cohortId;
+          const myCohortMeeting = (mt) => !mt.cohortId || mt.cohortId === myCohortId;
           const grouped = course.modules.map((m, i) => ({
             module: m,
             index: i,
@@ -734,7 +737,7 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
 
         {tab === "certificate" && <><SectionHeader eyebrow="Your achievement" title="Certificate" /><CertificateTab course={course} enrollment={enrollment} student={student} tasks={tasks} setStudents={setStudents} /></>}
 
-        {tab === "studentId" && <><SectionHeader eyebrow="Print & go" title="Student ID" /><StudentIdTab course={course} cohort={cohorts?.find((c) => c.id === student.cohortId)} student={student} setStudents={setStudents} template={brand?.idCardTemplate} /></>}
+        {tab === "studentId" && <><SectionHeader eyebrow="Print & go" title="Student ID" /><StudentIdTab course={course} cohort={cohorts?.find((c) => c.id === myCohortId)} student={student} setStudents={setStudents} template={brand?.idCardTemplate} /></>}
 
         {tab === "chat" && (
           <>
@@ -747,7 +750,7 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
             />
           </>
         )}
-        {tab === "community" && <CommunityPanel community={community} setCommunity={setCommunity} authorName={student.name} authorId={student.id} allStudents={peers} cohortId={student.cohortId} />}
+        {tab === "community" && <CommunityPanel community={community} setCommunity={setCommunity} authorName={student.name} authorId={student.id} allStudents={peers} cohortId={myCohortId} />}
         {tab === "notice" && <><SectionHeader eyebrow="From the creator" title="Notice Board" /><div className="flex flex-col gap-3">{notices.filter((n) => !n.courseId || n.courseId === "all" || n.courseId === course.id).reverse().map((a) => { const seen = (a.seenBy || []).includes(student.id); return (
           <div key={a.id} className="card rounded-xl p-5">
             <div className="f-label text-[11px] mb-2 accent-text">The creator</div>
@@ -1200,15 +1203,16 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   const [redeemEnrollmentId, setRedeemEnrollmentId] = useState(null);
   const [redeemCodeInput, setRedeemCodeInput] = useState(""); const [redeemError, setRedeemError] = useState("");
   const [showTour, setShowTour] = useState(!student.seenTour);
-  const cohort = cohorts.find((c) => c.id === student.cohortId);
   const openEnrollment = openEnrollmentId ? student.enrollments.find((e) => e.id === openEnrollmentId) : null;
   const openCourse = openEnrollment ? courses.find((c) => c.id === openEnrollment.courseId) : null;
   const redeemEnrollment = redeemEnrollmentId ? student.enrollments.find((e) => e.id === redeemEnrollmentId) : null;
   const redeemCourse = redeemEnrollment ? courses.find((c) => c.id === redeemEnrollment.courseId) : null;
-  const pendingApplications = applicants.filter((a) => a.studentRef === student.id && (a.status === "pending" || a.status === "reviewed" || a.status === "receipt"));
+  const pendingApplications = applicants.filter((a) => (a.studentRef === student.id || String(a.email || "").toLowerCase() === String(student.email || "").toLowerCase()) && (a.status === "pending" || a.status === "reviewed" || a.status === "receipt"));
   const payApplicant = payForId ? applicants.find((a) => a.id === payForId) : null;
-  const usedSlots = student.enrollments.length + pendingApplications.length;
-  const atCap = usedSlots >= MAX_COURSES_PER_COHORT;
+  // Up to two courses in the same cohort. A course in a new cohort doesn't count against an old one.
+  const cohortFor = (c) => likelyCohort(cohorts, [c.id]);
+  const atCapFor = (c) => { const co = cohortFor(c); return student.enrollments.filter((e) => enrolCohort(student, e) === co?.id).length + pendingApplications.filter((a) => cohortFor({ id: a.courseId })?.id === co?.id).length >= MAX_COURSES_PER_COHORT; };
+  const explore = courses.filter((c) => c.status === "live" && cohortFor(c) && !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id));
 
   function dismissTour() { setShowTour(false); setStudents((prev) => prev.map((s) => s.id === student.id ? { ...s, seenTour: true } : s)); }
   function confirmRedeem() {
@@ -1247,7 +1251,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
       {showTour && <WelcomeTour onDone={dismissTour} />}
       <DashboardShell sidebar={sidebar} maxWidth={1080}>
         <div className="flex justify-end mb-4" data-tour="notif-bell"><NotifBell items={notifItems} seen={notifSeen} onMarkSeen={onMarkSeen} cleared={notifCleared} onClear={onClearNotif} /></div>
-        {tab === "courses" && <StudentHome student={student} courses={courses} cohort={cohort} tasks={tasks} onRedeem={setRedeemEnrollmentId} onOpen={(id, go) => { setOpenAt(go || {}); setOpenEnrollmentId(id); window.scrollTo(0, 0); }} banner={<div className="mt-5">
+        {tab === "courses" && <StudentHome student={student} courses={courses} cohorts={cohorts} tasks={tasks} onRedeem={setRedeemEnrollmentId} onOpen={(id, go) => { setOpenAt(go || {}); setOpenEnrollmentId(id); window.scrollTo(0, 0); }} banner={<div className="mt-5">
             {pendingApplications.filter((a) => a.status === "reviewed" || a.status === "receipt").map((a) => (
               <button key={a.id} onClick={() => setPayForId(a.id)} className="w-full text-left rounded-2xl px-6 py-5 mb-6 flex items-center justify-between gap-4 flex-wrap" style={{ background: a.status === "reviewed" ? HERO : "var(--good-bg)", boxShadow: "0 18px 36px -24px rgba(40,30,10,.5)" }}>
                 <div className="min-w-0" style={{ flex: "1 1 240px" }}>
@@ -1261,7 +1265,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
           </div>} />}
         {tab === "explore" && (
           <>
-            <div className="mb-10"><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>Available courses in your cohort.</h1>{cohort && <p className="text-[16px]" style={{ color: "var(--mut)" }}>{atCap ? `You've reached the maximum of ${MAX_COURSES_PER_COHORT} courses for ${cohort.name}.` : `You can apply for up to ${MAX_COURSES_PER_COHORT} courses per cohort.`}</p>}</div>
+            <div className="mb-10"><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>Courses you can join</h1><p className="text-[16px]" style={{ color: "var(--mut)" }}>You can take up to {MAX_COURSES_PER_COHORT} courses in each cohort.</p></div>
             {pendingApplications.length > 0 && (
               <div className="mb-8">
                 <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Applications in review</div>
@@ -1272,18 +1276,20 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
             )}
             <div className="f-label text-[12px] mb-5" style={{ color: "var(--mut)" }}>Courses</div>
             <div className="grid md:grid-cols-2 gap-5">
-              {(cohort ? courses.filter((c) => c.status === "live" && cohort.courseIds.includes(c.id)) : []).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).map((c) => (
+              {explore.map((c) => (
                 <div key={c.id} className="card rounded-2xl p-6">
-                  <div className="f-display text-[18px] mb-2" style={{ fontWeight: 600 }}>{c.title}</div>
-                  <div className="text-[13px] mb-4" style={{ color: "var(--mut)" }}>{c.tagline}</div>
-                  <button onClick={() => onApplyMore(c.id)} disabled={atCap} className="btn-primary rounded-full px-5 py-2.5 text-[13px]" style={{ opacity: atCap ? 0.5 : 1 }}>Apply</button>
+                  <div className="f-display text-[18px]" style={{ fontWeight: 600 }}>{c.title}</div>
+                  <div className="text-[14px] mt-0.5 mb-3" style={{ color: "var(--mut)" }}>{cohortFor(c).name}</div>
+                  <div className="text-[14px] mb-4" style={{ color: "var(--ink2)" }}>{c.tagline}</div>
+                  <button onClick={() => onApplyMore(c.id)} disabled={atCapFor(c)} className="btn-primary rounded-full px-5 text-[14px]" style={{ minHeight: 44 }}>Apply</button>
+                  {atCapFor(c) && <div className="text-[13px] mt-2" style={{ color: "var(--mut)" }}>You already have {MAX_COURSES_PER_COHORT} courses in {cohortFor(c).name}.</div>}
                 </div>
               ))}
-              {cohort && courses.filter((c) => c.status === "live" && cohort.courseIds.includes(c.id)).filter((c) => !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id)).length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Nothing new to apply for right now.</div>}
+              {explore.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Nothing new to apply for right now.</div>}
             </div>
           </>
         )}
-        {tab === "profile" && <ProfilePage student={student} setStudents={setStudents} cohort={cohort} />}
+        {tab === "profile" && <ProfilePage student={student} setStudents={setStudents} cohort={{ name: cohortNames(cohorts, student) }} />}
       </DashboardShell>
     </>
   );

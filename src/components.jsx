@@ -1014,8 +1014,7 @@ export function ApplicationForm({ courses, cohorts, presetCourseId, existingUser
       if (firstLive) setCourseId(firstLive.id);
     }
   }, [courses]);
-  const userCohort = existingUser ? cohorts.find((co) => co.id === existingUser.cohortId) : null;
-  const liveCourses = courses.filter((c) => c.status === "live" && !(existingUser?.enrollments || []).some((e) => e.courseId === c.id) && (!userCohort || userCohort.courseIds.includes(c.id)));
+  const liveCourses = courses.filter((c) => c.status === "live" && !(existingUser?.enrollments || []).some((e) => e.courseId === c.id));
   const steps = existingUser ? ["Choose a course", "A few questions", "Review"] : ["Your details", "Choose a course", "A few questions", "Review"];
   const stepOffset = existingUser ? 1 : 0;
   // Phone keyboards and voice typing often add a space or capital letters to an email;

@@ -1,3 +1,4 @@
+import { enrolCohort, inCohort } from "./lib/cohort.js";
 import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, LayoutGrid, CalendarDays, Columns3, Table2 } from "lucide-react";
 import { dayKey } from "./lib/streak.js";
@@ -102,11 +103,11 @@ export function OverviewTab({ courses, students, applicants, tasks, cohorts, set
   const cohort = cohorts.find((c) => c.id === cohortId); const offered = cohort ? courses.filter((c) => (cohort.courseIds || []).includes(c.id)) : courses;
   const titleOf = (id) => courses.find((c) => c.id === id)?.title || "";
   const inCourse = (id) => courseId === "all" || id === courseId;
-  const studs = students.filter((s) => cohortId === "all" || s.cohortId === cohortId); const ids = new Set(studs.map((s) => s.id));
+  const studs = students.filter((s) => cohortId === "all" || inCohort(s, cohortId)); const ids = new Set(studs.map((s) => s.id));
   // An applicant has no cohort until they are accepted, so people still applying always show; accepted ones follow their cohort.
-  const mail = new Set(studs.map((s) => String(s.email || "").toLowerCase()));
-  const apps = applicants.filter((a) => inCourse(a.courseId) && (cohortId === "all" || (a.status === "accepted" ? mail.has(String(a.email || "").toLowerCase()) : true)));
-  const enrol = studs.flatMap((s) => s.enrollments.filter((e) => inCourse(e.courseId)).map((e) => { const total = courses.find((c) => c.id === e.courseId)?.modules.length || 0, done = Math.min(total, (e.completedModuleIds || []).length); return { id: s.id + e.id, name: trim(s.name), email: s.email || "", course: titleOf(e.courseId), total, done, pct: total ? Math.round((done / total) * 100) : 0, e }; }));
+  const mail = new Set(cohortId === "all" ? [] : studs.flatMap((s) => s.enrollments.filter((e) => enrolCohort(s, e) === cohortId).map((e) => `${String(s.email || "").toLowerCase()}|${e.courseId}`)));
+  const apps = applicants.filter((a) => inCourse(a.courseId) && (cohortId === "all" || (a.status === "accepted" ? mail.has(`${String(a.email || "").toLowerCase()}|${a.courseId}`) : true)));
+  const enrol = studs.flatMap((s) => s.enrollments.filter((e) => inCourse(e.courseId) && (cohortId === "all" || enrolCohort(s, e) === cohortId)).map((e) => { const total = courses.find((c) => c.id === e.courseId)?.modules.length || 0, done = Math.min(total, (e.completedModuleIds || []).length); return { id: s.id + e.id, name: trim(s.name), email: s.email || "", course: titleOf(e.courseId), total, done, pct: total ? Math.round((done / total) * 100) : 0, e }; }));
   const subs = tasks.filter((t) => inCourse(t.courseId)).flatMap((t) => Object.entries(t.submissions || {}).filter(([sid]) => ids.has(sid)).map(([sid, v]) => ({ t, sid, v })));
   const n = (k) => apps.filter((a) => a.status === k).length; const review = subs.filter((x) => x.v.status === "in review" || x.v.status === "needs review");
   const nums = [["New applicants", n("pending"), "applicants"], ["Receipts to check", n("receipt"), "applicants"], ["Students learning", new Set(enrol.filter((x) => x.e.status === "active").map((x) => x.email)).size, "students"], ["Tasks to review", review.length, "submissions"]];

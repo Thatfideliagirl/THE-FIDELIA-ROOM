@@ -1,3 +1,4 @@
+import { cohortIdsOf, cohortName, cohortNames, courseCohort, enrolCohort, inCohort, likelyCohort, moveCourses } from "./lib/cohort.js";
 import { DownloadButton, WhatsAppButton } from "./download.jsx";
 import { applicantPhone, showPhone, studentPhone } from "./lib/phone.js";
 import { sent } from "./lib/words.js";
@@ -91,12 +92,13 @@ function EmailMany({ people }) {
     </>
   );
 }
-function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCohortInput, open, onToggleOpen, accepting, acceptError, onSend, onDecline, confirmDeleteId, setConfirmDeleteId, onConfirmRemove, page = false, couponInfo = null }) {
+function ApplicantRow({ known, allCourses = [], a, priorLines = [], course, cohorts, open, onToggleOpen, accepting, acceptError, onSend, onDecline, confirmDeleteId, setConfirmDeleteId, onConfirmRemove, page = false, couponInfo = null }) {
   const Head = page ? "div" : "button";
   return (
     <div className="card rounded-2xl p-6">
       <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Reapplied · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--tint)", color: "var(--mut)", fontWeight: 600 }}>Awaiting payment</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>{a.discountPercent === 100 ? "Free · ready to accept" : "Receipt uploaded"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="var(--mut2)" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
       {(open || page) && <div className="mt-4 flex flex-wrap gap-3"><EmailButton email={a.email} name={a.name} /><WhatsAppButton phone={applicantPhone(a, course)} name={a.name} /></div>}
+      {(open || page) && known && <div className="mt-4 rounded-xl px-4 py-3" style={{ background: "var(--tint)" }}><div className="text-[14px]" style={{ fontWeight: 600 }}>Already a student ({known.studentId})</div>{known.enrollments.map((e) => <div key={e.id} className="text-[14px] mt-1">{(allCourses.find((c) => c.id === e.courseId)?.title) || "A course"}, in <strong>{cohortName(cohorts, enrolCohort(known, e)) || "no cohort"}</strong></div>)}<div className="text-[14px] mt-2" style={{ color: "var(--ink2)" }}>Now applying for <strong>{course?.title}</strong>. You choose the cohort when you accept them, and the old course stays where it is.</div></div>}
       {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid var(--tint)" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <>{couponInfo.corrected && <> That is not exactly one of your codes, but it matches <strong>{couponInfo.code}</strong>, so the coupon email will carry <strong>{couponInfo.code}</strong> and fill it in for them. </>} It is a valid coupon that covers the whole fee. Press <strong>Send review email with coupon</strong> below — no fee, no account details.</> : <>{couponInfo.corrected && <> It matches your coupon <strong>{couponInfo.code}</strong>. </>} It is a valid coupon for {couponInfo.percent}% off. <strong>Send review email with payment details</strong> is usually right — they still pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). You choose: <strong>payment details</strong> (they pay normally), or <strong>coupon</strong>, where you pick a working code for them.</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>{sent(q)}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "var(--bad)" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
@@ -139,7 +141,8 @@ const MAILS = [
   { key: "coupon", label: "Reviewed, with a coupon code", help: "They are marked as reviewed and given a code. No fee is mentioned." },
   { key: "code", label: "Access code", help: "They are accepted, and the email carries their own access code." },
 ];
-function MailDialog({ people, start, courses, cohorts, coupons, couponInfoOf, cohort, setCohort, onSend, onClose }) {
+function MailDialog({ people, start, courses, cohorts, coupons, couponInfoOf, studentOf, onSend, onClose }) {
+  const best = likelyCohort(cohorts, [...new Set(people.map((a) => a.courseId))]); const [cohort, setCohort] = useState(best?.id || "");
   const ref = useRef(null); const [mail, setMail] = useState(start); const [give, setGive] = useState("");
   useEffect(() => { ref.current?.showModal?.(); }, []);
   const one = people.length === 1 ? people[0] : null; const who = one ? String(one.name).trim() : `${people.length} people`;
@@ -147,10 +150,13 @@ function MailDialog({ people, start, courses, cohorts, coupons, couponInfoOf, co
   // Only coupons that work right now, for every course among the people who need one.
   const usable = coupons.filter((c) => without.every((a) => !couponProblem(c, a.courseId)));
   const picked = usable.find((c) => String(c.code) === give); const left = picked?.max_uses ? picked.max_uses - (picked.uses || 0) : Infinity;
-  const newbies = people.filter((a) => !a.studentRef);
-  const ready = (mail !== "coupon" || without.length === 0 || give) && (mail !== "code" || newbies.length === 0 || cohort);
+  const co = cohorts.find((c) => c.id === cohort); const wanted = [...new Set(people.map((a) => a.courseId))]; const title = (id) => courses.find((c) => c.id === id)?.title || "this course";
+  const missing = co ? wanted.filter((id) => !(co.courseIds || []).includes(id)) : []; const shut = co ? wanted.filter((id) => !missing.includes(id) && !(co.unlockedCourseIds || []).includes(id)) : [];
+  // Already with her: a new course is added beside the old one; the same course moves to the new cohort.
+  const known = people.map((a) => ({ a, s: studentOf(a) })).filter((x) => x.s); const again = known.filter((x) => { const e = x.s.enrollments.find((y) => y.courseId === x.a.courseId); return e && cohort && enrolCohort(x.s, e) !== cohort; });
+  const ready = (mail !== "coupon" || without.length === 0 || give) && (mail !== "code" || cohort);
   const detail = (a) => mail === "coupon" ? (couponInfoOf(a)?.valid ? couponInfoOf(a).code : give && give !== "none" ? give : give === "none" ? "No code" : "Choose a code") : mail === "code" ? "Own access code" : courses.find((c) => c.id === a.courseId)?.price && mail === "payment" ? courses.find((c) => c.id === a.courseId).price : "";
-  const go = (byHand) => { onClose(); onSend(people, mail, byHand, give === "none" ? "" : give); };
+  const go = (byHand) => { onClose(); onSend(people, mail, byHand, give === "none" ? "" : give, cohort); };
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }} className="modal-in" aria-label={`Send an email to ${who}`} style={{ border: 0, padding: 0, margin: "auto", borderRadius: 22, width: "min(94vw, 540px)", maxHeight: "92vh", color: "var(--ink)", background: "var(--card)" }}>
       <div className="p-6 grid gap-4">
@@ -164,7 +170,11 @@ function MailDialog({ people, start, courses, cohorts, coupons, couponInfoOf, co
           {left < without.length && <div className="text-[13.5px]" style={{ color: "var(--warn)" }}>This code can only be used {left} more {left === 1 ? "time" : "times"}, and {without.length} people would get it.</div>}
         </div>}
         {mail === "coupon" && one && without.length === 0 && <div className="text-[14px]">Their code <strong>{couponInfoOf(one).code}</strong> works, so it goes in the email.</div>}
-        {mail === "code" && newbies.length > 0 && <SelectF label="Which cohort are they joining?" value={cohort || ""} onChange={(e) => setCohort(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} />}
+        {mail === "code" && <div className="grid gap-1.5"><SelectF label={`Which cohort ${one ? "is this for" : "are they joining"}?`} value={cohort} onChange={(e) => setCohort(e.target.value)} options={[{ value: "", label: "Choose a cohort" }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]} />
+          {known.length > 0 && again.length < known.length && <div className="text-[13.5px]" style={{ color: "var(--mut)" }}>{one ? `Already a student (${cohortNames(cohorts, known[0].s) || "no cohort"}). This course is added beside what they have; their old course stays where it is.` : `${known.length - again.length} already ${known.length - again.length === 1 ? "takes" : "take"} a course with you. This one is added beside it.`}</div>}
+          {again.length > 0 && <div className="text-[13.5px]" style={{ color: "var(--warn)" }}>{one ? "They already take this same course in another cohort. It moves to this one, with a new code, and their progress is kept." : `${again.length} already ${again.length === 1 ? "takes" : "take"} this same course in another cohort. It moves here, with a new code, and their progress is kept.`}</div>}
+          {missing.map((id) => <div key={id} className="text-[13.5px]" style={{ color: "var(--warn)" }}>{title(id)} is not one of the courses in {co.name} yet. Add it under Cohorts, or they won't be able to open it.</div>)}
+          {shut.map((id) => <div key={id} className="text-[13.5px]" style={{ color: "var(--mut)" }}>{title(id)} is still locked for {co.name}. They will see it, and lessons open when you unlock it under Cohorts.</div>)}</div>}
         {!one && <div className="rounded-xl" style={{ border: "1px solid var(--line)", maxHeight: 190, overflowY: "auto" }}>{people.map((a) => <div key={a.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13.5px]" style={{ borderBottom: "1px solid var(--tint)" }}><span className="min-w-0" style={{ overflowWrap: "anywhere" }}><strong>{String(a.name).trim()}</strong><span className="block" style={{ color: "var(--mut)" }}>{a.email}</span></span><span className="shrink-0" style={{ fontWeight: 600, color: "var(--ink2)" }}>{detail(a)}</span></div>)}</div>}
         <div className="grid gap-2">
           <button disabled={!ready} onClick={() => go(true)} className="btn-primary rounded-xl px-5 py-3 text-left"><span className="block text-[16px]" style={{ fontWeight: 600 }}>Send from my Gmail</span><span className="block text-[13.5px]">{one ? "Opens in Gmail already written, and you press send" : "Writes each one for you to open and send"}</span></button>
@@ -225,7 +235,7 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
   const reviewItem = (a, mode, couponCode) => gmailItem(mode === "coupon" ? "application-reviewed-coupon" : "application-reviewed", a, { couponCode });
   // Shows the prepared emails at the top of the page.
   const showQueue = (items) => { setSelecting(false); setPicking(false); setQueue(items); setOpenId(null); setEmailNote(null); window.scrollTo({ top: 0 }); };
-  const [openId, setOpenId] = useState(startOpenId); const [cohortInput, setCohortInput] = useState(cohorts[0]?.id);
+  const [openId, setOpenId] = useState(startOpenId);
   const [accepting, setAccepting] = useState(null);
   const [acceptError, setAcceptError] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -238,12 +248,6 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
   useEffect(() => { fetchCoupons().then(setCoupons).catch((e) => console.error("couldn't load coupons", e)); }, []);
   // What an applicant's typed code really means (a near-miss like FJO10 for FJ010 is matched to the one coupon it must be).
   const couponInfoOf = (a) => interpretCode(a.answers, a.courseId, coupons);
-  // Cohorts load asynchronously and can still be empty the instant this
-  // tab first mounts -- that initial useState above would otherwise lock
-  // cohortInput to undefined forever once cohorts actually arrive, since
-  // an initializer only ever runs once. This catches it up the first time
-  // a real cohort shows up, without stomping on someone's own selection.
-  useEffect(() => { if (!cohortInput && cohorts[0]?.id) setCohortInput(cohorts[0].id); }, [cohorts]);
   async function resendAccess(a) {
     const stu = (students || []).find((s) => s.email.toLowerCase() === a.email.toLowerCase());
     const code = stu?.enrollments.find((e) => e.courseId === a.courseId)?.code;
@@ -285,9 +289,9 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
   const toggleSel = (id) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const selectedPeople = () => applicants.filter((a) => selected.has(a.id) && a.status !== "accepted" && a.status !== "declined");
   // Sends (or writes, for her Gmail) one email to one person. Gives back { ok, item, message }.
-  async function sendOne(a, mail, byHand, giveCode) {
+  async function sendOne(a, mail, byHand, giveCode, cohortId) {
     if (mail === "code") {
-      const r = await onAccept(a, cohortInput, { byHand });
+      const r = await onAccept(a, cohortId, { byHand });
       if (typeof r === "string") return { ok: false, message: r };
       return byHand ? { ok: true, item: codeItem(a, r.code) } : { ok: !!r?.emailOk, accepted: true, message: r?.emailMessage };
     }
@@ -298,13 +302,13 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
     if (byHand) return { ok: true, item: await markReviewed(a, mail, { byHand: true, silent: true, giveCode }) };
     const res = await markReviewed(a, mail, { emailFirst: true, silent: true, giveCode }); return { ok: res === true, message: typeof res === "string" ? res : "" };
   }
-  async function sendMail(people, mail, byHand, giveCode) {
+  async function sendMail(people, mail, byHand, giveCode, cohortId) {
     setQueue(null); setEmailNote(null); setAcceptError("");
     const one = people.length === 1; if (one) setAccepting(people[0].id); else { setSelecting(false); setOpenId(null); window.scrollTo({ top: 0 }); }
     const sent = [], failed = [], items = []; let strikes = 0, stoppedAt = -1, why = "", accepted = false;
     for (let k = 0; k < people.length; k++) {
       if (!one) setBulk({ phase: "sending", i: k + 1, total: people.length, byHand });
-      const r = await sendOne(people[k], mail, byHand, giveCode);
+      const r = await sendOne(people[k], mail, byHand, giveCode, cohortId);
       if (r.ok) { sent.push(people[k]); if (r.item) items.push(r.item); strikes = 0; } else { failed.push(people[k]); accepted = accepted || !!r.accepted; why = r.message || why; strikes += 1; if (strikes >= 3) { stoppedAt = k + 1; break; } }
       if (!byHand && !one) await new Promise((x) => setTimeout(x, 450));
     }
@@ -320,7 +324,7 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
     const notTried = stoppedAt >= 0 ? people.slice(stoppedAt) : [];
     if (items.length) showQueue(items);
     if (byHand && failed.length + notTried.length === 0) setBulk(null);
-    else setBulk({ phase: "done", mail, byHand, why, giveCode, sent, failed, notTried });
+    else setBulk({ phase: "done", mail, byHand, why, giveCode, cohortId, sent, failed, notTried });
   }
   function decline(a) { setApplicants((prev) => prev.map((x) => x.id === a.id ? { ...x, status: "declined" } : x)); }
   function confirmRemove(id) { onRemove(id); setConfirmDeleteId(null); setOpenId(null); }
@@ -334,7 +338,7 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
   const reviewing = inCourse.filter((a) => a.status === "reviewed");
   const receipts = inCourse.filter((a) => a.status === "receipt");
   const resolved = inCourse.filter((a) => a.status === "accepted" || a.status === "declined");
-  const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onSend: (x, start) => setMailer({ people: [x], start }), onDecline: (x) => { decline(x); setOpenId(null); }, confirmDeleteId, setConfirmDeleteId };
+  const rowProps = { cohorts, accepting, acceptError, onSend: (x, start) => setMailer({ people: [x], start }), onDecline: (x) => { decline(x); setOpenId(null); }, confirmDeleteId, setConfirmDeleteId };
   // Folders, same idea as Submissions: she opens the one she's working on.
   const folders = [
     { key: "pending", label: "New", list: pending, empty: "No new applications." },
@@ -369,14 +373,14 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
     { key: "date", label: "Applied on", get: (a) => a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : "" }, { key: "answers", label: "Their answers", get: plainAnswers },
   ];
   const applicantPresets = [{ label: "Name and email", keys: ["name", "email"] }, { label: "Name and phone", keys: ["name", "phone"] }, { label: "Name, email, phone, course", keys: ["name", "email", "phone", "course"] }, { label: "Everything", keys: applicantColumns.map((c) => c.key) }];
-  const dialogs = <>{ask && <SendChoice ask={ask} onClose={() => setAsk(null)} />}{mailer && <MailDialog people={mailer.people} start={mailer.start} courses={courses} cohorts={cohorts} coupons={coupons} couponInfoOf={couponInfoOf} cohort={cohortInput} setCohort={setCohortInput} onSend={sendMail} onClose={() => setMailer(null)} />}{emailNote && openId && <div className="rounded-xl px-5 py-3 mb-5 text-[14px]" role="status" style={{ background: emailNote.ok ? "var(--good-bg)" : "var(--bad-bg)", color: emailNote.ok ? "var(--good)" : "var(--bad)", fontWeight: 600 }}>{emailNote.text}</div>}</>;
+  const dialogs = <>{ask && <SendChoice ask={ask} onClose={() => setAsk(null)} />}{mailer && <MailDialog people={mailer.people} start={mailer.start} courses={courses} cohorts={cohorts} coupons={coupons} couponInfoOf={couponInfoOf} studentOf={studentOf} onSend={sendMail} onClose={() => setMailer(null)} />}{emailNote && openId && <div className="rounded-xl px-5 py-3 mb-5 text-[14px]" role="status" style={{ background: emailNote.ok ? "var(--good-bg)" : "var(--bad-bg)", color: emailNote.ok ? "var(--good)" : "var(--bad)", fontWeight: 600 }}>{emailNote.text}</div>}</>;
   const openApp = openId ? applicants.find((x) => x.id === openId) : null;
   if (openApp && openApp.status !== "accepted" && openApp.status !== "declined") {
     return (
       <div className="max-w-[760px]">
         <button onClick={() => setOpenId(null)} className="flex items-center gap-1.5 text-[13px] mb-5" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to applicants</button>
         {dialogs}
-        <ApplicantRow key={openApp.id} page a={openApp} priorLines={priorLinesOf(openApp)} course={course(openApp.courseId)} open onToggleOpen={() => {}} onConfirmRemove={() => confirmRemove(openApp.id)} couponInfo={couponInfoOf(openApp)} {...rowProps} />
+        <ApplicantRow key={openApp.id} page known={studentOf(openApp)} allCourses={courses} a={openApp} priorLines={priorLinesOf(openApp)} course={course(openApp.courseId)} open onToggleOpen={() => {}} onConfirmRemove={() => confirmRemove(openApp.id)} couponInfo={couponInfoOf(openApp)} {...rowProps} />
       </div>
     );
   }
@@ -394,7 +398,7 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
               {bulk.sent.length > 0 && !bulk.byHand && <><BulkNames title={`Sent (${bulk.sent.length})`} people={bulk.sent} color="var(--good)" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>{bulk.mail === "code" ? "They are accepted, and now in Decided." : bulk.mail === "welcome" ? "They stay where they were." : "They are now in Awaiting payment."}</div></>}
               {bulk.failed.length > 0 && <><BulkNames title={`Did not go out (${bulk.failed.length})`} people={bulk.failed} color="var(--bad)" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>{bulk.why ? `Reason: ${bulk.why}. ` : ""}{bulk.mail === "code" && !bulk.byHand ? "Anyone who was accepted is in Decided, where you can write their access code email for your Gmail." : "Nothing changed for them, so you can try again."}</div></>}
               {bulk.notTried.length > 0 && <><BulkNames title={`Not tried yet (${bulk.notTried.length})`} people={bulk.notTried} color="var(--warn)" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>I stopped after three failures in a row. Your daily email limit may be used up.</div></>}
-              {!bulk.byHand && bulk.failed.length + bulk.notTried.length > 0 && <button onClick={() => sendMail([...bulk.failed, ...bulk.notTried], bulk.mail, true, bulk.giveCode)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] mt-1 mr-3">Send these from my Gmail instead</button>}
+              {!bulk.byHand && bulk.failed.length + bulk.notTried.length > 0 && <button onClick={() => sendMail([...bulk.failed, ...bulk.notTried], bulk.mail, true, bulk.giveCode, bulk.cohortId)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] mt-1 mr-3">Send these from my Gmail instead</button>}
               <button onClick={() => setBulk(null)} className="btn-soft rounded-lg px-5 py-2.5 text-[14px] mt-1">Close</button>
             </>)}
         </div>
@@ -433,7 +437,7 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
         {selecting && <input type="checkbox" aria-label={`Tick ${a.name}`} checked={selected.has(a.id)} onChange={() => toggleSel(a.id)} style={{ width: 20, height: 20, flexShrink: 0 }} />}
         <button onClick={() => { setOpenId(a.id); window.scrollTo({ top: 0 }); }} className="card rounded-2xl px-5 py-4 w-full text-left flex items-center justify-between gap-4 flex-wrap" style={{ transition: "box-shadow .15s", flex: 1, minWidth: 0 }}>
           <div className="min-w-0" style={{ flex: "1 1 260px" }}>
-            <div className="text-[16px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{couponFromAnswers(a.answers) && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: couponInfoOf(a)?.valid ? "var(--good-bg)" : "var(--tint)", color: couponInfoOf(a)?.valid ? "var(--good)" : "var(--mut)", fontWeight: 600 }}>Coupon {couponFromAnswers(a.answers)}{couponInfoOf(a)?.corrected && couponInfoOf(a).code ? ` → ${couponInfoOf(a).code}` : ""}{couponInfoOf(a) ? (couponInfoOf(a).valid ? ` · ${couponInfoOf(a).percent}% OFF` : " · NOT VALID") : ""}</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Reapplied · #{priorLinesOf(a).length + 1}</span>}</div>
+            <div className="text-[16px]" style={{ fontWeight: 600 }}>{a.name} {studentOf(a) && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Already a student{cohortNames(cohorts, studentOf(a)) ? `, ${cohortNames(cohorts, studentOf(a))}` : ""}</span>}{couponFromAnswers(a.answers) && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: couponInfoOf(a)?.valid ? "var(--good-bg)" : "var(--tint)", color: couponInfoOf(a)?.valid ? "var(--good)" : "var(--mut)", fontWeight: 600 }}>Coupon {couponFromAnswers(a.answers)}{couponInfoOf(a)?.corrected && couponInfoOf(a).code ? ` → ${couponInfoOf(a).code}` : ""}{couponInfoOf(a) ? (couponInfoOf(a).valid ? ` · ${couponInfoOf(a).percent}% OFF` : " · NOT VALID") : ""}</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Reapplied · #{priorLinesOf(a).length + 1}</span>}</div>
             <div className="text-[13px] mt-0.5" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{a.email} · {course(a.courseId)?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -470,9 +474,42 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
   );
 }
 
-export function CohortsTab({ cohorts, setCohorts, courses, students }) {
+// Moves people's courses from one cohort to another. Progress, submissions and codes stay as they are.
+// `only` = one course of one person; otherwise she picks which course to move for everyone ticked.
+function MoveDialog({ students, only = null, from = "all", courses, cohorts, setStudents, onClose, onDone }) {
+  const ref = useRef(null); const [to, setTo] = useState(""); const [courseId, setCourseId] = useState("all");
+  useEffect(() => { ref.current?.showModal?.(); }, []);
+  const title = (id) => courses.find((c) => c.id === id)?.title || "Course";
+  const offered = [...new Set(students.flatMap((s) => s.enrollments.map((e) => e.courseId)))];
+  // When she is looking at one cohort, only the courses in that cohort move.
+  const rows = students.flatMap((s) => s.enrollments.filter((e) => only ? e.id === only : (courseId === "all" || e.courseId === courseId) && (from === "all" || enrolCohort(s, e) === from)).map((e) => ({ s, e, now: enrolCohort(s, e) })));
+  const moving = rows.filter((r) => to && r.now !== to); const co = cohorts.find((c) => c.id === to);
+  const missing = co ? [...new Set(moving.map((r) => r.e.courseId))].filter((id) => !(co.courseIds || []).includes(id)) : [];
+  const shut = co ? [...new Set(moving.filter((r) => r.e.status === "active").map((r) => r.e.courseId))].filter((id) => !missing.includes(id) && !(co.unlockedCourseIds || []).includes(id)) : [];
+  const people = new Set(moving.map((r) => r.s.id)).size;
+  function go() {
+    const by = {}; for (const r of moving) (by[r.s.id] ||= []).push(r.e.id);
+    setStudents((prev) => prev.map((s) => by[s.id] ? moveCourses(s, by[s.id], to) : s)); onClose(); onDone?.(people, co.name);
+  }
+  return (
+    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }} className="modal-in" aria-label="Move to another cohort" style={{ border: 0, padding: 0, margin: "auto", borderRadius: 22, width: "min(94vw, 540px)", maxHeight: "92vh", color: "var(--ink)", background: "var(--card)" }}>
+      <div className="p-6 grid gap-4">
+        <div className="f-display text-[21px]" style={{ lineHeight: 1.25, overflowWrap: "anywhere" }}>{students.length === 1 ? `Move ${String(students[0].name).trim()} to another cohort` : `Move ${students.length} people to another cohort`}</div>
+        {!only && offered.length > 1 && <SelectF label="Which course should move?" value={courseId} onChange={(e) => setCourseId(e.target.value)} options={[{ value: "all", label: "All their courses" }, ...offered.map((id) => ({ value: id, label: title(id) }))]} />}
+        <SelectF label="Move to" value={to} onChange={(e) => setTo(e.target.value)} options={[{ value: "", label: "Choose a cohort" }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]} />
+        <div className="rounded-xl" style={{ border: "1px solid var(--line)", maxHeight: 240, overflowY: "auto" }}>{rows.map((r) => <div key={r.s.id + r.e.id} className="px-4 py-2.5 text-[14px]" style={{ borderBottom: "1px solid var(--tint)" }}>{students.length > 1 && <span className="block" style={{ fontWeight: 600 }}>{String(r.s.name).trim()}</span>}<span className="block">{title(r.e.courseId)}</span><span className="block text-[13.5px]" style={{ color: "var(--mut)" }}>{!to ? `Now in ${cohortName(cohorts, r.now) || "no cohort"}` : r.now === to ? `Already in ${co.name}` : `${cohortName(cohorts, r.now) || "No cohort"} to ${co.name}`}</span></div>)}{rows.length === 0 && <div className="px-4 py-3 text-[14px]" style={{ color: "var(--mut)" }}>None of them take that course here.</div>}</div>
+        {missing.map((id) => <div key={id} className="text-[13.5px]" style={{ color: "var(--warn)" }}>{title(id)} is not one of the courses in {co.name} yet. Add it under Cohorts, or their lessons will be locked.</div>)}
+        {shut.map((id) => <div key={id} className="text-[13.5px]" style={{ color: "var(--warn)" }}>{title(id)} is locked for {co.name}, so their lessons close until you unlock it under Cohorts.</div>)}
+        <div className="text-[13.5px]" style={{ color: "var(--mut)" }}>Their progress, scores and access codes stay the same.</div>
+        <div className="flex gap-3 flex-wrap"><button disabled={moving.length === 0} onClick={go} className="btn-primary rounded-xl px-6 text-[15px]" style={{ minHeight: 48 }}>{moving.length ? `Move ${people === 1 && students.length === 1 ? "them" : `${people} ${people === 1 ? "person" : "people"}`}` : "Move"}</button><button onClick={onClose} className="px-4 text-[15px]" style={{ minHeight: 48, color: "var(--mut)" }}>Cancel</button></div>
+      </div>
+    </dialog>
+  );
+}
+export function CohortsTab({ cohorts, setCohorts, courses, students, setStudents }) {
   const [showAdd, setShowAdd] = useState(false); const [openId, setOpenId] = useState(null); const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState(""); const [startDate, setStartDate] = useState(""); const [endDate, setEndDate] = useState(""); const [courseIds, setCourseIds] = useState([]);
+  const [moving, setMoving] = useState(null);
   function toggleCourse(id) { setCourseIds((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); }
   function add() { if (!name) return; setCohorts((prev) => [...prev, { id: "co" + Date.now(), name, startDate, endDate, status: "active", courseIds, unlockedCourseIds: [] }]); setName(""); setStartDate(""); setEndDate(""); setCourseIds([]); setShowAdd(false); }
   function remove(id) { setCohorts((prev) => prev.filter((c) => c.id !== id)); }
@@ -481,6 +518,7 @@ export function CohortsTab({ cohorts, setCohorts, courses, students }) {
   function toggleUnlock(cohortId, courseId) { setCohorts((prev) => prev.map((c) => { if (c.id !== cohortId) return c; const u = c.unlockedCourseIds || []; return { ...c, unlockedCourseIds: u.includes(courseId) ? u.filter((x) => x !== courseId) : [...u, courseId] }; })); }
   return (
     <>
+      {moving && <MoveDialog students={[students.find((x) => x.id === moving.s.id) || moving.s]} only={moving.id} courses={courses} cohorts={cohorts} setStudents={setStudents} onClose={() => setMoving(null)} />}
       <SectionHeader eyebrow="Manage" title="Cohorts" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New cohort</button>} />
       {showAdd && (
         <div className="card rounded-xl p-6 mb-6 flex flex-col gap-3">
@@ -491,20 +529,21 @@ export function CohortsTab({ cohorts, setCohorts, courses, students }) {
         </div>
       )}
       <div className="flex flex-col gap-4">{cohorts.map((co) => {
-        const members = students.filter((s) => s.cohortId === co.id);
+        const members = students.flatMap((s) => s.enrollments.length === 0 && s.cohortId === co.id ? [{ s, e: null }] : s.enrollments.filter((e) => enrolCohort(s, e) === co.id).map((e) => ({ s, e })));
+        const people = new Set(members.map((m) => m.s.id)).size;
         const isEditing = editingId === co.id;
         return (
           <div key={co.id} className="card rounded-2xl p-6">
             <button className="w-full flex items-center justify-between" onClick={() => setOpenId(openId === co.id ? null : co.id)}>
-              <div className="text-left"><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{co.name}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{members.length} students · {co.courseIds.length} courses · {co.startDate} to {co.endDate}</div></div>
+              <div className="text-left"><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{co.name}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{people} {people === 1 ? "student" : "students"} · {co.courseIds.length} {co.courseIds.length === 1 ? "course" : "courses"} · {co.startDate} to {co.endDate}</div></div>
               <div className="flex items-center gap-3"><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sent(co.status)}</span><ChevronDown size={18} color="var(--mut2)" style={{ transform: openId === co.id ? "rotate(180deg)" : "none" }} /></div>
             </button>
             {openId === co.id && !isEditing && (
               <div className="mt-6 pt-6" style={{ borderTop: "1px solid var(--tint)" }}>
                 <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Courses — click to lock/unlock lectures</div>
                 <div className="flex flex-wrap gap-2 mb-6">{co.courseIds.map((cid) => { const unlocked = (co.unlockedCourseIds || []).includes(cid); return <button key={cid} onClick={() => toggleUnlock(co.id, cid)} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1.5" style={{ background: unlocked ? "var(--fill)" : "var(--tint)", color: unlocked ? "#FAF6EC" : "var(--mut)" }}>{unlocked ? <Eye size={11} /> : <Lock size={11} />} {courses.find((c) => c.id === cid)?.title}</button>; })}</div>
-                <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Call sheet — members</div>
-                <div className="flex flex-col gap-2 mb-4">{members.map((s) => <div key={s.id} className="flex items-center justify-between px-4 py-2.5 rounded-lg text-[13px]" style={{ background: "var(--panel)" }}><span style={{ fontWeight: 600 }}>{s.name}</span><span className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.enrollments.length} enrollment{s.enrollments.length !== 1 ? "s" : ""}</span></div>)}{members.length === 0 && <div className="text-[13px]" style={{ color: "var(--mut2)" }}>No members yet.</div>}</div>
+                <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Who is in {co.name}</div>
+                <div className="flex flex-col gap-2 mb-4">{members.map(({ s, e }) => <div key={s.id + (e?.id || "")} className="flex items-center justify-between gap-3 flex-wrap px-4 py-2 rounded-lg text-[14px]" style={{ background: "var(--panel)" }}><span className="min-w-0"><span style={{ fontWeight: 600 }}>{s.name}</span><span className="block text-[13px]" style={{ color: "var(--mut)" }}>{courses.find((c) => c.id === e?.courseId)?.title || "No course yet"}</span></span>{e && <button onClick={() => setMoving({ s, id: e.id })} className="accent-text text-[14px]" style={{ minHeight: 44, textDecoration: "underline", textUnderlineOffset: 4 }}>Move</button>}</div>)}{members.length === 0 && <div className="text-[13px]" style={{ color: "var(--mut2)" }}>No members yet.</div>}</div>
                 <div className="flex items-center gap-4"><button onClick={() => startEdit(co)} className="text-[12px] accent-text flex items-center gap-1.5" style={{ fontWeight: 600 }}><Pencil size={12} /> Edit cohort</button><button onClick={() => remove(co.id)} className="text-[12px]" style={{ color: "var(--bad)" }}>Delete cohort</button></div>
               </div>
             )}
@@ -1112,7 +1151,7 @@ export function AdminMeetingsTab({ courses, setCourses, cohorts, students }) {
                     // above narrows the tag list to just its students, so a
                     // typo-prone list of 80 names doesn't have to be scrolled
                     // through to tag two people in one cohort.
-                    const taggable = students.filter((s) => s.enrollments.some((e) => e.courseId === mt.courseId) && (!mt.cohortId || s.cohortId === mt.cohortId));
+                    const taggable = students.filter((s) => s.enrollments.some((e) => e.courseId === mt.courseId) && (!mt.cohortId || inCohort(s, mt.cohortId, mt.courseId)));
                     return (
                       <div className="pt-3" style={{ borderTop: "1px dashed var(--line)" }}>
                         <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>Tag people (they'll be notified and see this under their own Virtual Meetings){mt.cohortId && ` — showing ${cohorts.find((c) => c.id === mt.cohortId)?.name || "this cohort"} only`}</div>
@@ -1350,16 +1389,14 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
   const effectiveCourse = courseValid ? courseId : "all";
   const everything = students.flatMap((s) => buildSubmissionItems(s, tasks, courses));
   const all = students
-    .filter((s) => cohortId === "all" || (cohortId === "none" ? !s.cohortId : s.cohortId === cohortId))
-    .flatMap((s) => buildSubmissionItems(s, tasks, courses))
+    .flatMap((s) => buildSubmissionItems(s, tasks, courses).filter((i) => cohortId === "all" || (cohortId === "none" ? !courseCohort(s, i.courseId) : courseCohort(s, i.courseId) === cohortId)))
     .filter((i) => effectiveCourse === "all" || i.courseId === effectiveCourse)
     .filter((i) => kind === "all" || i.kind === kind)
     .sort((a, b) => b.at - a.at);
   const inFolder = (f) => f === "requests" ? requests : all.filter((i) => f === "all" || i.folder === f);
   // Students who used all their attempts on a timed quick check and asked for more.
   const requests = students
-    .filter((s) => cohortId === "all" || (cohortId === "none" ? !s.cohortId : s.cohortId === cohortId))
-    .flatMap((s) => s.enrollments.flatMap((e) => Object.entries(e.timed || {}).filter(([, t]) => t.requestedAt).map(([mid, t]) => { const crs = courses.find((c) => c.id === e.courseId); return { id: `req-${e.id}-${mid}`, s, e, mid, t, course: crs, mod: crs?.modules.find((m) => String(m.id) === String(mid)) }; })))
+    .flatMap((s) => s.enrollments.filter((e) => cohortId === "all" || (cohortId === "none" ? !enrolCohort(s, e) : enrolCohort(s, e) === cohortId)).flatMap((e) => Object.entries(e.timed || {}).filter(([, t]) => t.requestedAt).map(([mid, t]) => { const crs = courses.find((c) => c.id === e.courseId); return { id: `req-${e.id}-${mid}`, s, e, mid, t, course: crs, mod: crs?.modules.find((m) => String(m.id) === String(mid)) }; })))
     .filter((r) => effectiveCourse === "all" || r.course?.id === effectiveCourse)
     .sort((a, b) => b.t.requestedAt - a.t.requestedAt);
   function answerRequest(r, approve) {
@@ -1375,7 +1412,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
   const open = openId ? everything.find((i) => i.id === openId) : null;
   useEffect(() => { setRemarkDraft(open?.q?.remark || ""); setRemarkSaved(false); }, [openId]);
   if (open) {
-    const cohortName = cohorts.find((c) => c.id === open.student.cohortId)?.name;
+    const cohortName = cohortName(cohorts, courseCohort(open.student, open.courseId));
     const decide = (approve) => { decideQuickCheck({ student: open.student, enrollmentId: open.enrollmentId, approve, courses, setStudents, remark: remarkDraft }); setOpenId(null); };
     const saveRemark = () => { saveQuickCheckRemark({ student: open.student, enrollmentId: open.enrollmentId, q: open.q, remark: remarkDraft, setStudents }); setRemarkSaved(true); setTimeout(() => setRemarkSaved(false), 2500); };
     return (
@@ -1438,7 +1475,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
   );
 }
 export function StudentDetail({ phone, student, applicant, setStudents, courses, cohorts, tasks, onClose, onDelete }) {
-  const [status, setStatus] = useState(student.accountStatus); const [cohortId, setCohortId] = useState(student.cohortId);
+  const [status, setStatus] = useState(student.accountStatus); const [moving, setMoving] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [manageAccessId, setManageAccessId] = useState(null);
   // A student's name has no edit control anywhere else in the app --
@@ -1450,7 +1487,6 @@ export function StudentDetail({ phone, student, applicant, setStudents, courses,
   const [nameDraft, setNameDraft] = useState(student.name);
   function saveName() { const v = nameDraft.trim(); if (!v) return; setStudents((prev) => prev.map((s) => s.id === student.id ? { ...s, name: v } : s)); setEditingName(false); }
   function saveStatus(v) { setStatus(v); setStudents((prev) => prev.map((s) => s.id === student.id ? { ...s, accountStatus: v } : s)); }
-  function saveCohort(v) { setCohortId(v); setStudents((prev) => prev.map((s) => s.id === student.id ? { ...s, cohortId: v } : s)); }
   function reissue(enrollmentId) { const code = genCode(); setStudents((prev) => prev.map((s) => s.id !== student.id ? s : { ...s, enrollments: s.enrollments.map((e) => e.id === enrollmentId ? { ...e, code } : e) })); }
   function toggleAccess(enrollmentId, tabId) {
     setStudents((prev) => prev.map((s) => s.id !== student.id ? s : {
@@ -1502,7 +1538,7 @@ export function StudentDetail({ phone, student, applicant, setStudents, courses,
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
         <div><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Student ID</div><div className="text-[14px] f-code">{student.studentId}</div></div>
-        <div className="flex-1"><SelectF label="Cohort" value={cohortId} onChange={(e) => saveCohort(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>
+        <div><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>{cohortIdsOf(student).length > 1 ? "Cohorts" : "Cohort"}</div><div className="text-[14px]">{cohortNames(cohorts, student) || "None yet"}</div></div>
       </div>
       <div className="mb-5"><SelectF label="Account status" value={status} onChange={(e) => saveStatus(e.target.value)} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }, { value: "suspended", label: "Suspended" }]} /></div>
       {pendingReviews.length > 0 && (
@@ -1526,9 +1562,10 @@ export function StudentDetail({ phone, student, applicant, setStudents, courses,
           })}</div>
         </div>
       )}
-      <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Enrollments</div>
+      <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Their courses, and the cohort for each one</div>
+      {moving && <MoveDialog students={[student]} only={moving} courses={courses} cohorts={cohorts} setStudents={setStudents} onClose={() => setMoving(null)} />}
       <div className="flex flex-col gap-2 mb-5">{student.enrollments.map((e) => {
-        const studentCohort = cohorts.find((c) => c.id === student.cohortId);
+        const studentCohort = cohorts.find((c) => c.id === enrolCohort(student, e));
         const endedDaysAgo = studentCohort?.endDate ? Math.floor((Date.now() - new Date(studentCohort.endDate).getTime()) / 86400000) : null;
         const restricted = new Set(e.restrictedTabs || []);
         const course = courses.find((c) => c.id === e.courseId);
@@ -1543,7 +1580,8 @@ export function StudentDetail({ phone, student, applicant, setStudents, courses,
                     ? <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Graduated</span>
                     : <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--tint)", color: "var(--ink2)", fontWeight: 600 }}>Still in training</span>)}
                 </div>
-                <div className="f-code text-[10px]" style={{ color: "var(--mut)" }}>{sent(e.status)} · {e.completedModuleIds.length}/{course?.modules.length || 8} modules{restricted.size > 0 ? ` · ${restricted.size} area${restricted.size === 1 ? "" : "s"} restricted` : ""}</div>
+                <div className="flex items-center gap-2 flex-wrap my-1.5"><span className="tint-badge rounded-full px-3 py-1 text-[13px]" style={{ fontWeight: 600 }}>{studentCohort?.name || "No cohort"}</span><button onClick={() => setMoving(e.id)} className="accent-text text-[14px]" style={{ minHeight: 40, textDecoration: "underline", textUnderlineOffset: 4 }}>Move to another cohort</button></div>
+                <div className="f-code text-[10px]" style={{ color: "var(--mut)" }}>{e.status === "awaiting-code" ? "Has not used the access code yet" : sent(e.status)} · {e.completedModuleIds.length}/{course?.modules.length || 8} modules{restricted.size > 0 ? ` · ${restricted.size} area${restricted.size === 1 ? "" : "s"} restricted` : ""}</div>
               </div>
               <div className="flex items-center gap-3">
                 <span className="f-code text-[13px]">{e.code}</span>
@@ -1585,13 +1623,13 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
   const [cohortFilter, setCohortFilter] = useState("all");
   const [graduatedOnly, setGraduatedOnly] = useState(false);
   const [selecting, setSelecting] = useState(false);
-  const [ticked, setTicked] = useState(() => new Set());
+  const [ticked, setTicked] = useState(() => new Set()); const [moving, setMoving] = useState(false); const [movedNote, setMovedNote] = useState("");
   const toggleTick = (id) => setTicked((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const titleOf = (id) => courses.find((c) => c.id === id)?.title || "";
   const pctOf = (e) => { const n = courses.find((c) => c.id === e.courseId)?.modules.length || 0; return n ? Math.min(100, Math.round(((e.completedModuleIds || []).length / n) * 100)) : 0; };
   const studentColumns = [
     { key: "id", label: "Student ID", get: (s) => s.studentId }, { key: "name", label: "Name", get: (s) => String(s.name || "").trim() }, { key: "email", label: "Email", get: (s) => s.email },
-    { key: "phone", label: "Phone", get: (s) => showPhone(studentPhone(s, applicants, courses)) }, { key: "cohort", label: "Cohort", get: (s) => cohorts.find((c) => c.id === s.cohortId)?.name || "" },
+    { key: "phone", label: "Phone", get: (s) => showPhone(studentPhone(s, applicants, courses)) }, { key: "cohort", label: "Cohort", get: (s) => cohortNames(cohorts, s) },
     { key: "courses", label: "Courses", get: (s) => s.enrollments.map((e) => titleOf(e.courseId)).filter(Boolean).join("; ") },
     { key: "progress", label: "Progress", get: (s) => s.enrollments.length === 1 ? `${pctOf(s.enrollments[0])}%` : s.enrollments.map((e) => `${titleOf(e.courseId)}: ${pctOf(e)}%`).join("; ") },
     { key: "score", label: "Average task score", get: (s) => { const v = tasks.map((t) => t.submissions?.[s.id]).filter((x) => x && x.score != null).map((x) => Number(x.score)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : ""; } },
@@ -1604,7 +1642,7 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
   // shared definition of "graduated" everywhere it shows up.
   function isGraduated(s) { return s.enrollments.some((e) => { const c = courses.find((x) => x.id === e.courseId); return c && courseEligibility(tasks, c, e, s.id).eligible; }); }
   const scopedStudents = students
-    .filter((s) => cohortFilter === "all" || s.cohortId === cohortFilter)
+    .filter((s) => cohortFilter === "all" || inCohort(s, cohortFilter))
     .filter((s) => !graduatedOnly || isGraduated(s));
   const selectedStudent = students.find((s) => s.id === selected);
   const selectedApplicant = selectedStudent ? applicants.filter((a) => a.email === selectedStudent.email).slice(-1)[0] : null;
@@ -1619,9 +1657,12 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
         {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--fill)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
         <button onClick={() => setGraduatedOnly((g) => !g)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: graduatedOnly ? "var(--fill)" : "var(--tint)", color: graduatedOnly ? "#FAF6EC" : "var(--mut)" }}>Graduated students</button>
       </div>
+      {movedNote && <div role="status" className="rounded-xl px-5 py-3 mb-4 text-[14px]" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>{movedNote}</div>}
+      {moving && <MoveDialog students={students.filter((s) => ticked.has(s.id))} from={cohortFilter} courses={courses} cohorts={cohorts} setStudents={setStudents} onClose={() => setMoving(false)} onDone={(n, name) => { setMovedNote(`Moved ${n} ${n === 1 ? "person" : "people"} to ${name}.`); setTicked(new Set()); setSelecting(false); }} />}
       {selecting && scopedStudents.length > 0 && <div className="modal-in rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
         <span style={{ fontWeight: 600 }}>{scopedStudents.some((s) => ticked.has(s.id)) ? `${scopedStudents.filter((s) => ticked.has(s.id)).length} selected` : "Choose students below"}</span>
         <button onClick={() => setTicked(new Set(scopedStudents.map((s) => s.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Select everyone here</button>
+        {scopedStudents.some((s) => ticked.has(s.id)) && <button onClick={() => setMoving(true)} className="btn-primary rounded-lg px-4 text-[14px]" style={{ minHeight: 44 }}>Move to a cohort</button>}
         <EmailMany people={scopedStudents.filter((s) => ticked.has(s.id))} />
         {ticked.size > 0 && <button onClick={() => setTicked(new Set())} className="px-2 text-[13px]" style={{ color: "var(--mut)", minHeight: 40 }}>Clear</button>}
       </div>}
@@ -1629,7 +1670,7 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
         <div className="overflow-x-auto">
           <div className="min-w-[860px]">
             <div className="grid grid-cols-6 gap-x-5 pr-6 py-3 f-label text-[11px]" style={{ background: "var(--tint)", color: "var(--mut)", paddingLeft: selecting ? 60 : 24 }}><div>Student ID</div><div>Name</div><div>Cohort</div><div>Status</div><div>Courses</div><div>Progress</div></div>
-            {scopedStudents.map((s) => { const graduated = isGraduated(s); return <div key={s.id} className="flex items-center" style={{ borderTop: "1px solid var(--tint)" }}>{selecting && <input type="checkbox" aria-label={`Tick ${s.name}`} checked={ticked.has(s.id)} onChange={() => toggleTick(s.id)} style={{ width: 20, height: 20, flexShrink: 0, marginLeft: 20 }} />}<button onClick={() => setSelected(s.id)} className="w-full grid grid-cols-6 gap-x-5 pr-6 py-4 items-center text-[14px] text-left" style={{ paddingLeft: selecting ? 20 : 24, minWidth: 0 }}><div className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.studentId}</div><div style={{ fontWeight: 600 }}>{s.name}</div><div style={{ color: "var(--ink2)" }}>{cohorts.find((c) => c.id === s.cohortId)?.name || "—"}</div><span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start tint-badge">{sent(s.accountStatus)}</span><div style={{ color: "var(--ink2)" }}>{s.enrollments.length}</div>{graduated ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Graduated</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "var(--tint)", color: "var(--ink2)", fontWeight: 600 }}>Still in training</span>}</button></div>; })}
+            {scopedStudents.map((s) => { const graduated = isGraduated(s); return <div key={s.id} className="flex items-center" style={{ borderTop: "1px solid var(--tint)" }}>{selecting && <input type="checkbox" aria-label={`Tick ${s.name}`} checked={ticked.has(s.id)} onChange={() => toggleTick(s.id)} style={{ width: 20, height: 20, flexShrink: 0, marginLeft: 20 }} />}<button onClick={() => setSelected(s.id)} className="w-full grid grid-cols-6 gap-x-5 pr-6 py-4 items-center text-[14px] text-left" style={{ paddingLeft: selecting ? 20 : 24, minWidth: 0 }}><div className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.studentId}</div><div style={{ fontWeight: 600 }}>{s.name}</div><div style={{ color: "var(--ink2)" }}>{cohortNames(cohorts, s) || "—"}</div><span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start tint-badge">{sent(s.accountStatus)}</span><div style={{ color: "var(--ink2)" }}>{s.enrollments.map((e) => <div key={e.id}>{titleOf(e.courseId)}</div>)}</div>{graduated ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Graduated</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "var(--tint)", color: "var(--ink2)", fontWeight: 600 }}>Still in training</span>}</button></div>; })}
             {scopedStudents.length === 0 && <div className="px-6 py-8 text-[13px]" style={{ color: "var(--mut2)" }}>No students match this filter yet.</div>}
           </div>
         </div>
@@ -1660,7 +1701,7 @@ export function TaskForm({ students, courses, cohorts, initial, onSave, onClose 
   function updateFileRow(i, patch) { setFiles((prev) => prev.map((f, idx) => idx === i ? { ...f, ...patch } : f)); }
   function removeFileRow(i) { setFiles((prev) => prev.filter((_, idx) => idx !== i)); }
   const eligible = students.filter((s) => s.enrollments.some((e) => e.courseId === courseId));
-  const cohortEligible = cohortId === "all" ? eligible : eligible.filter((s) => s.cohortId === cohortId);
+  const cohortEligible = cohortId === "all" ? eligible : eligible.filter((s) => inCohort(s, cohortId, courseId));
   // A cohort-assigned task re-syncs to whoever's currently in that cohort
   // every time it's saved, including a save that only touched something
   // unrelated like the deadline -- so anyone who already submitted is kept
@@ -2353,7 +2394,7 @@ function TestimonialForm({ students, cohorts, courses, template, initial, onSave
     const s = students.find((x) => x.id === id);
     if (!s) return;
     setName(s.name); setStudentId(s.studentId); setPhoto(s.photo || null); setPhotoZoom(1); setPhotoPanXPct(50); setPhotoPanYPct(50);
-    setCohort(cohorts.find((c) => c.id === s.cohortId)?.name || "");
+    setCohort(cohortNames(cohorts, s));
     const course = courses.find((c) => s.enrollments.some((e) => e.courseId === c.id));
     setProgramme(course?.title || "");
   }
@@ -2569,7 +2610,7 @@ export function AdminChatTab({ students, directThreads, setDirectThreads, notifS
 }
 export function AdminCommunityTab({ community, setCommunity, students, cohorts }) {
   const [cohortId, setCohortId] = useState("all");
-  const scopedStudents = cohortId === "all" ? students : students.filter((s) => s.cohortId === cohortId);
+  const scopedStudents = cohortId === "all" ? students : students.filter((s) => inCohort(s, cohortId));
   return (
     <>
       <div className="flex items-center gap-2 mb-4"><span className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Viewing</span><SelectF value={cohortId} onChange={(e) => setCohortId(e.target.value)} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]} /></div>
@@ -2886,14 +2927,14 @@ export function AdminProfileTab({ adminProfile, setAdminProfile }) {
 export function GradebookTab({ students, courses, cohorts, tasks }) {
   const [cohortFilter, setCohortFilter] = useState("all");
   const [courseFilter, setCourseFilter] = useState("all");
-  const scopedStudents = cohortFilter === "all" ? students : students.filter((s) => s.cohortId === cohortFilter);
+  const scopedStudents = cohortFilter === "all" ? students : students.filter((s) => inCohort(s, cohortFilter));
   // Same courseEligibility the Certificates tab uses -- so a student held
   // back there (certificateHeld) never shows as eligible here either; the
   // two screens always agree on who's actually cleared to get a certificate.
-  const rows = scopedStudents.flatMap((s) => s.enrollments.filter((e) => courseFilter === "all" || e.courseId === courseFilter).map((e) => {
+  const rows = scopedStudents.flatMap((s) => s.enrollments.filter((e) => (courseFilter === "all" || e.courseId === courseFilter) && (cohortFilter === "all" || enrolCohort(s, e) === cohortFilter)).map((e) => {
     const c = courses.find((x) => x.id === e.courseId);
     const elig = c ? courseEligibility(tasks, c, e, s.id) : { eligible: false, coursePct: 0, capstone: capstoneStatus(tasks, e.courseId, s.id) };
-    return { email: s.email, studentId: s.studentId, cohort: cohorts.find((x) => x.id === s.cohortId)?.name || "", score: (() => { const v = tasks.filter((t) => t.courseId === e.courseId).map((t) => t.submissions?.[s.id]).filter((x) => x && x.score != null).map((x) => Number(x.score)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : ""; })(), student: s.name, course: c?.title, coursePct: elig.coursePct, capstone: elig.capstone, eligible: elig.eligible };
+    return { email: s.email, studentId: s.studentId, cohort: cohortName(cohorts, enrolCohort(s, e)), score: (() => { const v = tasks.filter((t) => t.courseId === e.courseId).map((t) => t.submissions?.[s.id]).filter((x) => x && x.score != null).map((x) => Number(x.score)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : ""; })(), student: s.name, course: c?.title, coursePct: elig.coursePct, capstone: elig.capstone, eligible: elig.eligible };
   }));
   return (
     <>
@@ -3140,7 +3181,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
         {tab === "profile" && <AdminProfileTab adminProfile={adminProfile} setAdminProfile={setAdminProfile} />}
         {tab === "account" && teamAccess && <TeamAccountTab teamAccess={teamAccess} onUpdate={onUpdateTeamAccess} />}
         {tab === "applicants" && <ApplicantsTab startOpenId={openApplicantId} applicants={applicants} setApplicants={setApplicants} onRemove={onRemoveApplicant} students={students} setStudents={setStudents} courses={courses} cohorts={cohorts} onAccept={onAcceptApplicant} brand={brand} />}
-        {tab === "cohorts" && <CohortsTab cohorts={cohorts} setCohorts={setCohorts} courses={courses} students={students} />}
+        {tab === "cohorts" && <CohortsTab cohorts={cohorts} setCohorts={setCohorts} courses={courses} students={students} setStudents={setStudents} />}
         {tab === "courses" && <CoursesTab courses={courses} setCourses={setCourses} testimonials={testimonials} students={students} setStudents={setStudents} />}
         {tab === "meetings" && <AdminMeetingsTab courses={courses} setCourses={setCourses} cohorts={cohorts} students={students} />}
         {tab === "students" && <StudentsTab students={students} setStudents={setStudents} onRemove={onRemoveStudent} applicants={applicants} courses={courses} cohorts={cohorts} tasks={tasks} />}

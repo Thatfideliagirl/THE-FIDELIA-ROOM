@@ -1,3 +1,4 @@
+import { enrolCohort, moveCourses } from "./lib/cohort.js";
 import React, { useState, useEffect, useRef } from "react";
 import { moveDataUrlToStorage } from "./lib/imageCompress.js";
 import { noticePlain, FONT_STYLE, genCode, nextStudentId, noticeReaches, meetingBellItems } from "./lib/data.js";
@@ -678,15 +679,22 @@ export default function App() {
       const student = studentsRef.current.find((s) => s.id === applicant.studentRef) || studentsRef.current.find((s) => String(s.email || "").toLowerCase() === mail);
       const already = student?.enrollments.find((e) => e.courseId === applicant.courseId);
       if (already) {
-        // They are already in this course (for example, an earlier try stopped halfway): keep the code they have.
-        code = already.code || code;
+        const from = enrolCohort(student, already);
+        if (already.status === "awaiting-code" || !cohortId || from === cohortId) code = already.code || code; // an earlier try stopped halfway: keep the code they have
+        if (cohortId && from !== cohortId) {
+          // Taking the same course again with a new cohort: move it over with a fresh code, progress kept.
+          const moved = moveCourses(student, [already.id], cohortId);
+          const updated = await updateStudent(student.id, { ...moved, enrollments: moved.enrollments.map((e) => e.id === already.id ? { ...e, code, status: "awaiting-code" } : e) }, student);
+          studentsRef.current = studentsRef.current.map((s) => s.id === updated.id ? updated : s);
+          setStudents((prev) => prev.map((s) => s.id === updated.id ? updated : s));
+        }
       } else if (student) {
-        const updated = await updateStudent(student.id, { ...student, enrollments: [...student.enrollments, { id: "e" + Date.now(), courseId: applicant.courseId, code, status: "awaiting-code", completedModuleIds: [], certificateReady: false, certificateFile: null }] }, student);
+        const updated = await updateStudent(student.id, { ...student, enrollments: [...student.enrollments, { id: "e" + Date.now(), cohortId: cohortId || student.cohortId || null, courseId: applicant.courseId, code, status: "awaiting-code", completedModuleIds: [], certificateReady: false, certificateFile: null }] }, student);
         studentsRef.current = studentsRef.current.map((s) => s.id === updated.id ? updated : s);
         setStudents((prev) => prev.map((s) => s.id === updated.id ? updated : s));
       } else {
         const studentId = nextStudentId(studentsRef.current);
-        const newStudent = await insertStudent({ studentId, name: applicant.name, email: applicant.email, cohortId, photo: null, seenTour: false, accountStatus: "active", authUserId: applicant.authUserId, enrollments: [{ id: "e" + Date.now(), courseId: applicant.courseId, code, status: "awaiting-code", completedModuleIds: [], certificateReady: false, certificateFile: null }] });
+        const newStudent = await insertStudent({ studentId, name: applicant.name, email: applicant.email, cohortId, photo: null, seenTour: false, accountStatus: "active", authUserId: applicant.authUserId, enrollments: [{ id: "e" + Date.now(), cohortId: cohortId || null, courseId: applicant.courseId, code, status: "awaiting-code", completedModuleIds: [], certificateReady: false, certificateFile: null }] });
         studentsRef.current = [...studentsRef.current, newStudent];
         setStudents((prev) => [...prev, newStudent]);
       }
