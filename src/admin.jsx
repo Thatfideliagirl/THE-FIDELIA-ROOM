@@ -1,3 +1,5 @@
+import { DownloadButton, WhatsAppButton } from "./download.jsx";
+import { applicantPhone, showPhone, studentPhone } from "./lib/phone.js";
 import { sent } from "./lib/words.js";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -94,7 +96,7 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
   return (
     <div className="card rounded-2xl p-6">
       <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Reapplied · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--tint)", color: "var(--mut)", fontWeight: 600 }}>Awaiting payment</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>{a.discountPercent === 100 ? "Free · ready to accept" : "Receipt uploaded"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="var(--mut2)" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
-      {(open || page) && <div className="mt-4"><EmailButton email={a.email} name={a.name} /></div>}
+      {(open || page) && <div className="mt-4 flex flex-wrap gap-3"><EmailButton email={a.email} name={a.name} /><WhatsAppButton phone={applicantPhone(a, course)} name={a.name} /></div>}
       {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid var(--tint)" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <>{couponInfo.corrected && <> That is not exactly one of your codes, but it matches <strong>{couponInfo.code}</strong>, so the coupon email will carry <strong>{couponInfo.code}</strong> and fill it in for them. </>} It is a valid coupon that covers the whole fee. Click <strong>send coupon email</strong> below — no fee, no account details.</> : <>{couponInfo.corrected && <> It matches your coupon <strong>{couponInfo.code}</strong>. </>} It is a valid coupon for {couponInfo.percent}% off. <strong>Send payment info</strong> is usually right — they still pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). You choose: <strong>send payment info</strong> (they pay normally) or <strong>send coupon email</strong> (they enter the right code themselves).</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>{sent(q)}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "var(--bad)" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
@@ -297,6 +299,14 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     const first = [receipts, pending, reviewing].findIndex((l) => l.length > 0);
     if (first >= 0) setFolder(["receipt", "pending", "reviewed"][first]);
   }, [applicants.length]);
+  const stageOf = (a) => ({ pending: "New", reviewed: routeOf(a.answers) === "coupon" || isCouponApplicant(a, course(a.courseId)) ? "Reviewed, confirming their place" : "Reviewed, awaiting payment", receipt: "Receipt uploaded", accepted: "Accepted", declined: "Declined" })[a.status] || a.status;
+  const plainAnswers = (a) => { const qs = course(a.courseId)?.applicationQuestions || []; return (a.answers || []).filter((x) => typeof x === "string" && !/^(ROUTE|FIXCODE|COUPON):/.test(x)).map((x, i) => `${String(qs[i]?.label ?? qs[i] ?? `Answer ${i + 1}`).trim()}: ${x}`).join("\n"); };
+  const applicantColumns = [
+    { key: "name", label: "Name", get: (a) => String(a.name || "").trim() }, { key: "email", label: "Email", get: (a) => a.email }, { key: "phone", label: "Phone", get: (a) => showPhone(applicantPhone(a, course(a.courseId))) },
+    { key: "course", label: "Course", get: (a) => course(a.courseId)?.title || "" }, { key: "stage", label: "Stage", get: stageOf }, { key: "coupon", label: "Coupon code", get: (a) => couponFromAnswers(a.answers) || a.couponCode || "" },
+    { key: "date", label: "Applied on", get: (a) => a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : "" }, { key: "answers", label: "Their answers", get: plainAnswers },
+  ];
+  const applicantPresets = [{ label: "Name and email", keys: ["name", "email"] }, { label: "Name and phone", keys: ["name", "phone"] }, { label: "Name, email, phone, course", keys: ["name", "email", "phone", "course"] }, { label: "Everything", keys: applicantColumns.map((c) => c.key) }];
   const openApp = openId ? applicants.find((x) => x.id === openId) : null;
   if (openApp && openApp.status !== "accepted" && openApp.status !== "declined") {
     return (
@@ -347,7 +357,9 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
           <span className="min-w-0"><span className="block text-[16px]" style={{ fontWeight: 600 }}>{activeFolder.label} <span style={{ color: "var(--mut)", fontWeight: 500 }}>({activeFolder.list.length})</span></span><span className="block text-[13px]" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{courseFilter === "all" ? "All courses" : course(courseFilter)?.title}</span></span>
           <ChevronDown size={18} color="var(--mut)" style={{ flexShrink: 0, transform: picking ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
         </button>
-        {activeFolder.key !== "decided" && activeFolder.list.length > 0 && <button onClick={() => { setSelecting((v) => !v); setSelected(new Set()); }} className="btn-soft rounded-lg px-5 text-[14px]" style={{ minHeight: 46, fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button>}
+        <div className="flex items-center gap-2 flex-wrap">{activeFolder.key !== "decided" && activeFolder.list.length > 0 && <button onClick={() => { setSelecting((v) => !v); setSelected(new Set()); }} className="btn-soft rounded-lg px-5 text-[14px]" style={{ minHeight: 46, fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button>}
+        <DownloadButton title="Download applicants" file="applicants" columns={applicantColumns} presets={applicantPresets} scopes={[...(selected.size ? [{ label: "People I selected", rows: applicants.filter((a) => selected.has(a.id)) }] : []), { label: activeFolder.label, rows: activeFolder.list }, { label: courseFilter === "all" ? "All applicants" : `All for ${course(courseFilter)?.title}`, rows: inCourse }]} />
+        </div>
       </div>
       {picking && (
         <div className="card rounded-2xl p-5 mb-5 grid sm:grid-cols-2 gap-x-8 gap-y-5 modal-in" role="region" aria-label="Choose who to show">
@@ -1348,7 +1360,9 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
 
   return (
     <>
-      <SectionHeader eyebrow="Review" title="Submissions" />
+      <SectionHeader eyebrow="Review" title="Submissions" action={<DownloadButton title="Download submissions" file="submissions" scopes={[...(folder === "requests" ? [] : [{ label: folders.find((f) => f.key === folder)?.label || "Shown now", rows: shown }]), ...(folder === "all" ? [] : [{ label: "All submissions", rows: all }])]}
+        columns={[{ key: "name", label: "Name", get: (i) => String(i.student?.name || "").trim() }, { key: "email", label: "Email", get: (i) => i.student?.email }, { key: "title", label: "Task or quick check", get: (i) => i.title }, { key: "course", label: "Course", get: (i) => i.course || "" }, { key: "kind", label: "Type", get: (i) => i.kind === "task" ? "Task" : "Quick check" }, { key: "status", label: "Status", get: (i) => sent(i.label) }, { key: "score", label: "Score", get: (i) => i.score ?? "" }, { key: "date", label: "Date", get: (i) => i.at ? new Date(i.at).toISOString().slice(0, 10) : "" }]}
+        presets={[{ label: "Name and score", keys: ["name", "title", "score"] }, { label: "Name and status", keys: ["name", "title", "status"] }, { label: "Everything", keys: ["name", "email", "title", "course", "kind", "status", "score", "date"] }]} />} />
       <div className="flex items-center gap-2 flex-wrap mb-3">
         <span className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Show</span>
         <SelectF value={kind} onChange={(e) => setKind(e.target.value)} options={[{ value: "all", label: "Tasks & quick checks" }, { value: "task", label: "Tasks only" }, { value: "quick", label: "Quick checks only" }]} />
@@ -1375,7 +1389,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
     </>
   );
 }
-export function StudentDetail({ student, applicant, setStudents, courses, cohorts, tasks, onClose, onDelete }) {
+export function StudentDetail({ phone, student, applicant, setStudents, courses, cohorts, tasks, onClose, onDelete }) {
   const [status, setStatus] = useState(student.accountStatus); const [cohortId, setCohortId] = useState(student.cohortId);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [manageAccessId, setManageAccessId] = useState(null);
@@ -1421,7 +1435,7 @@ export function StudentDetail({ student, applicant, setStudents, courses, cohort
               <div className="flex items-center gap-2"><div className="f-display text-[21px]" style={{ fontWeight: 600 }}>{student.name}</div><button onClick={() => setEditingName(true)}><Pencil size={13} color="var(--mut2)" /></button></div>
             )}
             <div className="text-[14px]" style={{ color: "var(--mut)" }}>{student.email}</div>
-            <div className="mt-3"><EmailButton email={student.email} name={student.name} /></div>
+            <div className="mt-3 flex flex-wrap gap-3"><EmailButton email={student.email} name={student.name} /><WhatsAppButton phone={phone} name={student.name} /></div>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -1525,7 +1539,17 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
   const [selecting, setSelecting] = useState(false);
   const [ticked, setTicked] = useState(() => new Set());
   const toggleTick = (id) => setTicked((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  function exportCsv() { const rows = [["Student ID", "Name", "Email", "Cohort", "Status", "Enrollments"], ...students.map((s) => [s.studentId, s.name, s.email, cohorts.find((c) => c.id === s.cohortId)?.name || "", s.accountStatus, s.enrollments.map((e) => courses.find((c) => c.id === e.courseId)?.title).join("; ")])]; const csv = rows.map((r) => r.join(",")).join("\n"); const blob = new Blob([csv], { type: "text/csv" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "fj-room-students.csv"; a.click(); URL.revokeObjectURL(url); }
+  const titleOf = (id) => courses.find((c) => c.id === id)?.title || "";
+  const pctOf = (e) => { const n = courses.find((c) => c.id === e.courseId)?.modules.length || 0; return n ? Math.min(100, Math.round(((e.completedModuleIds || []).length / n) * 100)) : 0; };
+  const studentColumns = [
+    { key: "id", label: "Student ID", get: (s) => s.studentId }, { key: "name", label: "Name", get: (s) => String(s.name || "").trim() }, { key: "email", label: "Email", get: (s) => s.email },
+    { key: "phone", label: "Phone", get: (s) => showPhone(studentPhone(s, applicants, courses)) }, { key: "cohort", label: "Cohort", get: (s) => cohorts.find((c) => c.id === s.cohortId)?.name || "" },
+    { key: "courses", label: "Courses", get: (s) => s.enrollments.map((e) => titleOf(e.courseId)).filter(Boolean).join("; ") },
+    { key: "progress", label: "Progress", get: (s) => s.enrollments.length === 1 ? `${pctOf(s.enrollments[0])}%` : s.enrollments.map((e) => `${titleOf(e.courseId)}: ${pctOf(e)}%`).join("; ") },
+    { key: "score", label: "Average task score", get: (s) => { const v = tasks.map((t) => t.submissions?.[s.id]).filter((x) => x && x.score != null).map((x) => Number(x.score)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : ""; } },
+    { key: "graduated", label: "Graduated", get: (s) => isGraduated(s) ? "Yes" : "No" }, { key: "status", label: "Account", get: (s) => s.accountStatus },
+  ];
+  const studentPresets = [{ label: "Name and email", keys: ["name", "email"] }, { label: "Name and phone", keys: ["name", "phone"] }, { label: "Name and score", keys: ["name", "score"] }, { label: "Name and progress", keys: ["name", "progress"] }, { label: "Everything", keys: studentColumns.map((c) => c.key) }];
   // Graduated means at least one of their enrollments has cleared the
   // same courseEligibility check the Gradebook and Certificates tab use
   // (100% course progress, a passing capstone, and not held back) -- one
@@ -1538,10 +1562,10 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
   const selectedApplicant = selectedStudent ? applicants.filter((a) => a.email === selectedStudent.email).slice(-1)[0] : null;
   // A clean page swap -- not an inline panel the roster table stays
   // sitting under -- same pattern CourseManager/ModuleEditor already use.
-  if (selectedStudent) return <StudentDetail student={selectedStudent} applicant={selectedApplicant} setStudents={setStudents} courses={courses} cohorts={cohorts} tasks={tasks} onClose={() => setSelected(null)} onDelete={() => { onRemove(selectedStudent.id); setSelected(null); }} />;
+  if (selectedStudent) return <StudentDetail phone={studentPhone(selectedStudent, applicants, courses)} student={selectedStudent} applicant={selectedApplicant} setStudents={setStudents} courses={courses} cohorts={cohorts} tasks={tasks} onClose={() => setSelected(null)} onDelete={() => { onRemove(selectedStudent.id); setSelected(null); }} />;
   return (
     <>
-      <SectionHeader eyebrow="Roster" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Export CSV</button></div>} />
+      <SectionHeader eyebrow="Roster" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><DownloadButton title="Download students" file="students" columns={studentColumns} presets={studentPresets} scopes={[...(ticked.size ? [{ label: "People I selected", rows: students.filter((s) => ticked.has(s.id)) }] : []), { label: cohortFilter === "all" && !graduatedOnly ? "All students" : "Shown now", rows: scopedStudents }, ...(cohortFilter === "all" && !graduatedOnly ? [] : [{ label: "All students", rows: students }])]} /></div>} />
       <div className="flex items-center gap-2 mb-6 flex-wrap">
         <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--fill)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
         {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--fill)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
@@ -2428,17 +2452,15 @@ export function EmailListTab() {
   const shown = (rows || []).filter((r) => !needle || r.email.includes(needle) || (r.last_resource || "").toLowerCase().includes(needle));
   const totalVisits = (rows || []).reduce((n, r) => n + (r.visits || 0), 0);
   const when = (t) => t ? new Date(t).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
-  function exportCsv() {
-    const csv = [["Email", "Visits", "First seen", "Last seen", "Last resource", "All resources"], ...(rows || []).map((r) => [r.email, r.visits, r.first_seen, r.last_seen, r.last_resource || "", (r.resources || []).join(" | ")])].map((l) => l.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "fj-room-email-list.csv"; a.click(); URL.revokeObjectURL(a.href);
-  }
   async function remove(email) {
     try { await deleteFreeResourceEmail(email); setRows((p) => p.filter((r) => r.email !== email)); } catch (e) { console.error("deleteFreeResourceEmail failed", e); setError("Couldn't remove that email. Try again."); }
     setConfirmEmail(null);
   }
   return (
     <>
-      <SectionHeader eyebrow="Free resources" title="Your Email List" action={rows?.length > 0 && <button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Download as spreadsheet</button>} />
+      <SectionHeader eyebrow="Free resources" title="Your Email List" action={rows?.length > 0 && <DownloadButton title="Download your email list" file="email-list" scopes={[{ label: needle ? "Search results" : "Everyone", rows: shown }, ...(needle ? [{ label: "Everyone", rows }] : [])]}
+        columns={[{ key: "email", label: "Email", get: (r) => r.email }, { key: "visits", label: "Visits", get: (r) => r.visits }, { key: "last", label: "Last resource", get: (r) => r.last_resource || "" }, { key: "all", label: "All resources", get: (r) => (r.resources || []).join("; ") }, { key: "first_seen", label: "First visit", get: (r) => String(r.first_seen || "").slice(0, 10) }, { key: "last_seen", label: "Last visit", get: (r) => String(r.last_seen || "").slice(0, 10) }]}
+        presets={[{ label: "Emails only", keys: ["email"] }, { label: "Email and last resource", keys: ["email", "last"] }, { label: "Everything", keys: ["email", "visits", "last", "all", "first_seen", "last_seen"] }]} />} />
       {error && <div className="card rounded-2xl p-6 text-[14px]" style={{ color: "var(--bad)" }}>{error}</div>}
       {!error && rows == null && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}
       {rows && (
@@ -2823,11 +2845,13 @@ export function GradebookTab({ students, courses, cohorts, tasks }) {
   const rows = scopedStudents.flatMap((s) => s.enrollments.filter((e) => courseFilter === "all" || e.courseId === courseFilter).map((e) => {
     const c = courses.find((x) => x.id === e.courseId);
     const elig = c ? courseEligibility(tasks, c, e, s.id) : { eligible: false, coursePct: 0, capstone: capstoneStatus(tasks, e.courseId, s.id) };
-    return { student: s.name, course: c?.title, coursePct: elig.coursePct, capstone: elig.capstone, eligible: elig.eligible };
+    return { email: s.email, studentId: s.studentId, cohort: cohorts.find((x) => x.id === s.cohortId)?.name || "", score: (() => { const v = tasks.filter((t) => t.courseId === e.courseId).map((t) => t.submissions?.[s.id]).filter((x) => x && x.score != null).map((x) => Number(x.score)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : ""; })(), student: s.name, course: c?.title, coursePct: elig.coursePct, capstone: elig.capstone, eligible: elig.eligible };
   }));
   return (
     <>
-      <SectionHeader eyebrow="Accumulated scores" title="Gradebook" />
+      <SectionHeader eyebrow="Accumulated scores" title="Gradebook" action={<DownloadButton title="Download results" file="results" scopes={[{ label: "Shown now", rows }]}
+        columns={[{ key: "name", label: "Name", get: (r) => String(r.student || "").trim() }, { key: "email", label: "Email", get: (r) => r.email }, { key: "id", label: "Student ID", get: (r) => r.studentId }, { key: "cohort", label: "Cohort", get: (r) => r.cohort }, { key: "course", label: "Course", get: (r) => r.course || "" }, { key: "score", label: "Average task score", get: (r) => r.score }, { key: "progress", label: "Course progress", get: (r) => `${r.coursePct}%` }, { key: "capstone", label: "Capstone", get: (r) => r.capstone?.label === "—" ? "" : r.capstone?.label }, { key: "eligible", label: "Certificate", get: (r) => r.eligible ? "Eligible" : "Not yet" }]}
+        presets={[{ label: "Name and score", keys: ["name", "course", "score"] }, { label: "Name, course and progress", keys: ["name", "course", "progress"] }, { label: "Everything", keys: ["name", "email", "id", "cohort", "course", "score", "progress", "capstone", "eligible"] }]} />} />
       <div className="flex items-center gap-2 mb-6 flex-wrap">
         <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--fill)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
         {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--fill)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
