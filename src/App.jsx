@@ -416,13 +416,30 @@ export default function App() {
     try { await deleteResource(id); } catch (e) { console.error("deleteResource failed", e); }
   }
 
+  // Who this tab has already been opened for. Coming back to a tab (or waking the phone) makes
+  // Supabase announce "SIGNED_IN" again for the same person -- that is not a new sign-in, so it
+  // must never move them off the page they are on.
+  const openedForRef = useRef(null);
+  const pageRef = useRef(page); pageRef.current = page;
+  async function refreshQuietly(session) {
+    try {
+      const [studs, apps] = await Promise.all([fetchStudents(), fetchApplicants()]);
+      if (openedForRef.current !== session.user.id) return;
+      setStudents(studs); setApplicants(apps);
+      if (teamAccessRef.current) { const access = await getMyTeamAccess(); if (openedForRef.current !== session.user.id) return; if (access) setTeamAccess(access); else { openedForRef.current = null; loadForSession(session); } }
+    } catch (e) { console.error("quiet refresh failed", e); }
+  }
+  const teamAccessRef = useRef(null); teamAccessRef.current = teamAccess;
   async function loadForSession(session, isFreshSignIn = false) {
-    if (!session) { setStudents([]); setApplicants([]); setCurrentAuthUserId(null); return; }
+    if (!session) { openedForRef.current = null; setStudents([]); setApplicants([]); setCurrentAuthUserId(null); return; }
+    if (openedForRef.current === session.user.id && ["adminDash", "studentDash", "signup"].includes(pageRef.current)) return refreshQuietly(session);
+    openedForRef.current = null;
     setCurrentAuthUserId(session.user.id);
     const [studs, apps] = await Promise.all([fetchStudents(), fetchApplicants()]);
     setStudents(studs); setApplicants(apps);
     const email = session.user.email;
-    if (isAdminEmail(email)) { setIsAdminSession(true); setTeamAccess(null); setPage("adminDash"); return; }
+    if (isAdminEmail(email)) { setIsAdminSession(true); setTeamAccess(null); openedForRef.current = session.user.id; setPage("adminDash"); return; }
+    setIsAdminSession(false);
     const myStudent = studs.find((s) => s.authUserId === session.user.id || s.email.toLowerCase() === email.toLowerCase());
     // A team member is checked before the plain student match, since they
     // may also have a student enrollment -- their own dashboard is where
@@ -431,7 +448,7 @@ export default function App() {
     try {
       const access = await getMyTeamAccess();
       if (access) {
-        setTeamAccess(access);
+        setTeamAccess(access); openedForRef.current = session.user.id;
         if (myStudent) setActiveStudent(myStudent);
         setPage("adminDash");
         // loadForSession runs on plenty of things that aren't a real sign-in
@@ -460,7 +477,13 @@ export default function App() {
       // leaves them exactly where they already are and tries again next
       // time one fires, instead of forcing them off the page they're on.
       if (!isFreshSignIn) return;
+      // On a real sign-in with no student or application either, say it is the connection,
+      // not "account not found".
+      const known = myStudent || apps.some((a) => a.email.toLowerCase() === email.toLowerCase());
+      if (!known) { setPage("couldNotLoad"); return; }
     }
+    openedForRef.current = session.user.id;
+    setTeamAccess(null);
     if (myStudent) { setActiveStudent(myStudent); setPage("studentDash"); return; }
     // If they have more than one application, land on the one that needs something from them:
     // payment first, then a receipt we're confirming, then whatever is newest.
@@ -481,7 +504,12 @@ export default function App() {
     // call loadForSession(), dumping the user on whatever their account
     // normally opens to instead of letting them set a new password.
     if (!isRecoveryLink) {
-      supabase?.auth.getSession().then(({ data }) => loadForSession(data.session));
+      supabase?.auth.getSession().then(({ data }) => {
+        // The team link opened in a browser that is already signed in: say so, rather than
+        // letting a second person's sign-up replace whoever is signed in.
+        if (isTeamSignupLink && data.session) { setSignedInAs(data.session.user.email); if (!isAdminEmail(data.session.user.email)) loadForSession(data.session); return; }
+        loadForSession(data.session);
+      });
     }
     const { data: listener } = supabase?.auth.onAuthStateChange((event, session) => {
       // Establishing the recovery link's temporary session fires its own
@@ -525,6 +553,7 @@ export default function App() {
   // rather than everything at once, since we don't know who's visiting
   // until they type their email -- checkTeamInvite is what actually
   // confirms it's a real invite and supplies the name/role to show them.
+  const [signedInAs, setSignedInAs] = useState(null);
   const [teamStep, setTeamStep] = useState("email"); // "email" | "password"
   const [teamEmail, setTeamEmail] = useState(""); const [teamName, setTeamName] = useState(""); const [teamRoleLabel, setTeamRoleLabel] = useState("");
   const [teamPassword, setTeamPassword] = useState(""); const [teamError, setTeamError] = useState(""); const [teamChecking, setTeamChecking] = useState(false); const [teamSubmitting, setTeamSubmitting] = useState(false); const [teamAwaitingConfirm, setTeamAwaitingConfirm] = useState(false);
@@ -543,9 +572,16 @@ export default function App() {
   async function submitTeamPassword() {
     if (teamPassword.length < 6) { setTeamError("Needs at least 6 characters."); return; }
     setTeamSubmitting(true); setTeamError("");
-    const { error, hasSession } = await signUpTeamMember({ name: teamName, email: teamEmail.trim(), password: teamPassword });
+    const { error, hasSession, alreadyHasAccount } = await signUpTeamMember({ name: teamName, email: teamEmail.trim().toLowerCase(), password: teamPassword });
     setTeamSubmitting(false);
-    if (error) { setTeamError(error.toLowerCase().includes("already registered") ? "That email already has an account — sign in instead (you can apply again from there)." : error); return; }
+    if (alreadyHasAccount || (error && error.toLowerCase().includes("already registered"))) {
+      // They already have an FJ Room login (as a student or applicant). The same password opens
+      // their team dashboard, so sign them straight in when it matches.
+      setTeamSubmitting(true); const result = await signIn(teamEmail.trim(), teamPassword); setTeamSubmitting(false);
+      if (result.error) setTeamError("This email already has an FJ Room account. Use the password you already have for it, or go to Sign in and tap “Forgot password”.");
+      return;
+    }
+    if (error) { setTeamError(error); return; }
     if (hasSession) { supabase.auth.getSession().then(({ data }) => loadForSession(data.session, true)); }
     else { setTeamAwaitingConfirm(true); }
   }
@@ -851,6 +887,13 @@ export default function App() {
             <div className="card rounded-2xl p-7 flex flex-col gap-4" style={{ boxShadow: "0 20px 50px -24px rgba(38,32,25,0.16)" }}>
               {teamAwaitingConfirm ? (
                 <p className="text-[14px] text-center" style={{ color: "#71675A" }}>We've sent a confirmation link to <strong>{teamEmail}</strong>. Open it on this device and you'll be signed straight in.</p>
+              ) : signedInAs ? (
+                <>
+                  <p className="text-[14px] leading-relaxed" style={{ color: "#71675A" }}>This browser is already signed in as <strong style={{ wordBreak: "break-all" }}>{signedInAs}</strong>. Only one person can be signed in at a time, so setting up a team member here would sign that account out.</p>
+                  <p className="text-[14px] leading-relaxed" style={{ color: "#71675A" }}>Send this link to your team member to open on their own phone or laptop.</p>
+                  <button onClick={() => supabase.auth.getSession().then(({ data }) => loadForSession(data.session, false))} className="btn-primary rounded-lg py-3 text-[15px]">Go to my dashboard</button>
+                  <button onClick={async () => { await signOut(); setIsAdminSession(false); setTeamAccess(null); setSignedInAs(null); }} className="text-[13px]" style={{ color: "#71675A" }}>Sign out and set up a team member here</button>
+                </>
               ) : teamStep === "email" ? (
                 <>
                   <p className="text-[13px]" style={{ color: "#71675A" }}>Enter the email address you were invited with.</p>
@@ -887,6 +930,16 @@ export default function App() {
             <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 800 }}>Confirm your email to continue.</h1>
             <p className="text-[15px] leading-relaxed mb-8" style={{ color: "#71675A" }}>We've sent a confirmation link to <strong>{pendingConfirmEmail}</strong>. Open it and tap the link — it'll bring you right back here, and your application will be submitted automatically. Don't see it? Check your spam/junk folder too.</p>
             <button onClick={() => setPage("landing")} className="f-label text-[12px]" style={{ color: "#A79B84" }}>BACK TO HOME</button>
+          </div>
+        </div>
+      )}
+      {page === "couldNotLoad" && (
+        <div className="min-h-screen flex items-center justify-center px-6 text-center">
+          <div className="reveal in max-w-[420px]">
+            <LogoMark height={64} />
+            <h1 className="f-display text-[26px] mt-6 mb-4" style={{ fontWeight: 700 }}>We couldn't load your dashboard.</h1>
+            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "#71675A" }}>You're still signed in. The connection dropped while we were opening your account.</p>
+            <button onClick={() => supabase.auth.getSession().then(({ data }) => loadForSession(data.session, true))} className="btn-primary rounded-lg px-6 py-3 text-[15px]">Try again</button>
           </div>
         </div>
       )}
