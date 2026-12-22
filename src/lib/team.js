@@ -29,7 +29,7 @@ export async function removeTeamMember(id) {
 // Checks whether an email has been invited (added by the owner) before
 // letting the team sign-up form proceed -- returns null for "not invited".
 export async function checkTeamInvite(email) {
-  const { data, error } = await supabase.rpc("check_team_invite", { check_email: email });
+  const { data, error } = await supabase.rpc("check_team_invite", { check_email: String(email).trim().toLowerCase() });
   if (error) throw error;
   return data && data[0] ? { name: data[0].name, roleLabel: data[0].role_label } : null;
 }
@@ -48,7 +48,9 @@ export async function signUpTeamMember({ name, email, password }) {
     // in here.
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin, data: { name } } });
     if (error) return { error: error.message };
-    return { error: null, hasSession: !!data.session };
+    // Supabase answers "ok" with no identities when the email already has an account, and sends
+    // no confirmation email -- so without this they would wait for an email that never comes.
+    return { error: null, hasSession: !!data.session, alreadyHasAccount: !data.session && Array.isArray(data.user?.identities) && data.user.identities.length === 0 };
   } catch {
     return { error: "network" };
   }
@@ -62,8 +64,16 @@ export async function signUpTeamMember({ name, email, password }) {
 // confirmation is on and their first "session" only exists after they
 // click the confirmation link, not at sign-up time.
 export async function getMyTeamAccess() {
-  await supabase.rpc("claim_team_membership");
-  const { data, error } = await supabase.rpc("get_my_team_access");
+  // Both calls are safe to repeat, so a blink in the connection is tried again rather than
+  // being mistaken for "this person has no access".
+  let data, error;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (attempt) await new Promise((r) => setTimeout(r, 700 * attempt));
+    const claim = await supabase.rpc("claim_team_membership");
+    ({ data, error } = await supabase.rpc("get_my_team_access"));
+    if (!error && (data?.[0] || !claim.error)) break;
+    error = error || claim.error;
+  }
   if (error) throw error;
   if (!data || !data[0]) return null;
   const row = data[0];

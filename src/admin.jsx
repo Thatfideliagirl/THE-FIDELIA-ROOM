@@ -25,6 +25,7 @@ import { CouponsTab } from "./coupons.jsx";
 import { WaitlistTab } from "./waitlist.jsx";
 import { setApplicantAnswers } from "./lib/db.js";
 import { composeLink, composeManyLink, MAX_BCC_LINK } from "./lib/emailLink.js";
+import { manualEmail, openLinks } from "./lib/manualEmail.js";
 import { formatLikePrice, couponFromAnswers, fetchCoupons, routeOf, ROUTE_COUPON, ROUTE_PAYMENT, FIXCODE_PREFIX, interpretCode, isCouponApplicant } from "./lib/payments.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges, AnswerValue } from "./submissions.jsx";
 
@@ -110,14 +111,78 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
     </div>
   );
 }
-export function ApplicantsTab({ applicants, setApplicants, onRemove, students, setStudents, courses, cohorts, onAccept }) {
+function SendChoice({ ask, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.showModal?.(); }, []);
+  const pick = (byHand) => { onClose(); ask.run(byHand); };
+  return (
+    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }} className="modal-in" aria-label={ask.title} style={{ border: 0, padding: 0, margin: "auto", borderRadius: 22, width: "min(92vw, 460px)", color: "var(--ink)", background: "var(--card)" }}>
+      <div className="p-6 grid gap-3">
+        <div className="f-display text-[21px]" style={{ fontWeight: 600, lineHeight: 1.25 }}>{ask.title}</div>
+        <div className="text-[14px]" style={{ color: "var(--mut)" }}>{ask.note} How should the email go out?</div>
+        <button onClick={() => pick(false)} className="btn-primary rounded-xl px-5 py-3 text-left"><span className="block text-[16px]" style={{ fontWeight: 600 }}>Send it automatically</span><span className="block text-[13.5px]">Goes now, and uses one of your daily emails</span></button>
+        <button onClick={() => pick(true)} className="btn-soft rounded-xl px-5 py-3 text-left"><span className="block text-[16px]" style={{ fontWeight: 600 }}>Send it from my Gmail</span><span className="block text-[13.5px]">Opens in Gmail already written, and you press send</span></button>
+        <button onClick={onClose} className="text-[15px]" style={{ minHeight: 44, color: "var(--mut)" }}>Cancel</button>
+      </div>
+    </dialog>
+  );
+}
+// Emails written and ready to send from her own Gmail, one button each. Remembers on this
+// device which ones she has already opened, so she can stop and carry on later.
+const openedKey = "fj-gmail-opened";
+const readOpened = () => { try { return JSON.parse(localStorage.getItem(openedKey) || "{}"); } catch { return {}; } };
+function GmailQueue({ items, onClose }) {
+  const [opened, setOpened] = useState(readOpened);
+  const [copied, setCopied] = useState("");
+  function mark(id) { const next = { ...readOpened(), [id]: Date.now() }; try { localStorage.setItem(openedKey, JSON.stringify(next)); } catch { /* private window */ } setOpened(next); }
+  async function copy(it) { try { await navigator.clipboard.writeText(`${it.subject}\n\n${it.text}`); setCopied(it.id); setTimeout(() => setCopied(""), 2000); } catch { window.prompt("Copy this message:", it.text); } }
+  const left = items.filter((i) => !opened[i.id]).length;
+  return (
+    <div className="rounded-2xl p-5 mb-6" style={{ background: "var(--card)", border: "1.5px solid var(--accent)" }} role="region" aria-label="Emails to send from my Gmail">
+      <div className="flex items-start justify-between gap-3">
+        <div><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{items.length === 1 ? `${String(items[0].name).trim()}'s email is ready` : `${items.length} emails are ready`}</div>
+          <div className="text-[13.5px] mt-1" style={{ color: "var(--mut)" }}>{items.length === 1 ? "Open it, check it, then press send in your Gmail." : `${left} left to open. Open each one, press send in your Gmail, then come back for the next.`}</div></div>
+        <button onClick={onClose} aria-label="Close" style={{ width: 40, height: 40, display: "grid", placeItems: "center", flexShrink: 0 }}><X size={18} /></button>
+      </div>
+      <ul className="mt-3" style={{ listStyle: "none", padding: 0, margin: "12px 0 0", maxHeight: 520, overflowY: "auto" }}>
+        {items.map((it) => { const [main, other] = openLinks(it); const at = opened[it.id]; return (
+          <li key={it.id} className="py-3" style={{ borderTop: "1px solid var(--tint)" }}>
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="min-w-0" style={{ flex: "1 1 200px" }}><div className="text-[15px]" style={{ fontWeight: 600 }}>{String(it.name).trim()}</div><div className="text-[13px]" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{it.email}</div><div className="text-[13px]" style={{ color: at ? "#2F7D4F" : "var(--mut)", fontWeight: at ? 700 : 400 }}>{at ? `Opened ${formatDateTime(at)}` : it.what}</div></div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <a href={main.href} target={main.href.startsWith("https") ? "_blank" : undefined} rel="noreferrer" onClick={() => mark(it.id)} className={`${at ? "btn-soft" : "btn-primary"} rounded-lg px-4 text-[14px] inline-flex items-center gap-2`} style={{ minHeight: 44, textDecoration: "none", fontWeight: 600 }}><Mail size={16} /> {at ? "Open again" : main.label}</a>
+                {other && <a href={other.href} onClick={() => mark(it.id)} className="btn-soft rounded-lg px-4 text-[13px] inline-flex items-center" style={{ minHeight: 44, textDecoration: "none" }}>{other.label}</a>}
+                <button onClick={() => copy(it)} className="text-[13px] px-2" style={{ minHeight: 44, color: "var(--mut)" }}>{copied === it.id ? "Copied" : "Copy"}</button>
+              </div>
+            </div>
+          </li>); })}
+      </ul>
+    </div>
+  );
+}
+export function ApplicantsTab({ applicants, setApplicants, onRemove, students, setStudents, courses, cohorts, onAccept, brand = {} }) {
+  // Before any email goes out she is asked how: by the email service, or written for her own Gmail.
+  const [ask, setAsk] = useState(null); // { title, note, run(byHand) }
+  const [selecting, setSelecting] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [queue, setQueue] = useState(null);
+  const studentOf = (a) => (students || []).find((s) => s.email.toLowerCase() === a.email.toLowerCase());
+  const enrolmentOf = (a) => studentOf(a)?.enrollments.find((e) => e.courseId === a.courseId);
+  function gmailItem(kind, a, extra) {
+    const c = courses.find((x) => x.id === a.courseId);
+    const m = manualEmail(kind, { name: a.name, courseName: c?.title || "your course", price: c?.price, loginUrl: window.location.origin, ...extra }, brand);
+    return { id: `${kind}:${a.id}:${extra.accessCode || extra.couponCode || ""}`, name: a.name, email: a.email, what: kind.startsWith("acceptance") ? `Access code ${extra.accessCode}` : kind.endsWith("coupon") ? (extra.couponCode ? `Coupon ${extra.couponCode}` : "Coupon email, no code") : "Payment email", ...m };
+  }
+  const codeItem = (a, code) => gmailItem(isCouponApplicant(a, courses.find((x) => x.id === a.courseId)) ? "acceptance-coupon" : "acceptance", a, { accessCode: code });
+  const reviewItem = (a, mode, couponCode) => gmailItem(mode === "coupon" ? "application-reviewed-coupon" : "application-reviewed", a, { couponCode });
+  // Shows the prepared emails at the top of the page.
+  const showQueue = (items) => { setSelecting(false); setPicking(false); setQueue(items); setOpenId(null); setEmailNote(null); window.scrollTo({ top: 0 }); };
   const [openId, setOpenId] = useState(null); const [cohortInput, setCohortInput] = useState(cohorts[0]?.id);
   const [accepting, setAccepting] = useState(null);
   const [acceptError, setAcceptError] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   // Says plainly whether an email really went out (and why not, if it didn't).
   const [emailNote, setEmailNote] = useState(null);
-  const [resendArm, setResendArm] = useState(null);
   const [folder, setFolder] = useState("pending");
   const course = (id) => courses.find((c) => c.id === id);
   // Her coupons (readable only by her login) -- used to tell whether a code an applicant typed really works.
@@ -131,17 +196,17 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   // an initializer only ever runs once. This catches it up the first time
   // a real cohort shows up, without stomping on someone's own selection.
   useEffect(() => { if (!cohortInput && cohorts[0]?.id) setCohortInput(cohorts[0].id); }, [cohorts]);
-  async function accept(a) {
+  const accept = (a) => setAsk({ title: `Send ${String(a.name).trim()} their access code`, note: "Their code is made and they are accepted either way.", run: (byHand) => acceptNow(a, byHand) });
+  async function acceptNow(a, byHand) {
     setAccepting(a.id); setAcceptError("");
-    const r = await onAccept(a, cohortInput);
+    const r = await onAccept(a, cohortInput, { byHand });
     setAccepting(null);
     if (typeof r === "string") { setAcceptError(r); return; }
     setOpenId(null); window.scrollTo({ top: 0 });
-    if (r) setEmailNote(r.emailOk ? { ok: true, text: `Accepted ${r.name} ✓ — the access-code email was sent to ${r.email}.` } : { ok: false, text: `Accepted ${r.name}, but the email did NOT go out (${r.emailMessage || "unknown reason"}). Use "Resend access email" in the Decided list below once it's fixed.` });
+    if (r?.byHand) { showQueue([codeItem(a, r.code)]); return; }
+    if (r) setEmailNote(r.emailOk ? { ok: true, text: `Accepted ${r.name} ✓ — the access-code email was sent to ${r.email}.` } : { ok: false, text: `Accepted ${r.name}, but the email did NOT go out (${r.emailMessage || "unknown reason"}). Go to Decided and press "Send from my Gmail" beside their name.` });
   }
   async function resendAccess(a) {
-    if (resendArm !== a.id) { setResendArm(a.id); setTimeout(() => setResendArm((c) => c === a.id ? null : c), 4000); return; }
-    setResendArm(null);
     const stu = (students || []).find((s) => s.email.toLowerCase() === a.email.toLowerCase());
     const code = stu?.enrollments.find((e) => e.courseId === a.courseId)?.code;
     if (!code) { setEmailNote({ ok: false, text: `Couldn't find ${a.name}'s access code. Open them in Students to see or reissue it.` }); return; }
@@ -166,6 +231,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     };
     // One at a time: mark first, then email. In a bulk send: email first, so a person whose email
     // didn't go out stays in "New" and you can see exactly who is left.
+    if (opts.byHand) { await apply(); const it = reviewItem(a, mode, sendCode); if (!opts.silent) showQueue([it]); return it; }
     if (!opts.emailFirst) await apply();
     const out = await sendApplicationReviewedEmail({ email: a.email, name: a.name, courseName: course(a.courseId)?.title, price: course(a.courseId)?.price, couponCourse: mode === "coupon", couponCode: sendCode });
     if (opts.emailFirst && out?.ok) await apply();
@@ -177,8 +243,9 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   const [bulk, setBulk] = useState(null); // null | { phase: "confirm" } | { phase: "sending", i, total } | { phase: "done", sent, failed, notTried }
   const toggleSel = (id) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const selectedPeople = () => applicants.filter((a) => selected.has(a.id) && a.status === "pending");
-  async function bulkSend() {
-    const people = selectedPeople();
+  async function bulkSend(list, byHand = false) {
+    const people = Array.isArray(list) ? list : selectedPeople();
+    if (byHand) { const items = []; for (const a of people) items.push(await markReviewed(a, "coupon", { byHand: true, silent: true })); setSelected(new Set()); setBulk(null); showQueue(items); return; }
     setBulk({ phase: "sending", i: 0, total: people.length });
     const sent = [], failed = []; let strikes = 0, stoppedAt = -1;
     for (let k = 0; k < people.length; k++) {
@@ -202,7 +269,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   const reviewing = inCourse.filter((a) => a.status === "reviewed");
   const receipts = inCourse.filter((a) => a.status === "receipt");
   const resolved = inCourse.filter((a) => a.status === "accepted" || a.status === "declined");
-  const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onAccept: accept, onMarkReviewed: (x, mode) => { markReviewed(x, mode); setOpenId(null); }, onDecline: (x) => { decline(x); setOpenId(null); }, confirmDeleteId, setConfirmDeleteId };
+  const rowProps = { cohorts, cohortInput, setCohortInput, accepting, acceptError, onAccept: accept, onMarkReviewed: (x, mode) => setAsk({ title: `Send ${String(x.name).trim()} the ${mode === "coupon" ? "coupon" : "payment"} email`, note: "They are marked as reviewed either way.", run: (byHand) => { setOpenId(null); markReviewed(x, mode, { byHand }); } }), onDecline: (x) => { decline(x); setOpenId(null); }, confirmDeleteId, setConfirmDeleteId };
   // Folders, same idea as Submissions: she opens the one she's working on.
   const folders = [
     { key: "pending", label: "New", list: pending, empty: "No new applications." },
@@ -229,12 +296,13 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
     const first = [receipts, pending, reviewing].findIndex((l) => l.length > 0);
     if (first >= 0) setFolder(["receipt", "pending", "reviewed"][first]);
   }, [applicants.length]);
-  const pill = (f) => <button key={f.key} onClick={() => { setFolder(f.key); setSelected(new Set()); }} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: folder === f.key ? "var(--accent)" : "var(--tint)", color: folder === f.key ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{f.label}<span className="f-code text-[10px] px-1.5 rounded-full" style={{ background: folder === f.key ? "rgba(255,255,255,.22)" : "#fff" }}>{f.list.length}</span></button>;
   const openApp = openId ? applicants.find((x) => x.id === openId) : null;
   if (openApp && openApp.status !== "accepted" && openApp.status !== "declined") {
     return (
       <div className="max-w-[760px]">
         <button onClick={() => setOpenId(null)} className="flex items-center gap-1.5 text-[13px] mb-5" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to applicants</button>
+        {ask && <SendChoice ask={ask} onClose={() => setAsk(null)} />}
+        {(openApp.status === "reviewed" || openApp.status === "receipt") && <button onClick={() => { const i = couponInfoOf(openApp), m = routeOf(openApp.answers) || (isCouponApplicant(openApp, course(openApp.courseId)) ? "coupon" : "payment"); showQueue([reviewItem(openApp, m, m === "coupon" && i?.valid ? i.code : "")]); }} className="btn-soft rounded-lg px-4 text-[14px] mb-4 inline-flex items-center gap-2" style={{ minHeight: 44, fontWeight: 600 }}><Mail size={16} /> Send their review email from my Gmail</button>}
         <ApplicantRow key={openApp.id} page a={openApp} priorLines={priorLinesOf(openApp)} course={course(openApp.courseId)} open onToggleOpen={() => {}} onConfirmRemove={() => confirmRemove(openApp.id)} showMarkReviewed={openApp.status === "pending"} couponInfo={couponInfoOf(openApp)} {...rowProps} />
       </div>
     );
@@ -258,7 +326,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
               </div>
               {ready.length < people.length && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "#FBF3DC", color: "#6B5516" }}>{people.length - ready.length} of them have no working code. They still get the coupon email, but without a code in it, and they type their own on the page.</div>}
               {people.length > 45 && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "#FBF3DC", color: "#6B5516" }}>The free email plan allows about 100 emails a day, for everything FJ Room sends. If "Send me a copy" is ticked for this email, each person uses 2.</div>}
-              <div className="flex gap-3 flex-wrap"><button onClick={bulkSend} disabled={people.length === 0} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-50">Send {people.length} coupon {people.length === 1 ? "email" : "emails"} now</button><button onClick={() => setBulk(null)} className="btn-ghost rounded-lg px-5 py-2.5 text-[14px]">Cancel</button></div>
+              <div className="flex gap-3 flex-wrap"><button onClick={() => bulkSend()} disabled={people.length === 0} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-50">Send {people.length} automatically</button><button onClick={() => bulkSend(null, true)} disabled={people.length === 0} className="btn-soft rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-50" style={{ fontWeight: 600 }}>Write {people.length} for my Gmail</button><button onClick={() => setBulk(null)} className="btn-ghost rounded-lg px-5 py-2.5 text-[14px]">Cancel</button></div>
             </>); })()}
           {bulk.phase === "sending" && <div><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>Sending {bulk.i} of {bulk.total}…</div><div className="text-[13.5px] mt-1" style={{ color: "var(--mut)" }}>Please keep this page open until it finishes.</div><div className="rounded-full overflow-hidden mt-3" style={{ height: 8, background: "var(--tint)" }}><div style={{ width: `${Math.round((bulk.i / Math.max(1, bulk.total)) * 100)}%`, height: "100%", background: "var(--accent)", transition: "width .3s" }} /></div></div>}
           {bulk.phase === "done" && (
@@ -267,28 +335,41 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
               {bulk.sent.length > 0 && <><BulkNames title={`Sent (${bulk.sent.length})`} people={bulk.sent} color="#2F7D4F" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>They are now in "Awaiting payment", marked as confirming their place.</div></>}
               {bulk.failed.length > 0 && <><BulkNames title={`Did not go out (${bulk.failed.length})`} people={bulk.failed} color="#B04A3A" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>They are still in "New", so you can tick them and try again.</div></>}
               {bulk.notTried.length > 0 && <><BulkNames title={`Not tried yet (${bulk.notTried.length})`} people={bulk.notTried} color="#8A6A1F" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>I stopped after three failures in a row. Your daily email limit may be used up.</div></>}
+              {bulk.failed.length + bulk.notTried.length > 0 && <button onClick={() => bulkSend([...bulk.failed, ...bulk.notTried], true)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] mt-1 mr-3">Send these from my Gmail instead</button>}
               <button onClick={() => setBulk(null)} className="btn-soft rounded-lg px-5 py-2.5 text-[14px] mt-1">Close</button>
             </>)}
         </div>
       )}
-      <div className="flex items-center gap-2 flex-wrap mb-3">{folders.map(pill)}</div>
-      <label className="flex items-center gap-3 flex-wrap mb-5 text-[14px]" style={{ fontWeight: 600 }}>Course
-        <select value={courseFilter} onChange={(e) => { setCourseFilter(e.target.value); setSelected(new Set()); }} className="input-field rounded-lg px-3 text-[15px]" style={{ width: "auto", maxWidth: "100%", minHeight: 44, fontWeight: 500 }}>
-          {[{ id: "all", title: "All courses" }, ...courses].map((c) => { const n = applicants.filter((a) => (c.id === "all" || a.courseId === c.id) && folderHas(a)).length; return <option key={c.id} value={c.id}>{c.title} ({n})</option>; })}
-        </select>
-      </label>
-      {activeFolder.key !== "decided" && activeFolder.list.length === 0 && <div className="text-[15px] mb-8" style={{ color: "var(--mut2)" }}>{activeFolder.empty}</div>}
-      {activeFolder.key !== "decided" && activeFolder.list.length > 0 && (
-        <div className="rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
-          <span style={{ fontWeight: 600 }}>{selected.size > 0 ? `${selected.size} ticked` : "Tick people to email them together"}</span>
-          <button onClick={() => setSelected(new Set(activeFolder.list.map((a) => a.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Tick everyone here</button>
-          {canCoupon && <button onClick={() => setSelected(new Set(activeFolder.list.filter((a) => a.status === "pending" && couponInfoOf(a)?.valid).map((a) => a.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Tick everyone with a working code</button>}
+      {queue && <GmailQueue key={queue.map((q) => q.id).join()} items={queue} onClose={() => setQueue(null)} />}
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+        <button onClick={() => setPicking((v) => !v)} aria-expanded={picking} className="card rounded-xl px-4 text-left flex items-center gap-4 min-w-0" style={{ minHeight: 56, maxWidth: "100%" }}>
+          <span className="min-w-0"><span className="block text-[16px]" style={{ fontWeight: 600 }}>{activeFolder.label} <span style={{ color: "var(--mut)", fontWeight: 500 }}>({activeFolder.list.length})</span></span><span className="block text-[13px]" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{courseFilter === "all" ? "All courses" : course(courseFilter)?.title}</span></span>
+          <ChevronDown size={18} color="var(--mut)" style={{ flexShrink: 0, transform: picking ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+        </button>
+        {activeFolder.key !== "decided" && activeFolder.list.length > 0 && <button onClick={() => { setSelecting((v) => !v); setSelected(new Set()); }} className="btn-soft rounded-lg px-5 text-[14px]" style={{ minHeight: 46, fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button>}
+      </div>
+      {picking && (
+        <div className="card rounded-2xl p-5 mb-5 grid sm:grid-cols-2 gap-x-8 gap-y-5 modal-in" role="region" aria-label="Choose who to show">
+          {[{ t: "Show", items: folders.map((f) => ({ id: f.key, label: f.label, n: f.list.length, on: folder === f.key, go: () => setFolder(f.key) })) },
+            { t: "Course", items: [{ id: "all", title: "All courses" }, ...courses].map((c) => ({ id: c.id, label: c.title, n: applicants.filter((a) => (c.id === "all" || a.courseId === c.id) && folderHas(a)).length, on: courseFilter === c.id, go: () => setCourseFilter(c.id) })) }].map((g) => (
+            <div key={g.t} role="group" aria-label={g.t} className="min-w-0"><div className="text-[14px] mb-1.5 px-3" style={{ color: "var(--mut)" }}>{g.t}</div>
+              {g.items.map((x) => <button key={x.id} aria-pressed={x.on} onClick={() => { x.go(); setSelected(new Set()); }} className="w-full flex items-center justify-between gap-3 rounded-lg px-3 text-left text-[15px]" style={{ minHeight: 44, background: x.on ? "color-mix(in srgb, var(--accent) 12%, white)" : "transparent", color: x.on ? "var(--accent)" : undefined, fontWeight: x.on ? 700 : 500 }}><span className="min-w-0" style={{ overflowWrap: "anywhere" }}>{x.label}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{x.n}</span></button>)}
+            </div>))}
+          <div className="sm:col-span-2"><button onClick={() => setPicking(false)} className="btn-primary rounded-lg px-6 text-[14px]" style={{ minHeight: 46 }}>Show {activeFolder.list.length} {activeFolder.list.length === 1 ? "person" : "people"}</button></div>
+        </div>
+      )}
+      {ask && <SendChoice ask={ask} onClose={() => setAsk(null)} />}
+      {selecting && activeFolder.key !== "decided" && activeFolder.list.length > 0 && (
+        <div className="modal-in rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
+          <span style={{ fontWeight: 600 }}>{selected.size > 0 ? `${selected.size} selected` : "Choose people below"}</span>
+          <button onClick={() => setSelected(new Set(activeFolder.list.map((a) => a.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Select everyone here</button>
+          {canCoupon && <button onClick={() => setSelected(new Set(activeFolder.list.filter((a) => a.status === "pending" && couponInfoOf(a)?.valid).map((a) => a.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Everyone with a working code</button>}
           {selected.size > 0 && <><EmailMany people={applicants.filter((a) => selected.has(a.id))} />{canCoupon && selectedPeople().length > 0 && <button onClick={() => setBulk({ phase: "confirm" })} className="btn-primary rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Send coupon email to {selectedPeople().length}</button>}<button onClick={() => setSelected(new Set())} className="px-2 text-[13px]" style={{ color: "var(--mut)", minHeight: 40 }}>Clear</button></>}
         </div>
       )}
       {activeFolder.key !== "decided" && <div className="flex flex-col gap-3 mb-10">{activeFolder.list.map((a) => (
         <div key={a.id} className="flex items-center gap-3">
-        {<input type="checkbox" aria-label={`Tick ${a.name}`} checked={selected.has(a.id)} onChange={() => toggleSel(a.id)} style={{ width: 20, height: 20, flexShrink: 0 }} />}
+        {selecting && <input type="checkbox" aria-label={`Tick ${a.name}`} checked={selected.has(a.id)} onChange={() => toggleSel(a.id)} style={{ width: 20, height: 20, flexShrink: 0 }} />}
         <button onClick={() => { setOpenId(a.id); window.scrollTo({ top: 0 }); }} className="card rounded-2xl px-5 py-4 w-full text-left flex items-center justify-between gap-4 flex-wrap" style={{ transition: "box-shadow .15s", flex: 1, minWidth: 0 }}>
           <div className="min-w-0" style={{ flex: "1 1 260px" }}>
             <div className="text-[16px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{couponFromAnswers(a.answers) && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: couponInfoOf(a)?.valid ? "#E4F3E9" : "var(--tint)", color: couponInfoOf(a)?.valid ? "#2F7D4F" : "var(--mut)", fontWeight: 600 }}>Coupon {couponFromAnswers(a.answers)}{couponInfoOf(a)?.corrected && couponInfoOf(a).code ? ` → ${couponInfoOf(a).code}` : ""}{couponInfoOf(a) ? (couponInfoOf(a).valid ? ` · ${couponInfoOf(a).percent}% OFF` : " · NOT VALID") : ""}</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 600 }}>REAPPLIED · #{priorLinesOf(a).length + 1}</span>}</div>
@@ -305,12 +386,17 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
         </button>
         </div>
       ))}</div>}
+      {activeFolder.key === "decided" && (() => { const waiting = resolved.filter((a) => a.status === "accepted" && enrolmentOf(a)?.status === "awaiting-code" && enrolmentOf(a)?.code); return waiting.length > 0 && (
+        <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between gap-3 flex-wrap text-[14px]" style={{ background: "#FBF3DC", border: "1px solid var(--line)" }}>
+          <span style={{ color: "#6B5516" }}><strong>{waiting.length} accepted {waiting.length === 1 ? "person hasn't" : "people haven't"} used their access code yet.</strong> Some may already have the email.</span>
+          <button onClick={() => showQueue(waiting.map((a) => codeItem(a, enrolmentOf(a).code)))} className="btn-primary rounded-lg px-4 text-[14px]" style={{ minHeight: 44 }}>Write their access code {waiting.length === 1 ? "email" : "emails"}</button>
+        </div>); })()}
       {activeFolder.key === "decided" && (resolved.length === 0 ? <div className="text-[15px]" style={{ color: "var(--mut2)" }}>{activeFolder.empty}</div> : <div className="flex flex-col gap-2">{resolved.map((a) => (
         <div key={a.id} className="flex items-center justify-between gap-3 flex-wrap px-5 py-3 rounded-lg text-[14px]" style={{ background: "var(--tint)" }}>
           <span className="min-w-0">{a.name} <span className="text-[12px]" style={{ color: "var(--mut2)" }}>· {a.email}</span>{a.couponCode && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-2" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Coupon {a.couponCode} · {a.discountPercent}% OFF</span>}</span>
           <div className="flex items-center gap-4">
             <span className="f-code text-[10px]" style={{ color: a.status === "accepted" ? "var(--accent)" : "var(--mut2)" }}>{a.status.toUpperCase()}</span>
-            {a.status === "accepted" && <button onClick={() => resendAccess(a)} className="f-label text-[10.5px] px-3 py-1 rounded-full" style={{ background: resendArm === a.id ? "var(--accent)" : "#fff", color: resendArm === a.id ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{resendArm === a.id ? "Sure? Click to send" : "Resend access email"}</button>}
+            {a.status === "accepted" && <button onClick={() => { const code = enrolmentOf(a)?.code; if (!code) { resendAccess(a); return; } setAsk({ title: `Send ${String(a.name).trim()} their access code again`, note: `Their code is ${code}.`, run: (byHand) => byHand ? showQueue([codeItem(a, code)]) : resendAccess(a) }); }} className="text-[13px] px-3 rounded-full" style={{ background: "var(--card)", color: "var(--mut)", fontWeight: 600, minHeight: 38 }}>Send access code</button>}
             {confirmDeleteId === a.id ? (
               <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete?</span><button onClick={() => confirmRemove(a.id)} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut2)" }}>NO</button></div>
             ) : (
@@ -1435,6 +1521,7 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
   const [selected, setSelected] = useState(null);
   const [cohortFilter, setCohortFilter] = useState("all");
   const [graduatedOnly, setGraduatedOnly] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const [ticked, setTicked] = useState(() => new Set());
   const toggleTick = (id) => setTicked((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   function exportCsv() { const rows = [["Student ID", "Name", "Email", "Cohort", "Status", "Enrollments"], ...students.map((s) => [s.studentId, s.name, s.email, cohorts.find((c) => c.id === s.cohortId)?.name || "", s.accountStatus, s.enrollments.map((e) => courses.find((c) => c.id === e.courseId)?.title).join("; ")])]; const csv = rows.map((r) => r.join(",")).join("\n"); const blob = new Blob([csv], { type: "text/csv" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "fj-room-students.csv"; a.click(); URL.revokeObjectURL(url); }
@@ -1453,23 +1540,23 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
   if (selectedStudent) return <StudentDetail student={selectedStudent} applicant={selectedApplicant} setStudents={setStudents} courses={courses} cohorts={cohorts} tasks={tasks} onClose={() => setSelected(null)} onDelete={() => { onRemove(selectedStudent.id); setSelected(null); }} />;
   return (
     <>
-      <SectionHeader eyebrow="ROSTER" title="Students" action={<button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Export CSV</button>} />
+      <SectionHeader eyebrow="ROSTER" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Export CSV</button></div>} />
       <div className="flex items-center gap-2 mb-6 flex-wrap">
         <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--accent)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
         {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--accent)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
         <button onClick={() => setGraduatedOnly((g) => !g)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: graduatedOnly ? "var(--accent)" : "var(--tint)", color: graduatedOnly ? "#FAF6EC" : "var(--mut)" }}>Graduated students</button>
       </div>
-      {scopedStudents.length > 0 && <div className="rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
-        <span style={{ fontWeight: 600 }}>{scopedStudents.some((s) => ticked.has(s.id)) ? `${scopedStudents.filter((s) => ticked.has(s.id)).length} ticked` : "Tick people to email them together"}</span>
-        <button onClick={() => setTicked(new Set(scopedStudents.map((s) => s.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Tick everyone here</button>
+      {selecting && scopedStudents.length > 0 && <div className="modal-in rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
+        <span style={{ fontWeight: 600 }}>{scopedStudents.some((s) => ticked.has(s.id)) ? `${scopedStudents.filter((s) => ticked.has(s.id)).length} selected` : "Choose students below"}</span>
+        <button onClick={() => setTicked(new Set(scopedStudents.map((s) => s.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Select everyone here</button>
         <EmailMany people={scopedStudents.filter((s) => ticked.has(s.id))} />
         {ticked.size > 0 && <button onClick={() => setTicked(new Set())} className="px-2 text-[13px]" style={{ color: "var(--mut)", minHeight: 40 }}>Clear</button>}
       </div>}
       <div className="card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <div className="min-w-[680px]">
-            <div className="grid grid-cols-6 gap-x-5 pr-6 py-3 f-label text-[11px]" style={{ background: "var(--tint)", color: "var(--mut)", paddingLeft: 60 }}><div>STUDENT ID</div><div>NAME</div><div>COHORT</div><div>STATUS</div><div>COURSES</div><div>PROGRESS</div></div>
-            {scopedStudents.map((s) => { const graduated = isGraduated(s); return <div key={s.id} className="flex items-center" style={{ borderTop: "1px solid var(--tint)" }}><input type="checkbox" aria-label={`Tick ${s.name}`} checked={ticked.has(s.id)} onChange={() => toggleTick(s.id)} style={{ width: 20, height: 20, flexShrink: 0, marginLeft: 20 }} /><button onClick={() => setSelected(s.id)} className="w-full grid grid-cols-6 gap-x-5 pr-6 py-4 items-center text-[14px] text-left" style={{ paddingLeft: 20, minWidth: 0 }}><div className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.studentId}</div><div style={{ fontWeight: 600 }}>{s.name}</div><div style={{ color: "var(--ink2)" }}>{cohorts.find((c) => c.id === s.cohortId)?.name || "—"}</div><span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start tint-badge">{s.accountStatus.toUpperCase()}</span><div style={{ color: "var(--ink2)" }}>{s.enrollments.length}</div>{graduated ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Graduated</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>Still in training</span>}</button></div>; })}
+            <div className="grid grid-cols-6 gap-x-5 pr-6 py-3 f-label text-[11px]" style={{ background: "var(--tint)", color: "var(--mut)", paddingLeft: selecting ? 60 : 24 }}><div>STUDENT ID</div><div>NAME</div><div>COHORT</div><div>STATUS</div><div>COURSES</div><div>PROGRESS</div></div>
+            {scopedStudents.map((s) => { const graduated = isGraduated(s); return <div key={s.id} className="flex items-center" style={{ borderTop: "1px solid var(--tint)" }}>{selecting && <input type="checkbox" aria-label={`Tick ${s.name}`} checked={ticked.has(s.id)} onChange={() => toggleTick(s.id)} style={{ width: 20, height: 20, flexShrink: 0, marginLeft: 20 }} />}<button onClick={() => setSelected(s.id)} className="w-full grid grid-cols-6 gap-x-5 pr-6 py-4 items-center text-[14px] text-left" style={{ paddingLeft: selecting ? 20 : 24, minWidth: 0 }}><div className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.studentId}</div><div style={{ fontWeight: 600 }}>{s.name}</div><div style={{ color: "var(--ink2)" }}>{cohorts.find((c) => c.id === s.cohortId)?.name || "—"}</div><span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start tint-badge">{s.accountStatus.toUpperCase()}</span><div style={{ color: "var(--ink2)" }}>{s.enrollments.length}</div>{graduated ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Graduated</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>Still in training</span>}</button></div>; })}
             {scopedStudents.length === 0 && <div className="px-6 py-8 text-[13px]" style={{ color: "var(--mut2)" }}>No students match this filter yet.</div>}
           </div>
         </div>
@@ -3021,7 +3108,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
         {tab === "overview" && <OverviewTab courses={courses} students={students} applicants={applicants} tasks={tasks} cohorts={cohorts} setTab={setTab} />}
         {tab === "profile" && <AdminProfileTab adminProfile={adminProfile} setAdminProfile={setAdminProfile} />}
         {tab === "account" && teamAccess && <TeamAccountTab teamAccess={teamAccess} onUpdate={onUpdateTeamAccess} />}
-        {tab === "applicants" && <ApplicantsTab applicants={applicants} setApplicants={setApplicants} onRemove={onRemoveApplicant} students={students} setStudents={setStudents} courses={courses} cohorts={cohorts} onAccept={onAcceptApplicant} />}
+        {tab === "applicants" && <ApplicantsTab applicants={applicants} setApplicants={setApplicants} onRemove={onRemoveApplicant} students={students} setStudents={setStudents} courses={courses} cohorts={cohorts} onAccept={onAcceptApplicant} brand={brand} />}
         {tab === "cohorts" && <CohortsTab cohorts={cohorts} setCohorts={setCohorts} courses={courses} students={students} />}
         {tab === "courses" && <CoursesTab courses={courses} setCourses={setCourses} testimonials={testimonials} students={students} setStudents={setStudents} />}
         {tab === "meetings" && <AdminMeetingsTab courses={courses} setCourses={setCourses} cohorts={cohorts} students={students} />}
