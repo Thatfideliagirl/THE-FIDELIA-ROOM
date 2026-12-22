@@ -1,3 +1,4 @@
+import { sent } from "./lib/words.js";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Lock, CheckCircle2, Circle, ArrowRight, ArrowLeft, BookOpen, Users,
@@ -42,15 +43,15 @@ function ReceiptBlock({ a, course }) {
   const amount = a.amountDue != null ? (free ? "Free" : formatLikePrice(course?.price, Number(a.amountDue))) : "Check against the course fee";
   const row = (k, v) => <div className="flex justify-between gap-4 text-[13.5px] py-1"><span style={{ color: "var(--mut)" }}>{k}</span><strong style={{ textAlign: "right" }}>{v}</strong></div>;
   return (
-    <div className="rounded-xl p-4 mb-5" style={{ background: "#F2F7F4", border: "1px solid #CFE6D8" }}>
-      <div className="f-label text-[11px] mb-1.5" style={{ color: "#2F7D4F" }}>Payment</div>
+    <div className="rounded-xl p-4 mb-5" style={{ background: "#F2F7F4", border: "1px solid var(--good-bg)" }}>
+      <div className="f-label text-[11px] mb-1.5" style={{ color: "var(--good)" }}>Payment</div>
       {row("Amount they should have paid", amount)}
       {a.couponCode && row("Coupon used", `${a.couponCode} · ${a.discountPercent}% off`)}
       {a.receiptAt && row("Receipt sent", formatDateTime(a.receiptAt))}
-      {free ? <div className="text-[13px] mt-2" style={{ color: "#2F7D4F", fontWeight: 600 }}>100% coupon — no payment or receipt needed. Accept them when you're ready.</div>
+      {free ? <div className="text-[13px] mt-2" style={{ color: "var(--good)", fontWeight: 600 }}>100% coupon — no payment or receipt needed. Accept them when you're ready.</div>
         : a.receiptUrl ? (isPdf
           ? <a href={a.receiptUrl} target="_blank" rel="noreferrer" className="btn-primary inline-flex items-center gap-2 mt-3 rounded-lg px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}><FileText size={16} /> View receipt (PDF) ↗</a>
-          : <div className="mt-3"><a href={a.receiptUrl} target="_blank" rel="noreferrer" className="block"><img src={a.receiptUrl} alt="Payment receipt" style={{ maxWidth: "100%", maxHeight: 560, borderRadius: 12, border: "1px solid #CFE6D8", display: "block" }} /></a><a href={a.receiptUrl} target="_blank" rel="noreferrer" className="btn-soft inline-flex items-center gap-2 mt-3 rounded-lg px-5 py-2.5 text-[13.5px]" style={{ fontWeight: 600 }}>View receipt full size ↗</a></div>)
+          : <div className="mt-3"><a href={a.receiptUrl} target="_blank" rel="noreferrer" className="block"><img src={a.receiptUrl} alt="Payment receipt" style={{ maxWidth: "100%", maxHeight: 560, borderRadius: 12, border: "1px solid var(--good-bg)", display: "block" }} /></a><a href={a.receiptUrl} target="_blank" rel="noreferrer" className="btn-soft inline-flex items-center gap-2 mt-3 rounded-lg px-5 py-2.5 text-[13.5px]" style={{ fontWeight: 600 }}>View receipt full size ↗</a></div>)
           : <div className="text-[13px] mt-2" style={{ color: "var(--mut)" }}>No receipt uploaded yet.</div>}
     </div>
   );
@@ -83,7 +84,7 @@ function EmailMany({ people }) {
     <>
       {emails.length <= MAX_BCC_LINK
         ? <a href={composeManyLink(emails)} target="_blank" rel="noreferrer" className="btn-soft rounded-lg px-4 text-[13px] inline-flex items-center gap-2" style={{ minHeight: 40, textDecoration: "none", fontWeight: 600 }}><Mail size={15} /> Email {emails.length} in BCC</a>
-        : <span style={{ color: "#6B5516" }}>More than {MAX_BCC_LINK} people: copy the addresses and paste them into BCC.</span>}
+        : <span style={{ color: "var(--warn)" }}>More than {MAX_BCC_LINK} people: copy the addresses and paste them into BCC.</span>}
       <button onClick={copy} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>{copied ? "Copied" : `Copy ${emails.length} ${emails.length === 1 ? "address" : "addresses"}`}</button>
     </>
   );
@@ -92,9 +93,9 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
   const Head = page ? "div" : "button";
   return (
     <div className="card rounded-2xl p-6">
-      <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 600 }}>REAPPLIED · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--tint)", color: "var(--mut)", fontWeight: 600 }}>Awaiting payment</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="var(--mut2)" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
+      <Head className="w-full flex items-center justify-between" {...(page ? {} : { onClick: onToggleOpen })}><div className="text-left"><div className="text-[17px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{priorLines.length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Reapplied · #{priorLines.length + 1}</span>}{a.status === "reviewed" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--tint)", color: "var(--mut)", fontWeight: 600 }}>Awaiting payment</span>}{a.status === "receipt" && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>{a.discountPercent === 100 ? "Free · ready to accept" : "Receipt uploaded"}</span>}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{a.email} · applying to {course?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div></div>{!page && <ChevronDown size={18} color="var(--mut2)" style={{ transform: open ? "rotate(180deg)" : "none" }} />}</Head>
       {(open || page) && <div className="mt-4"><EmailButton email={a.email} name={a.name} /></div>}
-      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid var(--tint)" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "#FBF3DC", color: "#6B5516" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <>{couponInfo.corrected && <> That is not exactly one of your codes, but it matches <strong>{couponInfo.code}</strong>, so the coupon email will carry <strong>{couponInfo.code}</strong> and fill it in for them. </>} It is a valid coupon that covers the whole fee. Click <strong>send coupon email</strong> below — no fee, no account details.</> : <>{couponInfo.corrected && <> It matches your coupon <strong>{couponInfo.code}</strong>. </>} It is a valid coupon for {couponInfo.percent}% off. <strong>Send payment info</strong> is usually right — they still pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). You choose: <strong>send payment info</strong> (they pay normally) or <strong>send coupon email</strong> (they enter the right code themselves).</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>{q.toUpperCase()}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>{acceptError}</div>}
+      {(open || page) && <div className="mt-5 pt-5" style={{ borderTop: "1px solid var(--tint)" }}>{couponFromAnswers(a.answers) && a.status !== "receipt" && <div className="rounded-lg px-4 py-3 mb-4 text-[13.5px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>🎟 They entered the coupon code <strong>{couponFromAnswers(a.answers)}</strong> on the form.{couponInfo?.valid ? (couponInfo.percent === 100 ? <>{couponInfo.corrected && <> That is not exactly one of your codes, but it matches <strong>{couponInfo.code}</strong>, so the coupon email will carry <strong>{couponInfo.code}</strong> and fill it in for them. </>} It is a valid coupon that covers the whole fee. Click <strong>send coupon email</strong> below — no fee, no account details.</> : <>{couponInfo.corrected && <> It matches your coupon <strong>{couponInfo.code}</strong>. </>} It is a valid coupon for {couponInfo.percent}% off. <strong>Send payment info</strong> is usually right — they still pay the reduced fee.</>) : couponInfo ? <> <strong>This code does not work</strong> ({couponInfo.reason}). You choose: <strong>send payment info</strong> (they pay normally) or <strong>send coupon email</strong> (they enter the right code themselves).</> : <> It is checked when they reach the payment page.</>}</div>}{(a.status === "receipt" || a.couponCode) && <ReceiptBlock a={a} course={course} />}{priorLines.length > 0 && <div className="rounded-lg px-4 py-3 mb-4 text-[13px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}><strong>This person applied before:</strong>{priorLines.map((l, i) => <div key={i}>{l}</div>)}</div>}{(course?.applicationQuestions || []).map((q, i) => <div key={i} className="mb-3"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>{sent(q)}</div><div className="text-[14px]">{a.answers[i]}</div></div>)}{!a.studentRef && <div className="mt-4 mb-4" style={{ maxWidth: 220 }}><SelectF label="Cohort" value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} options={cohorts.map((c) => ({ value: c.id, label: c.name }))} /></div>}{accepting !== a.id && acceptError && <div className="text-[13px] mb-3" style={{ color: "var(--bad)" }}>{acceptError}</div>}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex gap-3 flex-wrap">
             <button disabled={accepting === a.id} onClick={() => onAccept(a)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{accepting === a.id ? "Accepting…" : "Accept & generate code"}</button>
@@ -102,9 +103,9 @@ function ApplicantRow({ a, priorLines = [], course, cohorts, cohortInput, setCoh
             <button onClick={() => onDecline(a)} className="btn-ghost rounded-lg px-5 py-2.5 text-[14px]">Decline</button>
           </div>
           {confirmDeleteId === a.id ? (
-            <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete this application?</span><button onClick={onConfirmRemove} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
+            <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete this application?</span><button onClick={onConfirmRemove} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
           ) : (
-            <button onClick={() => setConfirmDeleteId(a.id)} className="flex items-center gap-1.5 text-[12px]" style={{ color: "#B04A3A" }}><Trash2 size={14} /> Delete</button>
+            <button onClick={() => setConfirmDeleteId(a.id)} className="flex items-center gap-1.5 text-[12px]" style={{ color: "var(--bad)" }}><Trash2 size={14} /> Delete</button>
           )}
         </div>
       </div>}
@@ -148,7 +149,7 @@ function GmailQueue({ items, onClose }) {
         {items.map((it) => { const [main, other] = openLinks(it); const at = opened[it.id]; return (
           <li key={it.id} className="py-3" style={{ borderTop: "1px solid var(--tint)" }}>
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="min-w-0" style={{ flex: "1 1 200px" }}><div className="text-[15px]" style={{ fontWeight: 600 }}>{String(it.name).trim()}</div><div className="text-[13px]" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{it.email}</div><div className="text-[13px]" style={{ color: at ? "#2F7D4F" : "var(--mut)", fontWeight: at ? 700 : 400 }}>{at ? `Opened ${formatDateTime(at)}` : it.what}</div></div>
+              <div className="min-w-0" style={{ flex: "1 1 200px" }}><div className="text-[15px]" style={{ fontWeight: 600 }}>{String(it.name).trim()}</div><div className="text-[13px]" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{it.email}</div><div className="text-[13px]" style={{ color: at ? "var(--good)" : "var(--mut)", fontWeight: at ? 700 : 400 }}>{at ? `Opened ${formatDateTime(at)}` : it.what}</div></div>
               <div className="flex items-center gap-2 flex-wrap">
                 <a href={main.href} target={main.href.startsWith("https") ? "_blank" : undefined} rel="noreferrer" onClick={() => mark(it.id)} className={`${at ? "btn-soft" : "btn-primary"} rounded-lg px-4 text-[14px] inline-flex items-center gap-2`} style={{ minHeight: 44, textDecoration: "none", fontWeight: 600 }}><Mail size={16} /> {at ? "Open again" : main.label}</a>
                 {other && <a href={other.href} onClick={() => mark(it.id)} className="btn-soft rounded-lg px-4 text-[13px] inline-flex items-center" style={{ minHeight: 44, textDecoration: "none" }}>{other.label}</a>}
@@ -309,8 +310,8 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
   }
   return (
     <>
-      <SectionHeader eyebrow="REVIEW QUEUE" title="Applicants" />
-      {emailNote && <div className="rounded-xl px-5 py-3 mb-5 text-[14px] flex items-start justify-between gap-3" style={{ background: emailNote.ok ? "#E4F3E9" : "#FBEAE7", color: emailNote.ok ? "#2F7D4F" : "#B04A3A", fontWeight: 600 }}><span>{emailNote.text}</span><button onClick={() => setEmailNote(null)}><X size={14} /></button></div>}
+      <SectionHeader eyebrow="Review queue" title="Applicants" />
+      {emailNote && <div className="rounded-xl px-5 py-3 mb-5 text-[14px] flex items-start justify-between gap-3" style={{ background: emailNote.ok ? "var(--good-bg)" : "var(--bad-bg)", color: emailNote.ok ? "var(--good)" : "var(--bad)", fontWeight: 600 }}><span>{emailNote.text}</span><button onClick={() => setEmailNote(null)}><X size={14} /></button></div>}
       {bulk && (
         <div className="rounded-2xl p-5 mb-6" style={{ background: "var(--card)", border: "1.5px solid var(--accent)" }}>
           {bulk.phase === "confirm" && (() => { const people = selectedPeople(); const ready = people.filter((a) => couponInfoOf(a)?.valid); return (
@@ -321,20 +322,20 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
                 {people.map((a) => { const ci = couponInfoOf(a); return (
                   <div key={a.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13.5px]" style={{ borderBottom: "1px solid var(--tint)" }}>
                     <span className="min-w-0" style={{ overflowWrap: "anywhere" }}><strong>{a.name}</strong> <span style={{ color: "var(--mut2)" }}>· {a.email}</span></span>
-                    <span className="shrink-0 text-[12.5px]" style={{ fontWeight: 600, color: ci?.valid ? "#2F7D4F" : "#8A6A1F" }}>{ci?.valid ? (ci.corrected ? `${ci.typed} → ${ci.code}` : ci.code) : ci ? `${ci.typed || "code"}: no match` : "no code typed"}</span>
+                    <span className="shrink-0 text-[12.5px]" style={{ fontWeight: 600, color: ci?.valid ? "var(--good)" : "var(--warn)" }}>{ci?.valid ? (ci.corrected ? `${ci.typed} → ${ci.code}` : ci.code) : ci ? `${ci.typed || "code"}: no match` : "no code typed"}</span>
                   </div>); })}
               </div>
-              {ready.length < people.length && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "#FBF3DC", color: "#6B5516" }}>{people.length - ready.length} of them have no working code. They still get the coupon email, but without a code in it, and they type their own on the page.</div>}
-              {people.length > 45 && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "#FBF3DC", color: "#6B5516" }}>The free email plan allows about 100 emails a day, for everything FJ Room sends. If "Send me a copy" is ticked for this email, each person uses 2.</div>}
+              {ready.length < people.length && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>{people.length - ready.length} of them have no working code. They still get the coupon email, but without a code in it, and they type their own on the page.</div>}
+              {people.length > 45 && <div className="text-[13px] mb-3 rounded-lg px-3 py-2" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>The free email plan allows about 100 emails a day, for everything FJ Room sends. If "Send me a copy" is ticked for this email, each person uses 2.</div>}
               <div className="flex gap-3 flex-wrap"><button onClick={() => bulkSend()} disabled={people.length === 0} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-50">Send {people.length} automatically</button><button onClick={() => bulkSend(null, true)} disabled={people.length === 0} className="btn-soft rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-50" style={{ fontWeight: 600 }}>Write {people.length} for my Gmail</button><button onClick={() => setBulk(null)} className="btn-ghost rounded-lg px-5 py-2.5 text-[14px]">Cancel</button></div>
             </>); })()}
-          {bulk.phase === "sending" && <div><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>Sending {bulk.i} of {bulk.total}…</div><div className="text-[13.5px] mt-1" style={{ color: "var(--mut)" }}>Please keep this page open until it finishes.</div><div className="rounded-full overflow-hidden mt-3" style={{ height: 8, background: "var(--tint)" }}><div style={{ width: `${Math.round((bulk.i / Math.max(1, bulk.total)) * 100)}%`, height: "100%", background: "var(--accent)", transition: "width .3s" }} /></div></div>}
+          {bulk.phase === "sending" && <div><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>Sending {bulk.i} of {bulk.total}…</div><div className="text-[13.5px] mt-1" style={{ color: "var(--mut)" }}>Please keep this page open until it finishes.</div><div className="rounded-full overflow-hidden mt-3" style={{ height: 8, background: "var(--tint)" }}><div style={{ width: `${Math.round((bulk.i / Math.max(1, bulk.total)) * 100)}%`, height: "100%", background: "var(--fill)", transition: "width .3s" }} /></div></div>}
           {bulk.phase === "done" && (
             <>
               <div className="f-display text-[19px] mb-1" style={{ fontWeight: 600 }}>{bulk.sent.length} sent{bulk.failed.length ? `, ${bulk.failed.length} did not go out` : ""}.</div>
-              {bulk.sent.length > 0 && <><BulkNames title={`Sent (${bulk.sent.length})`} people={bulk.sent} color="#2F7D4F" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>They are now in "Awaiting payment", marked as confirming their place.</div></>}
-              {bulk.failed.length > 0 && <><BulkNames title={`Did not go out (${bulk.failed.length})`} people={bulk.failed} color="#B04A3A" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>They are still in "New", so you can tick them and try again.</div></>}
-              {bulk.notTried.length > 0 && <><BulkNames title={`Not tried yet (${bulk.notTried.length})`} people={bulk.notTried} color="#8A6A1F" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>I stopped after three failures in a row. Your daily email limit may be used up.</div></>}
+              {bulk.sent.length > 0 && <><BulkNames title={`Sent (${bulk.sent.length})`} people={bulk.sent} color="var(--good)" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>They are now in "Awaiting payment", marked as confirming their place.</div></>}
+              {bulk.failed.length > 0 && <><BulkNames title={`Did not go out (${bulk.failed.length})`} people={bulk.failed} color="var(--bad)" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>They are still in "New", so you can tick them and try again.</div></>}
+              {bulk.notTried.length > 0 && <><BulkNames title={`Not tried yet (${bulk.notTried.length})`} people={bulk.notTried} color="var(--warn)" /><div className="text-[13.5px] mb-3" style={{ color: "var(--mut)" }}>I stopped after three failures in a row. Your daily email limit may be used up.</div></>}
               {bulk.failed.length + bulk.notTried.length > 0 && <button onClick={() => bulkSend([...bulk.failed, ...bulk.notTried], true)} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] mt-1 mr-3">Send these from my Gmail instead</button>}
               <button onClick={() => setBulk(null)} className="btn-soft rounded-lg px-5 py-2.5 text-[14px] mt-1">Close</button>
             </>)}
@@ -353,7 +354,7 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
           {[{ t: "Show", items: folders.map((f) => ({ id: f.key, label: f.label, n: f.list.length, on: folder === f.key, go: () => setFolder(f.key) })) },
             { t: "Course", items: [{ id: "all", title: "All courses" }, ...courses].map((c) => ({ id: c.id, label: c.title, n: applicants.filter((a) => (c.id === "all" || a.courseId === c.id) && folderHas(a)).length, on: courseFilter === c.id, go: () => setCourseFilter(c.id) })) }].map((g) => (
             <div key={g.t} role="group" aria-label={g.t} className="min-w-0"><div className="text-[14px] mb-1.5 px-3" style={{ color: "var(--mut)" }}>{g.t}</div>
-              {g.items.map((x) => <button key={x.id} aria-pressed={x.on} onClick={() => { x.go(); setSelected(new Set()); }} className="w-full flex items-center justify-between gap-3 rounded-lg px-3 text-left text-[15px]" style={{ minHeight: 44, background: x.on ? "color-mix(in srgb, var(--accent) 12%, white)" : "transparent", color: x.on ? "var(--accent)" : undefined, fontWeight: x.on ? 700 : 500 }}><span className="min-w-0" style={{ overflowWrap: "anywhere" }}>{x.label}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{x.n}</span></button>)}
+              {g.items.map((x) => <button key={x.id} aria-pressed={x.on} onClick={() => { x.go(); setSelected(new Set()); }} className="w-full flex items-center justify-between gap-3 rounded-lg px-3 text-left text-[15px]" style={{ minHeight: 44, background: x.on ? "color-mix(in srgb, var(--accent) 12%, var(--card))" : "transparent", color: x.on ? "var(--accent)" : undefined, fontWeight: x.on ? 700 : 500 }}><span className="min-w-0" style={{ overflowWrap: "anywhere" }}>{x.label}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{x.n}</span></button>)}
             </div>))}
           <div className="sm:col-span-2"><button onClick={() => setPicking(false)} className="btn-primary rounded-lg px-6 text-[14px]" style={{ minHeight: 46 }}>Show {activeFolder.list.length} {activeFolder.list.length === 1 ? "person" : "people"}</button></div>
         </div>
@@ -372,14 +373,14 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
         {selecting && <input type="checkbox" aria-label={`Tick ${a.name}`} checked={selected.has(a.id)} onChange={() => toggleSel(a.id)} style={{ width: 20, height: 20, flexShrink: 0 }} />}
         <button onClick={() => { setOpenId(a.id); window.scrollTo({ top: 0 }); }} className="card rounded-2xl px-5 py-4 w-full text-left flex items-center justify-between gap-4 flex-wrap" style={{ transition: "box-shadow .15s", flex: 1, minWidth: 0 }}>
           <div className="min-w-0" style={{ flex: "1 1 260px" }}>
-            <div className="text-[16px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{couponFromAnswers(a.answers) && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: couponInfoOf(a)?.valid ? "#E4F3E9" : "var(--tint)", color: couponInfoOf(a)?.valid ? "#2F7D4F" : "var(--mut)", fontWeight: 600 }}>Coupon {couponFromAnswers(a.answers)}{couponInfoOf(a)?.corrected && couponInfoOf(a).code ? ` → ${couponInfoOf(a).code}` : ""}{couponInfoOf(a) ? (couponInfoOf(a).valid ? ` · ${couponInfoOf(a).percent}% OFF` : " · NOT VALID") : ""}</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 600 }}>REAPPLIED · #{priorLinesOf(a).length + 1}</span>}</div>
+            <div className="text-[16px]" style={{ fontWeight: 600 }}>{a.name} {a.studentRef && <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">Existing student</span>}{couponFromAnswers(a.answers) && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: couponInfoOf(a)?.valid ? "var(--good-bg)" : "var(--tint)", color: couponInfoOf(a)?.valid ? "var(--good)" : "var(--mut)", fontWeight: 600 }}>Coupon {couponFromAnswers(a.answers)}{couponInfoOf(a)?.corrected && couponInfoOf(a).code ? ` → ${couponInfoOf(a).code}` : ""}{couponInfoOf(a) ? (couponInfoOf(a).valid ? ` · ${couponInfoOf(a).percent}% OFF` : " · NOT VALID") : ""}</span>}{priorLinesOf(a).length > 0 && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-1" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Reapplied · #{priorLinesOf(a).length + 1}</span>}</div>
             <div className="text-[13px] mt-0.5" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{a.email} · {course(a.courseId)?.title}{a.createdAt && <> · applied {formatDateTime(a.createdAt)}</>}</div>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            {a.status === "receipt" && a.amountDue != null && <span className="text-[13px]" style={{ fontWeight: 600, color: "#2F7D4F" }}>{a.discountPercent === 100 ? "Free" : formatLikePrice(course(a.courseId)?.price, Number(a.amountDue))}{a.couponCode ? ` · ${a.couponCode}` : ""}</span>}
-            {a.status === "reviewed" && a.openedAt && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Opened the page</span>}
-            {a.status === "reviewed" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)", fontWeight: 600 }}>{(routeOf(a.answers) === "coupon" || (routeOf(a.answers) !== "payment" && couponInfoOf(a)?.valid && couponInfoOf(a)?.percent === 100)) ? "CONFIRMING THEIR PLACE" : "AWAITING PAYMENT"}</span>}
-            {a.status === "receipt" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>{a.discountPercent === 100 ? "FREE · READY TO ACCEPT" : "RECEIPT UPLOADED"}</span>}
+            {a.status === "receipt" && a.amountDue != null && <span className="text-[13px]" style={{ fontWeight: 600, color: "var(--good)" }}>{a.discountPercent === 100 ? "Free" : formatLikePrice(course(a.courseId)?.price, Number(a.amountDue))}{a.couponCode ? ` · ${a.couponCode}` : ""}</span>}
+            {a.status === "reviewed" && a.openedAt && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Opened the page</span>}
+            {a.status === "reviewed" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)", fontWeight: 600 }}>{(routeOf(a.answers) === "coupon" || (routeOf(a.answers) !== "payment" && couponInfoOf(a)?.valid && couponInfoOf(a)?.percent === 100)) ? "Confirming their place" : "Awaiting payment"}</span>}
+            {a.status === "receipt" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>{a.discountPercent === 100 ? "Free · ready to accept" : "Receipt uploaded"}</span>}
             {a.status === "pending" && <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge" style={{ fontWeight: 600 }}>New</span>}
             <ChevronRight size={18} color="var(--mut2)" />
           </div>
@@ -387,20 +388,20 @@ export function ApplicantsTab({ applicants, setApplicants, onRemove, students, s
         </div>
       ))}</div>}
       {activeFolder.key === "decided" && (() => { const waiting = resolved.filter((a) => a.status === "accepted" && enrolmentOf(a)?.status === "awaiting-code" && enrolmentOf(a)?.code); return waiting.length > 0 && (
-        <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between gap-3 flex-wrap text-[14px]" style={{ background: "#FBF3DC", border: "1px solid var(--line)" }}>
-          <span style={{ color: "#6B5516" }}><strong>{waiting.length} accepted {waiting.length === 1 ? "person hasn't" : "people haven't"} used their access code yet.</strong> Some may already have the email.</span>
+        <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between gap-3 flex-wrap text-[14px]" style={{ background: "var(--warn-bg)", border: "1px solid var(--line)" }}>
+          <span style={{ color: "var(--warn)" }}><strong>{waiting.length} accepted {waiting.length === 1 ? "person hasn't" : "people haven't"} used their access code yet.</strong> Some may already have the email.</span>
           <button onClick={() => showQueue(waiting.map((a) => codeItem(a, enrolmentOf(a).code)))} className="btn-primary rounded-lg px-4 text-[14px]" style={{ minHeight: 44 }}>Write their access code {waiting.length === 1 ? "email" : "emails"}</button>
         </div>); })()}
       {activeFolder.key === "decided" && (resolved.length === 0 ? <div className="text-[15px]" style={{ color: "var(--mut2)" }}>{activeFolder.empty}</div> : <div className="flex flex-col gap-2">{resolved.map((a) => (
         <div key={a.id} className="flex items-center justify-between gap-3 flex-wrap px-5 py-3 rounded-lg text-[14px]" style={{ background: "var(--tint)" }}>
-          <span className="min-w-0">{a.name} <span className="text-[12px]" style={{ color: "var(--mut2)" }}>· {a.email}</span>{a.couponCode && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-2" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Coupon {a.couponCode} · {a.discountPercent}% OFF</span>}</span>
+          <span className="min-w-0">{a.name} <span className="text-[12px]" style={{ color: "var(--mut2)" }}>· {a.email}</span>{a.couponCode && <span className="f-code text-[10px] px-2 py-0.5 rounded-full ml-2" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Coupon {a.couponCode} · {a.discountPercent}% OFF</span>}</span>
           <div className="flex items-center gap-4">
-            <span className="f-code text-[10px]" style={{ color: a.status === "accepted" ? "var(--accent)" : "var(--mut2)" }}>{a.status.toUpperCase()}</span>
+            <span className="f-code text-[10px]" style={{ color: a.status === "accepted" ? "var(--accent)" : "var(--mut2)" }}>{sent(a.status)}</span>
             {a.status === "accepted" && <button onClick={() => { const code = enrolmentOf(a)?.code; if (!code) { resendAccess(a); return; } setAsk({ title: `Send ${String(a.name).trim()} their access code again`, note: `Their code is ${code}.`, run: (byHand) => byHand ? showQueue([codeItem(a, code)]) : resendAccess(a) }); }} className="text-[13px] px-3 rounded-full" style={{ background: "var(--card)", color: "var(--mut)", fontWeight: 600, minHeight: 38 }}>Send access code</button>}
             {confirmDeleteId === a.id ? (
-              <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete?</span><button onClick={() => confirmRemove(a.id)} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut2)" }}>NO</button></div>
+              <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete?</span><button onClick={() => confirmRemove(a.id)} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut2)" }}>NO</button></div>
             ) : (
-              <button onClick={() => setConfirmDeleteId(a.id)}><Trash2 size={14} color="#B04A3A" /></button>
+              <button onClick={() => setConfirmDeleteId(a.id)}><Trash2 size={14} color="var(--bad)" /></button>
             )}
           </div>
         </div>
@@ -420,12 +421,12 @@ export function CohortsTab({ cohorts, setCohorts, courses, students }) {
   function toggleUnlock(cohortId, courseId) { setCohorts((prev) => prev.map((c) => { if (c.id !== cohortId) return c; const u = c.unlockedCourseIds || []; return { ...c, unlockedCourseIds: u.includes(courseId) ? u.filter((x) => x !== courseId) : [...u, courseId] }; })); }
   return (
     <>
-      <SectionHeader eyebrow="MANAGE" title="Cohorts" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New cohort</button>} />
+      <SectionHeader eyebrow="Manage" title="Cohorts" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New cohort</button>} />
       {showAdd && (
         <div className="card rounded-xl p-6 mb-6 flex flex-col gap-3">
           <Field label="Cohort name" value={name} onChange={(e) => setName(e.target.value)} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Field label="Start date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /><Field label="End date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>
-          <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Courses available in this cohort</div><div className="flex flex-wrap gap-2">{courses.map((c) => <button key={c.id} onClick={() => toggleCourse(c.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: courseIds.includes(c.id) ? "var(--accent)" : "var(--tint)", color: courseIds.includes(c.id) ? "#FAF6EC" : "var(--mut)" }}>{c.title}</button>)}</div></div>
+          <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Courses available in this cohort</div><div className="flex flex-wrap gap-2">{courses.map((c) => <button key={c.id} onClick={() => toggleCourse(c.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: courseIds.includes(c.id) ? "var(--fill)" : "var(--tint)", color: courseIds.includes(c.id) ? "#FAF6EC" : "var(--mut)" }}>{c.title}</button>)}</div></div>
           <button onClick={add} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] self-start">Create cohort</button>
         </div>
       )}
@@ -436,22 +437,22 @@ export function CohortsTab({ cohorts, setCohorts, courses, students }) {
           <div key={co.id} className="card rounded-2xl p-6">
             <button className="w-full flex items-center justify-between" onClick={() => setOpenId(openId === co.id ? null : co.id)}>
               <div className="text-left"><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{co.name}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{members.length} students · {co.courseIds.length} courses · {co.startDate} to {co.endDate}</div></div>
-              <div className="flex items-center gap-3"><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{co.status.toUpperCase()}</span><ChevronDown size={18} color="var(--mut2)" style={{ transform: openId === co.id ? "rotate(180deg)" : "none" }} /></div>
+              <div className="flex items-center gap-3"><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sent(co.status)}</span><ChevronDown size={18} color="var(--mut2)" style={{ transform: openId === co.id ? "rotate(180deg)" : "none" }} /></div>
             </button>
             {openId === co.id && !isEditing && (
               <div className="mt-6 pt-6" style={{ borderTop: "1px solid var(--tint)" }}>
                 <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Courses — click to lock/unlock lectures</div>
-                <div className="flex flex-wrap gap-2 mb-6">{co.courseIds.map((cid) => { const unlocked = (co.unlockedCourseIds || []).includes(cid); return <button key={cid} onClick={() => toggleUnlock(co.id, cid)} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1.5" style={{ background: unlocked ? "var(--accent)" : "var(--tint)", color: unlocked ? "#FAF6EC" : "var(--mut)" }}>{unlocked ? <Eye size={11} /> : <Lock size={11} />} {courses.find((c) => c.id === cid)?.title}</button>; })}</div>
+                <div className="flex flex-wrap gap-2 mb-6">{co.courseIds.map((cid) => { const unlocked = (co.unlockedCourseIds || []).includes(cid); return <button key={cid} onClick={() => toggleUnlock(co.id, cid)} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1.5" style={{ background: unlocked ? "var(--fill)" : "var(--tint)", color: unlocked ? "#FAF6EC" : "var(--mut)" }}>{unlocked ? <Eye size={11} /> : <Lock size={11} />} {courses.find((c) => c.id === cid)?.title}</button>; })}</div>
                 <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Call sheet — members</div>
                 <div className="flex flex-col gap-2 mb-4">{members.map((s) => <div key={s.id} className="flex items-center justify-between px-4 py-2.5 rounded-lg text-[13px]" style={{ background: "var(--panel)" }}><span style={{ fontWeight: 600 }}>{s.name}</span><span className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.enrollments.length} enrollment{s.enrollments.length !== 1 ? "s" : ""}</span></div>)}{members.length === 0 && <div className="text-[13px]" style={{ color: "var(--mut2)" }}>No members yet.</div>}</div>
-                <div className="flex items-center gap-4"><button onClick={() => startEdit(co)} className="text-[12px] accent-text flex items-center gap-1.5" style={{ fontWeight: 600 }}><Pencil size={12} /> Edit cohort</button><button onClick={() => remove(co.id)} className="text-[12px]" style={{ color: "#B04A3A" }}>Delete cohort</button></div>
+                <div className="flex items-center gap-4"><button onClick={() => startEdit(co)} className="text-[12px] accent-text flex items-center gap-1.5" style={{ fontWeight: 600 }}><Pencil size={12} /> Edit cohort</button><button onClick={() => remove(co.id)} className="text-[12px]" style={{ color: "var(--bad)" }}>Delete cohort</button></div>
               </div>
             )}
             {isEditing && (
               <div className="mt-6 pt-6 flex flex-col gap-3" style={{ borderTop: "1px solid var(--tint)" }}>
                 <Field label="Cohort name" value={name} onChange={(e) => setName(e.target.value)} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Field label="Start date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /><Field label="End date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>
-                <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Courses available in this cohort</div><div className="flex flex-wrap gap-2">{courses.map((c) => <button key={c.id} onClick={() => toggleCourse(c.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: courseIds.includes(c.id) ? "var(--accent)" : "var(--tint)", color: courseIds.includes(c.id) ? "#FAF6EC" : "var(--mut)" }}>{c.title}</button>)}</div></div>
+                <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Courses available in this cohort</div><div className="flex flex-wrap gap-2">{courses.map((c) => <button key={c.id} onClick={() => toggleCourse(c.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: courseIds.includes(c.id) ? "var(--fill)" : "var(--tint)", color: courseIds.includes(c.id) ? "#FAF6EC" : "var(--mut)" }}>{c.title}</button>)}</div></div>
                 <div className="flex items-center gap-3"><button onClick={saveEdit} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">Save changes</button><button onClick={() => setEditingId(null)} className="text-[13px]" style={{ color: "var(--mut2)" }}>Cancel</button></div>
               </div>
             )}
@@ -489,10 +490,10 @@ function MeetingsEditor({ meetings, setMeetings }) {
             <Field label="Date" type="date" value={mt.date ? mt.date.split("T")[0] : ""} onChange={(e) => updateMeetingDatePart(i, "date", e.target.value)} />
             <Field label="Time" type="time" value={mt.date && mt.date.includes("T") ? mt.date.split("T")[1] : ""} onChange={(e) => updateMeetingDatePart(i, "time", e.target.value)} />
             <Field label="Meeting link" value={mt.link} onChange={(e) => updateMeeting(i, "link", e.target.value)} placeholder="https://…" />
-            <button onClick={() => removeMeeting(i)} className="mb-2.5"><Trash2 size={16} color="#B04A3A" /></button>
+            <button onClick={() => removeMeeting(i)} className="mb-2.5"><Trash2 size={16} color="var(--bad)" /></button>
           </div>
           <div className="pt-3" style={{ borderTop: "1px dashed var(--line)" }}>
-            <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>VIRTUAL RECORDING (after class, if there is one)</div>
+            <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>Virtual recording (after class, if there is one)</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
               <Field label="Recording link" value={mt.recordingLink || ""} onChange={(e) => updateMeeting(i, "recordingLink", e.target.value)} placeholder="https://…" />
               <FileField label="Or upload a document (minutes, transcript)" value={mt.recordingFile || null} onChange={(v) => updateMeeting(i, "recordingFile", v)} accept=".pdf,.doc,.docx,.txt" />
@@ -531,18 +532,18 @@ function ReassignPanel({ course, module, students, setStudents }) {
     setDone(`Reassigned to ${picked.length} student${picked.length === 1 ? "" : "s"} — ${sent} emailed${sent < picked.length ? ` (${picked.length - sent} couldn't be emailed; they still see it in the app)` : ""}.`);
     setPicked([]); touched.current = true; setTimeout(() => setDone(""), 9000);
   }
-  const rowEl = ({ s }, note) => <label key={s.id} className="flex items-center gap-2.5 text-[14px] cursor-pointer rounded-lg px-3 py-2" style={{ background: picked.includes(s.id) ? "color-mix(in srgb, var(--accent) 10%, white)" : "var(--panel)", border: "1px solid var(--line)" }}><input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /> <strong>{s.name}</strong> <span className="text-[12px]" style={{ color: "var(--mut2)" }}>· {note}</span></label>;
+  const rowEl = ({ s }, note) => <label key={s.id} className="flex items-center gap-2.5 text-[14px] cursor-pointer rounded-lg px-3 py-2" style={{ background: picked.includes(s.id) ? "color-mix(in srgb, var(--accent) 10%, var(--card))" : "var(--panel)", border: "1px solid var(--line)" }}><input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /> <strong>{s.name}</strong> <span className="text-[12px]" style={{ color: "var(--mut2)" }}>· {note}</span></label>;
   return (
     <div className="card rounded-2xl p-7 flex flex-col gap-3 mb-6">
       <div className="f-display text-[18px]" style={{ fontWeight: 600 }}>Reassign this quick check</div>
       <div className="text-[13.5px]" style={{ color: "var(--mut)", lineHeight: 1.6 }}>Changed the quick check after some students had already passed it? Tick the ones who should do the new version. They keep their progress and every later module stays unlocked. <strong>Each person you reassign gets an email and an in-app notice straight away.</strong> Save your changes above first.</div>
       {eligible.length === 0 ? <div className="text-[13px]" style={{ color: "var(--mut2)" }}>Everyone who passed this module has already been reassigned.</div> : (
         <>
-          {edited > 0 && <div className="f-label text-[11px]" style={{ color: "#8A6A1F" }}>Passed before your changes ({before.length}) — these need the new version</div>}
+          {edited > 0 && <div className="f-label text-[11px]" style={{ color: "var(--warn)" }}>Passed before your changes ({before.length}) — these need the new version</div>}
           <div className="flex flex-col gap-1.5">{before.length === 0 ? <div className="text-[13px]" style={{ color: "var(--mut2)" }}>Nobody passed it before your changes.</div> : before.map((r) => rowEl(r, "passed this module"))}</div>
           {after.length > 0 && <><div className="f-label text-[11px] mt-2" style={{ color: "var(--mut)" }}>Passed after your changes ({after.length}) — they already saw the new version</div><div className="flex flex-col gap-1.5">{after.map((r) => rowEl(r, "passed after your change"))}</div></>}
           <div className="flex items-center gap-4 flex-wrap"><button onClick={() => { touched.current = true; setPicked(picked.length === eligible.length ? [] : eligible.map((r) => r.s.id)); }} className="text-[12.5px]" style={{ color: "var(--accent)", fontWeight: 600 }}>{picked.length === eligible.length ? "Clear all" : `Tick everyone (${eligible.length})`}</button></div>
-          {picked.length > 30 && <div className="text-[12.5px]" style={{ color: "#B2572B" }}>That's {picked.length} emails — the free email plan allows about 100 a day.</div>}
+          {picked.length > 30 && <div className="text-[12.5px]" style={{ color: "var(--warn)" }}>That's {picked.length} emails — the free email plan allows about 100 a day.</div>}
           <div className="flex items-center gap-3 flex-wrap"><button disabled={picked.length === 0} onClick={go} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] disabled:opacity-40">Reassign &amp; email {picked.length || "…"} {picked.length === 1 ? "student" : "students"}</button>{done && <span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>{done}</span>}</div>
         </>
       )}
@@ -602,9 +603,9 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <button onClick={onBack} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to {course.title}</button>
         {confirmDelete ? (
-          <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete this module? Student progress on it is lost.</span><button onClick={deleteModuleNow} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmDelete(false)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
+          <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete this module? Student progress on it is lost.</span><button onClick={deleteModuleNow} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmDelete(false)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
         ) : (
-          <button onClick={() => setConfirmDelete(true)} className="btn-soft rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "#B04A3A" }}><Trash2 size={13} /> Delete module</button>
+          <button onClick={() => setConfirmDelete(true)} className="btn-soft rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "var(--bad)" }}><Trash2 size={13} /> Delete module</button>
         )}
       </div>
       <div className="card rounded-2xl p-7 flex flex-col gap-4 mb-6">
@@ -620,7 +621,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
         <div className="flex flex-col gap-3">
           {resourceFiles.map((r, i) => (
             <div key={r.id} className="rounded-xl p-4 flex flex-col gap-2.5" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
-              <div className="flex items-center justify-between"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Resource {i + 1}</div><button onClick={() => removeResourceFile(i)}><Trash2 size={14} color="#B04A3A" /></button></div>
+              <div className="flex items-center justify-between"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Resource {i + 1}</div><button onClick={() => removeResourceFile(i)}><Trash2 size={14} color="var(--bad)" /></button></div>
               <Field label="Title (shown to students instead of the filename)" value={r.label} onChange={(e) => updateResourceFile(i, { label: e.target.value })} placeholder="e.g. Client Onboarding Checklist" />
               <FileField label="File" value={r.file} onChange={(file) => updateResourceFile(i, { file })} />
             </div>
@@ -642,7 +643,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
         <div className="flex flex-col gap-3">
           {videos.map((v, i) => (
             <div key={v.id} className="rounded-xl p-4 flex flex-col gap-2.5" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
-              <div className="flex items-center justify-between"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Video {i + 1}</div><button onClick={() => removeVideo(i)}><Trash2 size={14} color="#B04A3A" /></button></div>
+              <div className="flex items-center justify-between"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Video {i + 1}</div><button onClick={() => removeVideo(i)}><Trash2 size={14} color="var(--bad)" /></button></div>
               <Field label="Label (optional)" value={v.label} onChange={(e) => updateVideo(i, { label: e.target.value })} placeholder="e.g. How to set up your calendar" />
               <Field label="Video link (YouTube, Loom, etc. — optional if uploading a file below)" value={v.url} onChange={(e) => updateVideo(i, { url: e.target.value })} placeholder="https://…" />
               <FileField label="Or upload a video file" value={v.file} onChange={(file) => updateVideo(i, { file })} accept="video/*" />
@@ -658,7 +659,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
         {testType === "multiple-choice" && (
           <div>
             <Field label="Pass score to unlock next (%)" type="number" value={passPct} onChange={(e) => setPassPct(e.target.value)} />
-            <div className="mt-4 flex flex-col gap-4">{quiz.map((q, qi) => <div key={qi} className="rounded-xl p-4" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><div className="flex items-center justify-between mb-2"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Question {qi + 1}</div><button onClick={() => removeQ(qi)}><Trash2 size={14} color="#B04A3A" /></button></div><Field label="Question" value={q.q} onChange={(e) => updateQ(qi, "q", e.target.value)} /><div className="mt-3"><Field label="Time limit for this question, in minutes (optional)" type="number" min={0} step={0.5} value={q.timeLimitMin ?? (q.timeLimit ? q.timeLimit / 60 : "")} onChange={(e) => setQuiz((qs) => qs.map((x, i) => i !== qi ? x : { ...x, timeLimitMin: e.target.value, timeLimit: e.target.value !== "" && Number(e.target.value) > 0 ? Math.round(Number(e.target.value) * 60) : null }))} placeholder="Leave empty for no timer" /></div><div className="mt-3 flex flex-col gap-2">{q.options.map((o, oi) => <div key={oi} className="flex items-center gap-2"><input type="radio" checked={q.correct === oi} onChange={() => updateQ(qi, "correct", oi)} /><input className="input-field rounded-lg px-3 py-2 text-[13px]" placeholder={`Option ${oi + 1}`} value={o} onChange={(e) => updateOpt(qi, oi, e.target.value)} /></div>)}</div></div>)}<button onClick={addQuestion} className="text-[13px] accent-text flex items-center gap-1.5 self-start" style={{ fontWeight: 600 }}><Plus size={14} /> Add question</button>{quiz.some((q) => Number(q.timeLimit) > 0) && <div className="rounded-lg px-4 py-3 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516", lineHeight: 1.6 }}><strong>Timed quick check — total time {fmtMinutes(quiz.reduce((a, q) => a + (Number(q.timeLimit) || 0), 0))}</strong> ({quiz.filter((q) => Number(q.timeLimit) > 0).length} of {quiz.length} questions timed). Students see the questions one at a time and get 3 attempts.</div>}</div>
+            <div className="mt-4 flex flex-col gap-4">{quiz.map((q, qi) => <div key={qi} className="rounded-xl p-4" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><div className="flex items-center justify-between mb-2"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Question {qi + 1}</div><button onClick={() => removeQ(qi)}><Trash2 size={14} color="var(--bad)" /></button></div><Field label="Question" value={q.q} onChange={(e) => updateQ(qi, "q", e.target.value)} /><div className="mt-3"><Field label="Time limit for this question, in minutes (optional)" type="number" min={0} step={0.5} value={q.timeLimitMin ?? (q.timeLimit ? q.timeLimit / 60 : "")} onChange={(e) => setQuiz((qs) => qs.map((x, i) => i !== qi ? x : { ...x, timeLimitMin: e.target.value, timeLimit: e.target.value !== "" && Number(e.target.value) > 0 ? Math.round(Number(e.target.value) * 60) : null }))} placeholder="Leave empty for no timer" /></div><div className="mt-3 flex flex-col gap-2">{q.options.map((o, oi) => <div key={oi} className="flex items-center gap-2"><input type="radio" checked={q.correct === oi} onChange={() => updateQ(qi, "correct", oi)} /><input className="input-field rounded-lg px-3 py-2 text-[13px]" placeholder={`Option ${oi + 1}`} value={o} onChange={(e) => updateOpt(qi, oi, e.target.value)} /></div>)}</div></div>)}<button onClick={addQuestion} className="text-[13px] accent-text flex items-center gap-1.5 self-start" style={{ fontWeight: 600 }}><Plus size={14} /> Add question</button>{quiz.some((q) => Number(q.timeLimit) > 0) && <div className="rounded-lg px-4 py-3 text-[13px]" style={{ background: "var(--warn-bg)", color: "var(--warn)", lineHeight: 1.6 }}><strong>Timed quick check — total time {fmtMinutes(quiz.reduce((a, q) => a + (Number(q.timeLimit) || 0), 0))}</strong> ({quiz.filter((q) => Number(q.timeLimit) > 0).length} of {quiz.length} questions timed). Students see the questions one at a time and get 3 attempts.</div>}</div>
           </div>
         )}
         {(testType === "written" || testType === "file-upload" || testType === "milestone") && (
@@ -672,7 +673,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
             <div className="flex flex-col gap-4">
               {questions.map((q, qi) => (
                 <div key={q.id} className="rounded-xl p-4 flex flex-col gap-3" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
-                  {questions.length > 1 && <div className="flex items-center justify-between"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Question {qi + 1}</div><button onClick={() => removeCheckQuestion(qi)}><Trash2 size={14} color="#B04A3A" /></button></div>}
+                  {questions.length > 1 && <div className="flex items-center justify-between"><div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Question {qi + 1}</div><button onClick={() => removeCheckQuestion(qi)}><Trash2 size={14} color="var(--bad)" /></button></div>}
                   <div><div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>{testType === "written" ? "The question students will answer" : testType === "milestone" ? "Milestone project brief (what they need to build and submit)" : "What students need to submit"}</div><RichTextEditor value={q.prompt} onChange={(v) => updateCheckQuestion(qi, { prompt: v })} minRows={5} /></div>
                   <Field label="Time limit for this question, in minutes (optional)" type="number" min={0} step={0.5} value={q.timeLimitMin ?? (q.timeLimit ? q.timeLimit / 60 : "")} onChange={(e) => updateCheckQuestion(qi, { timeLimitMin: e.target.value, timeLimit: e.target.value !== "" && Number(e.target.value) > 0 ? Math.round(Number(e.target.value) * 60) : null })} placeholder="Leave empty for no timer" />
                   {testType === "written" && (
@@ -686,7 +687,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
                 </div>
               ))}
               <button onClick={addCheckQuestion} className="text-[13px] accent-text flex items-center gap-1.5 self-start" style={{ fontWeight: 600 }}><Plus size={14} /> Add another question</button>
-              {questions.some((q) => Number(q.timeLimit) > 0) && <div className="rounded-lg px-4 py-3 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516", lineHeight: 1.6 }}><strong>Timed quick check — total time {fmtMinutes(questions.reduce((n, q) => n + (Number(q.timeLimit) || 0), 0))}</strong> ({questions.filter((q) => Number(q.timeLimit) > 0).length} of {questions.length} question{questions.length === 1 ? "" : "s"} timed). Students see the questions one at a time, get 3 attempts, and if a countdown runs out they start again from question 1. After 3 attempts they can ask you for more — you'll see it in Submissions → Requests.</div>}
+              {questions.some((q) => Number(q.timeLimit) > 0) && <div className="rounded-lg px-4 py-3 text-[13px]" style={{ background: "var(--warn-bg)", color: "var(--warn)", lineHeight: 1.6 }}><strong>Timed quick check — total time {fmtMinutes(questions.reduce((n, q) => n + (Number(q.timeLimit) || 0), 0))}</strong> ({questions.filter((q) => Number(q.timeLimit) > 0).length} of {questions.length} question{questions.length === 1 ? "" : "s"} timed). Students see the questions one at a time, get 3 attempts, and if a countdown runs out they start again from question 1. After 3 attempts they can ask you for more — you'll see it in Submissions → Requests.</div>}
             </div>
             {proofType !== "link" && allWrittenQs && (
               <div className="rounded-lg px-4 py-3 flex flex-col gap-3" style={{ background: "var(--panel)" }}>
@@ -773,11 +774,11 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div><h1 className="f-display text-[30px]" style={{ fontWeight: 600 }}>{course.title}</h1><CourseLinks course={course} /></div>
         <div className="flex items-center gap-2">
-          <button onClick={togglePublish} className="f-label text-[11px] px-4 py-2 rounded-full tint-badge">{course.status === "live" ? "PUBLISHED" : "UNPUBLISHED"}</button>
+          <button onClick={togglePublish} className="f-label text-[11px] px-4 py-2 rounded-full tint-badge">{course.status === "live" ? "Published" : "Unpublished"}</button>
           {confirmingDelete ? (
-            <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete this course?</span><button onClick={deleteCourseNow} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmingDelete(false)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
+            <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete this course?</span><button onClick={deleteCourseNow} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmingDelete(false)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
           ) : (
-            <button onClick={() => setConfirmingDelete(true)} title="Delete this course" className="btn-soft rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "#B04A3A" }}><Trash2 size={13} /> Delete course</button>
+            <button onClick={() => setConfirmingDelete(true)} title="Delete this course" className="btn-soft rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "var(--bad)" }}><Trash2 size={13} /> Delete course</button>
           )}
           <button onClick={() => setEditingDetails((s) => !s)} className="btn-soft rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Pencil size={13} /> Edit details</button><button onClick={() => setEditingQuestions((s) => !s)} className="btn-soft rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Pencil size={13} /> Application questions</button>
         </div>
@@ -797,16 +798,16 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
               <span>Show this fee on the public course page</span>
             </label>
           </div>
-          <label className="flex items-start gap-2.5 text-[13.5px] rounded-lg p-3" style={{ background: "#FBF3DC", border: "1px solid var(--line)", cursor: "pointer" }}>
+          <label className="flex items-start gap-2.5 text-[13.5px] rounded-lg p-3" style={{ background: "var(--warn-bg)", border: "1px solid var(--line)", cursor: "pointer" }}>
             <input type="checkbox" className="mt-1" checked={couponCourse} onChange={(e) => setCouponCourse(e.target.checked)} />
-            <span><strong>This is a coupon-based course</strong><span className="block text-[12.5px]" style={{ color: "#6B5516", fontWeight: 400 }}>Students are asked for a coupon code instead of being shown a fee or your account details. The "reviewed" and "access code" emails use their own coupon wording (edit them under Branding → Email templates). A partial coupon still shows the amount and payment details.</span></span>
+            <span><strong>This is a coupon-based course</strong><span className="block text-[12.5px]" style={{ color: "var(--warn)", fontWeight: 400 }}>Students are asked for a coupon code instead of being shown a fee or your account details. The "reviewed" and "access code" emails use their own coupon wording (edit them under Branding → Email templates). A partial coupon still shows the amount and payment details.</span></span>
           </label>
           <div>
-            <div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>WHAT YOU'LL LEARN (shown as bullet points on the course page)</div>
+            <div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>What you'll learn (shown as bullet points on the course page)</div>
             <div className="flex flex-col gap-2">{outcomes.map((o, i) => <div key={i} className="flex items-center gap-2"><input className="input-field rounded-lg px-3.5 py-2 text-[14px]" value={o} onChange={(e) => setOutcomes((prev) => prev.map((x, idx) => idx === i ? e.target.value : x))} /><button onClick={() => setOutcomes((prev) => prev.filter((_, idx) => idx !== i))}><X size={16} color="var(--mut2)" /></button></div>)}</div>
             <div className="flex items-center gap-2 mt-2"><input className="input-field rounded-lg px-3.5 py-2 text-[14px]" placeholder="New bullet point…" value={newOutcome} onChange={(e) => setNewOutcome(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && newOutcome) { setOutcomes((prev) => [...prev, newOutcome]); setNewOutcome(""); } }} /><button onClick={() => { if (newOutcome) { setOutcomes((prev) => [...prev, newOutcome]); setNewOutcome(""); } }} className="btn-soft rounded-lg px-4 py-2 text-[13px] shrink-0">Add</button></div>
           </div>
-          <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Associated testimonials</div><div className="flex flex-wrap gap-2">{testimonials.map((t) => <button key={t.id} onClick={() => toggleTestimonial(t.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: testimonialIds.includes(t.id) ? "var(--accent)" : "var(--tint)", color: testimonialIds.includes(t.id) ? "#FAF6EC" : "var(--mut)" }}>{t.name}</button>)}</div></div>
+          <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Associated testimonials</div><div className="flex flex-wrap gap-2">{testimonials.map((t) => <button key={t.id} onClick={() => toggleTestimonial(t.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: testimonialIds.includes(t.id) ? "var(--fill)" : "var(--tint)", color: testimonialIds.includes(t.id) ? "#FAF6EC" : "var(--mut)" }}>{t.name}</button>)}</div></div>
           <button onClick={saveDetails} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] self-start">Save details</button>
         </div>
       )}
@@ -824,18 +825,18 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
           <div className="flex items-center gap-1 absolute top-3 right-3">
             <button onClick={(e) => { e.stopPropagation(); moveModule(i, -1); }} disabled={i === 0} className="rounded-full flex items-center justify-center" style={{ width: 24, height: 24, background: "var(--tint)", opacity: i === 0 ? 0.4 : 1 }}><ChevronRight size={12} color="var(--mut)" style={{ transform: "rotate(-90deg)" }} /></button>
             <button onClick={(e) => { e.stopPropagation(); moveModule(i, 1); }} disabled={i === course.modules.length - 1} className="rounded-full flex items-center justify-center" style={{ width: 24, height: 24, background: "var(--tint)", opacity: i === course.modules.length - 1 ? 0.4 : 1 }}><ChevronRight size={12} color="var(--mut)" style={{ transform: "rotate(90deg)" }} /></button>
-            <button onClick={(e) => { e.stopPropagation(); setConfirmDeleteModId(m.id); }} title="Delete this module" className="rounded-full flex items-center justify-center" style={{ width: 24, height: 24, background: "var(--tint)" }}><Trash2 size={12} color="#B04A3A" /></button>
+            <button onClick={(e) => { e.stopPropagation(); setConfirmDeleteModId(m.id); }} title="Delete this module" className="rounded-full flex items-center justify-center" style={{ width: 24, height: 24, background: "var(--tint)" }}><Trash2 size={12} color="var(--bad)" /></button>
           </div>
           {confirmDeleteModId === m.id ? (
             <div className="pr-14">
-              <div className="f-code text-[11px] mb-1 accent-text">{m.testType === "milestone" ? "MILESTONE" : "MODULE"} {String(i + 1).padStart(2, "0")}</div>
+              <div className="f-code text-[11px] mb-1 accent-text">{m.testType === "milestone" ? "Milestone" : "Module"} {String(i + 1).padStart(2, "0")}</div>
               <div className="text-[16px] mb-3" style={{ fontWeight: 600 }}>{m.title}</div>
-              <div className="text-[13px] mb-3" style={{ color: "#B04A3A" }}>Delete this module? Students' progress on it and any submissions will be lost.</div>
-              <div className="flex items-center gap-3 text-[13px]"><button onClick={(e) => { e.stopPropagation(); deleteModule(m.id); }} style={{ color: "#B04A3A", fontWeight: 600 }}>YES, DELETE</button><button onClick={(e) => { e.stopPropagation(); setConfirmDeleteModId(null); }} style={{ color: "var(--mut2)" }}>Cancel</button></div>
+              <div className="text-[13px] mb-3" style={{ color: "var(--bad)" }}>Delete this module? Students' progress on it and any submissions will be lost.</div>
+              <div className="flex items-center gap-3 text-[13px]"><button onClick={(e) => { e.stopPropagation(); deleteModule(m.id); }} style={{ color: "var(--bad)", fontWeight: 600 }}>YES, DELETE</button><button onClick={(e) => { e.stopPropagation(); setConfirmDeleteModId(null); }} style={{ color: "var(--mut2)" }}>Cancel</button></div>
             </div>
           ) : (
             <button onClick={() => setOpenModuleId(m.id)} className="text-left w-full">
-              <div className="f-code text-[11px] mb-1 accent-text">{m.testType === "milestone" ? "MILESTONE" : "MODULE"} {String(i + 1).padStart(2, "0")}</div>
+              <div className="f-code text-[11px] mb-1 accent-text">{m.testType === "milestone" ? "Milestone" : "Module"} {String(i + 1).padStart(2, "0")}</div>
               <div className="text-[16px] mb-1 pr-16" style={{ fontWeight: 600 }}>{m.title}</div>
               {m.brief ? <RichText html={m.brief} className="rich-content text-[13px] mb-3 line-clamp-3" style={{ color: "var(--mut)" }} /> : <div className="text-[13px] mb-3" style={{ color: "var(--mut)" }}>No brief yet.</div>}
               <div className="flex items-center gap-1.5 text-[12px] accent-text" style={{ fontWeight: 600 }}><Pencil size={12} /> Edit module</div>
@@ -1001,7 +1002,7 @@ export function AdminMeetingsTab({ courses, setCourses, cohorts, students }) {
 
   return (
     <>
-      <SectionHeader eyebrow="MANAGE" title="Virtual Meetings" action={<button onClick={addMeeting} disabled={coursesWithModules.length === 0} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add meeting</button>} />
+      <SectionHeader eyebrow="Manage" title="Virtual Meetings" action={<button onClick={addMeeting} disabled={coursesWithModules.length === 0} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add meeting</button>} />
       <div className="flex items-center gap-2 mb-5 flex-wrap">
         <span className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Filter</span>
         <SelectF value={cohortId} onChange={(e) => { setCohortId(e.target.value); setCourseFilterId("all"); }} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]} />
@@ -1039,9 +1040,9 @@ export function AdminMeetingsTab({ courses, setCourses, cohorts, students }) {
                     <Field label="Time" type="time" value={mt.date && mt.date.includes("T") ? mt.date.split("T")[1] : ""} onChange={(e) => updateMeetingDatePart(mt.id, "time", e.target.value)} />
                     <Field label="Meeting link" value={mt.link} onChange={(e) => updateMeeting(mt.id, "link", e.target.value)} placeholder="https://…" />
                     {confirmDeleteId === mt.id ? (
-                      <div className="flex items-center gap-2 mb-2.5 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete?</span><button onClick={() => { removeMeeting(mt.id); setConfirmDeleteId(null); }} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
+                      <div className="flex items-center gap-2 mb-2.5 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete?</span><button onClick={() => { removeMeeting(mt.id); setConfirmDeleteId(null); }} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
                     ) : (
-                      <button onClick={() => setConfirmDeleteId(mt.id)} title="Delete this meeting" className="mb-2.5 flex items-center gap-1.5 text-[12px]" style={{ color: "#B04A3A" }}><Trash2 size={16} /> Delete</button>
+                      <button onClick={() => setConfirmDeleteId(mt.id)} title="Delete this meeting" className="mb-2.5 flex items-center gap-1.5 text-[12px]" style={{ color: "var(--bad)" }}><Trash2 size={16} /> Delete</button>
                     )}
                   </div>
                   {mt.moduleId === "other" && (() => {
@@ -1054,11 +1055,11 @@ export function AdminMeetingsTab({ courses, setCourses, cohorts, students }) {
                     const taggable = students.filter((s) => s.enrollments.some((e) => e.courseId === mt.courseId) && (!mt.cohortId || s.cohortId === mt.cohortId));
                     return (
                       <div className="pt-3" style={{ borderTop: "1px dashed var(--line)" }}>
-                        <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>TAG PEOPLE (they'll be notified and see this under their own Virtual Meetings){mt.cohortId && ` — showing ${cohorts.find((c) => c.id === mt.cohortId)?.name || "this cohort"} only`}</div>
+                        <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>Tag people (they'll be notified and see this under their own Virtual Meetings){mt.cohortId && ` — showing ${cohorts.find((c) => c.id === mt.cohortId)?.name || "this cohort"} only`}</div>
                         <div className="flex flex-wrap gap-2">
                           {taggable.map((s) => {
                             const tagged = (mt.assignedStudentIds || []).includes(s.id);
-                            return <button key={s.id} type="button" onClick={() => updateMeeting(mt.id, "assignedStudentIds", tagged ? (mt.assignedStudentIds || []).filter((x) => x !== s.id) : [...(mt.assignedStudentIds || []), s.id])} className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: tagged ? "var(--accent)" : "var(--tint)", color: tagged ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{s.name}</button>;
+                            return <button key={s.id} type="button" onClick={() => updateMeeting(mt.id, "assignedStudentIds", tagged ? (mt.assignedStudentIds || []).filter((x) => x !== s.id) : [...(mt.assignedStudentIds || []), s.id])} className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: tagged ? "var(--fill)" : "var(--tint)", color: tagged ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{s.name}</button>;
                           })}
                           {taggable.length === 0 && <span className="text-[13px]" style={{ color: "var(--mut2)" }}>No students enrolled in this course {mt.cohortId ? "in this cohort " : ""}yet.</span>}
                         </div>
@@ -1066,7 +1067,7 @@ export function AdminMeetingsTab({ courses, setCourses, cohorts, students }) {
                     );
                   })()}
                   <div className="pt-3" style={{ borderTop: "1px dashed var(--line)" }}>
-                    <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>VIRTUAL RECORDING (after class, if there is one)</div>
+                    <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>Virtual recording (after class, if there is one)</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                       <Field label="Recording link" value={mt.recordingLink || ""} onChange={(e) => updateMeeting(mt.id, "recordingLink", e.target.value)} placeholder="https://…" />
                       <FileField label="Or upload a document (minutes, transcript)" value={mt.recordingFile || null} onChange={(v) => updateMeeting(mt.id, "recordingFile", v)} accept=".pdf,.doc,.docx,.txt" />
@@ -1122,7 +1123,7 @@ function IdCardTemplateEditor({ template, onSave, onClose }) {
       <div className="flex items-center justify-between mb-4"><div className="text-[15px]" style={{ fontWeight: 600 }}>Student ID card template</div><button onClick={onClose}><X size={16} color="var(--mut2)" /></button></div>
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer inline-flex items-center gap-1.5" style={{ fontWeight: 600 }}><UploadCloud size={14} /> {file ? "Replace template image" : "Upload template image"}<input type="file" accept="image/*" onChange={onFilePick} style={{ display: "none" }} /></label>
-        {file && <button onClick={() => setFile(null)} className="rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "#B04A3A", border: "1px solid var(--line)" }}><Trash2 size={14} /> Delete image</button>}
+        {file && <button onClick={() => setFile(null)} className="rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "var(--bad)", border: "1px solid var(--line)" }}><Trash2 size={14} /> Delete image</button>}
       </div>
       {file && (
         <>
@@ -1155,7 +1156,7 @@ function IdCardTemplateEditor({ template, onSave, onClose }) {
       )}
       <div className="flex items-center gap-4">
         <button disabled={!file} onClick={() => onSave({ file, photoBox, namePos, idPos, programmePos, cohortPos, fontSizePct })} className="btn-primary rounded-lg px-5 py-2.5 text-[13px] disabled:opacity-40">Save template</button>
-        {template && <button onClick={() => onSave(null)} className="text-[13px]" style={{ color: "#B04A3A" }}>Remove template</button>}
+        {template && <button onClick={() => onSave(null)} className="text-[13px]" style={{ color: "var(--bad)" }}>Remove template</button>}
       </div>
     </div>
   );
@@ -1167,9 +1168,9 @@ export function CoursesTab({ courses, setCourses, testimonials, students = [], s
   if (openCourse) return <CourseManager course={openCourse} testimonials={testimonials} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenCourseId(null)} />;
   return (
     <>
-      <SectionHeader eyebrow="MANAGE" title="Courses" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add course</button>} />
+      <SectionHeader eyebrow="Manage" title="Courses" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add course</button>} />
       {showAdd && <AddCourseForm onAdd={addCourse} onClose={() => setShowAdd(false)} />}
-      <div className="flex flex-col gap-4">{courses.map((c) => <button key={c.id} onClick={() => setOpenCourseId(c.id)} className="card card-pop rounded-2xl p-6 w-full text-left flex items-center gap-4"><div className="rounded-xl overflow-hidden shrink-0" style={{ width: 64, height: 64, background: c.image ? "var(--panel)" : "linear-gradient(135deg, color-mix(in srgb, var(--accent) 20%, white), var(--tint))" }}>{c.image ? <img src={c.image} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <div className="w-full h-full flex items-center justify-center"><GraduationCap size={22} color="var(--accent)" /></div>}</div><div className="flex-1"><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{c.title}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{c.modules.length} modules · {c.durationWeeks} weeks · {c.level}</div></div><span className="f-label text-[10px] px-3 py-1.5 rounded-full shrink-0 tint-badge">{c.status === "live" ? "PUBLISHED" : "UNPUBLISHED"}</span><ChevronRight size={18} color="var(--mut2)" /></button>)}</div>
+      <div className="flex flex-col gap-4">{courses.map((c) => <button key={c.id} onClick={() => setOpenCourseId(c.id)} className="card card-pop rounded-2xl p-6 w-full text-left flex items-center gap-4 flex-wrap sm:flex-nowrap"><div className="rounded-xl overflow-hidden shrink-0" style={{ width: 64, height: 64, background: c.image ? "var(--panel)" : "color-mix(in srgb, var(--accent) 20%, var(--card))" }}>{c.image ? <img src={c.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div className="w-full h-full flex items-center justify-center"><GraduationCap size={22} color="var(--accent)" /></div>}</div><div className="min-w-0" style={{ flex: "1 1 150px" }}><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{c.title}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{c.modules.length} modules · {c.durationWeeks} weeks · {c.level}</div></div><span className="f-label text-[10px] px-3 py-1.5 rounded-full shrink-0 tint-badge">{c.status === "live" ? "Published" : "Unpublished"}</span><ChevronRight size={18} color="var(--mut2)" /></button>)}</div>
     </>
   );
 }
@@ -1234,7 +1235,7 @@ function SubmissionRow({ it, open, onToggle, onOpen, showStudent }) {
         <div className="text-[11.5px] mt-0.5" style={{ color: "var(--mut2)" }}>{it.course}{it.at ? ` · ${formatDateTime(it.at)}` : ""}{it.folder == null && it.kind === "quick" ? " · earlier attempt" : ""}</div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <span className="f-code text-[10px]" style={{ color: submissionStatusColor(it.status), fontWeight: 600 }}>{(it.label || "").toUpperCase()}</span>
+        <span className="f-code text-[10px]" style={{ color: submissionStatusColor(it.status), fontWeight: 600 }}>{sent((it.label || ""))}</span>
         {it.score != null && <span className="f-code text-[11px]" style={{ fontWeight: 600 }}>{it.score}%</span>}
         {onOpen ? <ChevronRight size={15} color="var(--mut2)" /> : <ChevronDown size={15} color="var(--mut2)" style={{ transform: open ? "rotate(180deg)" : "none" }} />}
       </div>
@@ -1254,11 +1255,11 @@ function StudentSubmissions({ student, tasks, courses }) {
   const [openId, setOpenId] = useState(null);
   const items = buildSubmissionItems(student, tasks, courses);
   const shown = items.filter((i) => filter === "all" || i.kind === filter);
-  const chip = (key, label) => <button key={key} onClick={() => setFilter(key)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: filter === key ? "var(--accent)" : "var(--tint)", color: filter === key ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{label}</button>;
+  const chip = (key, label) => <button key={key} onClick={() => setFilter(key)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: filter === key ? "var(--fill)" : "var(--tint)", color: filter === key ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{label}</button>;
   return (
     <div className="pt-5 mb-5" style={{ borderTop: "1px solid var(--tint)" }}>
       <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
-        <div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>SUBMISSIONS · {items.length}</div>
+        <div className="f-label text-[11px]" style={{ color: "var(--mut)" }}>Submissions · {items.length}</div>
         <div className="flex gap-2">{chip("all", "All")}{chip("task", "Tasks")}{chip("quick", "Quick checks")}</div>
       </div>
       {shown.length === 0 && <div className="text-[13px]" style={{ color: "var(--mut2)" }}>Nothing submitted yet.</div>}
@@ -1325,17 +1326,17 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
           <div className="f-display text-[24px]" style={{ fontWeight: 600 }}>{open.student.name}</div>
           <div className="text-[15px] mt-1" style={{ fontWeight: 600 }}>{open.title}</div>
           <div className="text-[12.5px] mt-1 mb-5" style={{ color: "var(--mut)" }}>{[open.course, cohortName, open.at ? formatDateTime(open.at) : null].filter(Boolean).join(" · ")}</div>
-          <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: submissionStatusColor(open.status), fontWeight: 600 }}>{(open.label || "").toUpperCase()}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 600 }}>{open.score}%</span>}{open.autoCheck != null && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>Auto-check: {open.autoCheck}% keyword match — a guide for you, not a grade</span>}{open.folder == null && open.kind === "quick" && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>earlier attempt</span>}</div>
+          <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: submissionStatusColor(open.status), fontWeight: 600 }}>{sent((open.label || ""))}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 600 }}>{open.score}%</span>}{open.autoCheck != null && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>Auto-check: {open.autoCheck}% keyword match — a guide for you, not a grade</span>}{open.folder == null && open.kind === "quick" && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>earlier attempt</span>}</div>
           <div className="flex flex-col gap-3 mb-6"><SubmissionBody it={open} /></div>
           {open.kind === "quick" && (
             <div className="mb-6">
-              <div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>Remark for {(open.student.name || "").split(" ")[0].toUpperCase()} (optional — they'll see it in their Submissions)</div>
+              <div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>Remark for {(open.student.name || "").split(" ")[0]} (optional — they'll see it in their Submissions)</div>
               <textarea className="input-field rounded-lg px-3 py-2 text-[13px] w-full" rows={3} placeholder={open.awaiting ? "Add a remark with your decision…" : "Leave a remark on this one…"} value={remarkDraft} onChange={(e) => setRemarkDraft(e.target.value)} />
               {!open.awaiting && <div className="flex items-center gap-3 mt-2"><button disabled={remarkDraft.trim() === (open.q.remark || "")} onClick={saveRemark} className="btn-soft rounded-lg px-5 py-2 text-[13px] disabled:opacity-40">Save remark</button>{remarkSaved && <span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>Saved ✓</span>}</div>}
             </div>
           )}
           {open.kind === "quick" && open.awaiting && (
-            <div className="flex items-center gap-3 pt-5" style={{ borderTop: "1px solid var(--tint)" }}><button onClick={() => decide(true)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px]">Approve — unlock next module</button><button onClick={() => decide(false)} className="text-[13px]" style={{ color: "#B04A3A" }}>Send back</button></div>
+            <div className="flex items-center gap-3 pt-5" style={{ borderTop: "1px solid var(--tint)" }}><button onClick={() => decide(true)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px]">Approve — unlock next module</button><button onClick={() => decide(false)} className="text-[13px]" style={{ color: "var(--bad)" }}>Send back</button></div>
           )}
           {open.kind === "task" && (
             <div className="pt-5" style={{ borderTop: "1px solid var(--tint)" }}><button onClick={() => onOpenTask(open.task.id)} className="btn-soft rounded-lg px-5 py-2.5 text-[13px]" style={{ fontWeight: 600 }}>{open.folder === "awaiting" ? "Open task to grade" : "Open task to review or change the grade"}</button></div>
@@ -1347,7 +1348,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
 
   return (
     <>
-      <SectionHeader eyebrow="REVIEW" title="Submissions" />
+      <SectionHeader eyebrow="Review" title="Submissions" />
       <div className="flex items-center gap-2 flex-wrap mb-3">
         <span className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Show</span>
         <SelectF value={kind} onChange={(e) => setKind(e.target.value)} options={[{ value: "all", label: "Tasks & quick checks" }, { value: "task", label: "Tasks only" }, { value: "quick", label: "Quick checks only" }]} />
@@ -1355,7 +1356,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
         <SelectF value={effectiveCourse} onChange={(e) => setCourseId(e.target.value)} options={[{ value: "all", label: "All courses" }, ...courseOptions.map((c) => ({ value: c.id, label: c.title }))]} />
       </div>
       <div className="flex items-center gap-2 flex-wrap mb-5">
-        {folders.map((f) => { const n = inFolder(f.key).length; const on = folder === f.key; return <button key={f.key} onClick={() => setFolder(f.key)} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: on ? "var(--accent)" : "var(--tint)", color: on ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{f.label}<span className="f-code text-[10px] rounded-full px-1.5" style={{ background: on ? "rgba(250,246,236,.25)" : "var(--line)" }}>{n}</span></button>; })}
+        {folders.map((f) => { const n = inFolder(f.key).length; const on = folder === f.key; return <button key={f.key} onClick={() => setFolder(f.key)} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: on ? "var(--fill)" : "var(--tint)", color: on ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{f.label}<span className="f-code text-[10px] rounded-full px-1.5" style={{ background: on ? "rgba(250,246,236,.25)" : "var(--line)" }}>{n}</span></button>; })}
         <input className="input-field rounded-full px-4 py-2 text-[13px] ml-auto" style={{ width: 200, maxWidth: "100%" }} placeholder="Search student or title" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {shown.length === 0 && <div className="card rounded-2xl p-8 text-center text-[14px]" style={{ color: "var(--mut2)" }}>{needle ? "No matches." : empty[folder]}</div>}
@@ -1367,7 +1368,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
                 <div className="text-[13.5px] mt-0.5" style={{ color: "var(--ink2)" }}>Asked for more attempts on <strong>{r.mod?.title || "a quick check"}</strong> · {r.course?.title}</div>
                 <div className="text-[12px] mt-1" style={{ color: "var(--mut2)" }}>{formatDateTime(r.t.requestedAt)} · used {r.t.used || 0} attempts</div>
               </div>
-              <div className="flex items-center gap-3 shrink-0"><button onClick={() => answerRequest(r, true)} className="btn-primary rounded-lg px-5 py-2.5 text-[13.5px]">Approve — {EXTRA_ATTEMPTS} more attempts</button><button onClick={() => answerRequest(r, false)} className="text-[13px]" style={{ color: "#B04A3A" }}>Decline</button></div>
+              <div className="flex items-center gap-3 shrink-0"><button onClick={() => answerRequest(r, true)} className="btn-primary rounded-lg px-5 py-2.5 text-[13.5px]">Approve — {EXTRA_ATTEMPTS} more attempts</button><button onClick={() => answerRequest(r, false)} className="text-[13px]" style={{ color: "var(--bad)" }}>Decline</button></div>
             </div>
           ))}</div>
         : <div className="flex flex-col gap-2">{shown.map((it) => <SubmissionRow key={it.id} it={it} showStudent onOpen={() => setOpenId(it.id)} />)}</div>}
@@ -1408,7 +1409,7 @@ export function StudentDetail({ student, applicant, setStudents, courses, cohort
       <div className="card rounded-2xl p-7 mb-6">
       <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
         <div className="flex items-center gap-4">
-          <div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 52, height: 52, background: "color-mix(in srgb, var(--accent) 14%, white)" }}>{student.photo ? <img src={student.photo.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={24} color="var(--accent)" />}</div>
+          <div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 52, height: 52, background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}>{student.photo ? <img src={student.photo.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={24} color="var(--accent)" />}</div>
           <div>
             {editingName ? (
               <div className="flex items-center gap-2">
@@ -1425,9 +1426,9 @@ export function StudentDetail({ student, applicant, setStudents, courses, cohort
         </div>
         <div className="flex items-center gap-4">
           {confirmingDelete ? (
-            <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete this student?</span><button onClick={onDelete} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmingDelete(false)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
+            <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete this student?</span><button onClick={onDelete} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmingDelete(false)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
           ) : (
-            <button onClick={() => setConfirmingDelete(true)} className="flex items-center gap-1.5 text-[12px]" style={{ color: "#B04A3A" }}><Trash2 size={14} /> Delete student</button>
+            <button onClick={() => setConfirmingDelete(true)} className="flex items-center gap-1.5 text-[12px]" style={{ color: "var(--bad)" }}><Trash2 size={14} /> Delete student</button>
           )}
         </div>
       </div>
@@ -1444,7 +1445,7 @@ export function StudentDetail({ student, applicant, setStudents, courses, cohort
       <div className="mb-5"><SelectF label="Account status" value={status} onChange={(e) => saveStatus(e.target.value)} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }, { value: "suspended", label: "Suspended" }]} /></div>
       {pendingReviews.length > 0 && (
         <div className="mb-5 pb-5" style={{ borderBottom: "1px solid var(--tint)" }}>
-          <div className="f-label text-[11px] mb-3" style={{ color: "#B04A3A" }}>Awaiting your review</div>
+          <div className="f-label text-[11px] mb-3" style={{ color: "var(--bad)" }}>Awaiting your review</div>
           <div className="flex flex-col gap-3">{pendingReviews.map((e) => {
             const course = courses.find((c) => c.id === e.courseId);
             const module = course?.modules.find((m) => m.id === e.pendingReview.moduleId);
@@ -1457,7 +1458,7 @@ export function StudentDetail({ student, applicant, setStudents, courses, cohort
                     <AnswerValue module={module} q={q} value={(e.pendingReview.proofs || [e.pendingReview.proof])[qi]} />
                   </div>
                 ))}
-                <div className="flex items-center gap-2"><button onClick={() => decideReview(e.id, true)} className="btn-primary rounded-lg px-4 py-2 text-[12px]">Approve — unlock next module</button><button onClick={() => decideReview(e.id, false)} className="text-[12px]" style={{ color: "#B04A3A" }}>Send back</button></div>
+                <div className="flex items-center gap-2"><button onClick={() => decideReview(e.id, true)} className="btn-primary rounded-lg px-4 py-2 text-[12px]">Approve — unlock next module</button><button onClick={() => decideReview(e.id, false)} className="text-[12px]" style={{ color: "var(--bad)" }}>Send back</button></div>
               </div>
             );
           })}</div>
@@ -1477,29 +1478,29 @@ export function StudentDetail({ student, applicant, setStudents, courses, cohort
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="text-[14px]" style={{ fontWeight: 600 }}>{course?.title}</div>
                   {elig && (elig.eligible
-                    ? <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Graduated</span>
-                    : <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>Still in training</span>)}
+                    ? <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Graduated</span>
+                    : <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--tint)", color: "var(--ink2)", fontWeight: 600 }}>Still in training</span>)}
                 </div>
-                <div className="f-code text-[10px]" style={{ color: "var(--mut)" }}>{e.status.toUpperCase()} · {e.completedModuleIds.length}/{course?.modules.length || 8} modules{restricted.size > 0 ? ` · ${restricted.size} area${restricted.size === 1 ? "" : "s"} restricted` : ""}</div>
+                <div className="f-code text-[10px]" style={{ color: "var(--mut)" }}>{sent(e.status)} · {e.completedModuleIds.length}/{course?.modules.length || 8} modules{restricted.size > 0 ? ` · ${restricted.size} area${restricted.size === 1 ? "" : "s"} restricted` : ""}</div>
               </div>
               <div className="flex items-center gap-3">
                 <span className="f-code text-[13px]">{e.code}</span>
                 <button onClick={() => reissue(e.id)} className="f-label text-[10px] accent-text">Reissue</button>
-                <button onClick={() => setManageAccessId(manageAccessId === e.id ? null : e.id)} className="f-label text-[10px] accent-text">{manageAccessId === e.id ? "HIDE" : "MANAGE ACCESS"}</button>
+                <button onClick={() => setManageAccessId(manageAccessId === e.id ? null : e.id)} className="f-label text-[10px] accent-text">{manageAccessId === e.id ? "Hide" : "Manage access"}</button>
               </div>
             </div>
             {manageAccessId === e.id && (
               <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--line)" }}>
                 {endedDaysAgo != null && endedDaysAgo > 0 && (
-                  <div className="text-[12px] rounded-lg px-3 py-2 mb-3" style={{ background: "#FBF0E2", color: "#8A5422" }}>{studentCohort.name} ended {endedDaysAgo === 1 ? "1 day" : `${endedDaysAgo} days`} ago.</div>
+                  <div className="text-[12px] rounded-lg px-3 py-2 mb-3" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>{studentCohort.name} ended {endedDaysAgo === 1 ? "1 day" : `${endedDaysAgo} days`} ago.</div>
                 )}
                 {STUDENT_ACCESS_TABS.map((group) => (
                   <div key={group.group}>
-                    <div className="f-label text-[10px] mt-2 mb-1" style={{ color: "var(--mut2)" }}>{group.group.toUpperCase()}</div>
+                    <div className="f-label text-[10px] mt-2 mb-1" style={{ color: "var(--mut2)" }}>{sent(group.group)}</div>
                     {group.items.map((item) => (
                       <div key={item.id} className="flex items-center justify-between py-1.5" style={{ borderBottom: "1px solid var(--tint)" }}>
                         <div><div className="text-[13px]">{item.label}</div>{item.sub && <div className="text-[11px]" style={{ color: "var(--mut2)" }}>{item.sub}</div>}</div>
-                        <button onClick={() => toggleAccess(e.id, item.id)} className="rounded-full shrink-0" style={{ width: 36, height: 21, background: !restricted.has(item.id) ? "#4E7D5C" : "var(--line)", position: "relative", transition: "background .15s" }}>
+                        <button onClick={() => toggleAccess(e.id, item.id)} className="rounded-full shrink-0" style={{ width: 36, height: 21, background: !restricted.has(item.id) ? "var(--good-fill)" : "var(--line)", position: "relative", transition: "background .15s" }}>
                           <span style={{ position: "absolute", top: 2, left: !restricted.has(item.id) ? 17 : 2, width: 17, height: 17, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} />
                         </button>
                       </div>
@@ -1540,11 +1541,11 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
   if (selectedStudent) return <StudentDetail student={selectedStudent} applicant={selectedApplicant} setStudents={setStudents} courses={courses} cohorts={cohorts} tasks={tasks} onClose={() => setSelected(null)} onDelete={() => { onRemove(selectedStudent.id); setSelected(null); }} />;
   return (
     <>
-      <SectionHeader eyebrow="ROSTER" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Export CSV</button></div>} />
+      <SectionHeader eyebrow="Roster" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Export CSV</button></div>} />
       <div className="flex items-center gap-2 mb-6 flex-wrap">
-        <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--accent)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
-        {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--accent)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
-        <button onClick={() => setGraduatedOnly((g) => !g)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: graduatedOnly ? "var(--accent)" : "var(--tint)", color: graduatedOnly ? "#FAF6EC" : "var(--mut)" }}>Graduated students</button>
+        <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--fill)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
+        {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--fill)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
+        <button onClick={() => setGraduatedOnly((g) => !g)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: graduatedOnly ? "var(--fill)" : "var(--tint)", color: graduatedOnly ? "#FAF6EC" : "var(--mut)" }}>Graduated students</button>
       </div>
       {selecting && scopedStudents.length > 0 && <div className="modal-in rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
         <span style={{ fontWeight: 600 }}>{scopedStudents.some((s) => ticked.has(s.id)) ? `${scopedStudents.filter((s) => ticked.has(s.id)).length} selected` : "Choose students below"}</span>
@@ -1554,9 +1555,9 @@ export function StudentsTab({ students, setStudents, onRemove, applicants, cours
       </div>}
       <div className="card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <div className="min-w-[680px]">
-            <div className="grid grid-cols-6 gap-x-5 pr-6 py-3 f-label text-[11px]" style={{ background: "var(--tint)", color: "var(--mut)", paddingLeft: selecting ? 60 : 24 }}><div>STUDENT ID</div><div>NAME</div><div>COHORT</div><div>STATUS</div><div>COURSES</div><div>PROGRESS</div></div>
-            {scopedStudents.map((s) => { const graduated = isGraduated(s); return <div key={s.id} className="flex items-center" style={{ borderTop: "1px solid var(--tint)" }}>{selecting && <input type="checkbox" aria-label={`Tick ${s.name}`} checked={ticked.has(s.id)} onChange={() => toggleTick(s.id)} style={{ width: 20, height: 20, flexShrink: 0, marginLeft: 20 }} />}<button onClick={() => setSelected(s.id)} className="w-full grid grid-cols-6 gap-x-5 pr-6 py-4 items-center text-[14px] text-left" style={{ paddingLeft: selecting ? 20 : 24, minWidth: 0 }}><div className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.studentId}</div><div style={{ fontWeight: 600 }}>{s.name}</div><div style={{ color: "var(--ink2)" }}>{cohorts.find((c) => c.id === s.cohortId)?.name || "—"}</div><span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start tint-badge">{s.accountStatus.toUpperCase()}</span><div style={{ color: "var(--ink2)" }}>{s.enrollments.length}</div>{graduated ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Graduated</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>Still in training</span>}</button></div>; })}
+          <div className="min-w-[860px]">
+            <div className="grid grid-cols-6 gap-x-5 pr-6 py-3 f-label text-[11px]" style={{ background: "var(--tint)", color: "var(--mut)", paddingLeft: selecting ? 60 : 24 }}><div>Student ID</div><div>Name</div><div>Cohort</div><div>Status</div><div>Courses</div><div>Progress</div></div>
+            {scopedStudents.map((s) => { const graduated = isGraduated(s); return <div key={s.id} className="flex items-center" style={{ borderTop: "1px solid var(--tint)" }}>{selecting && <input type="checkbox" aria-label={`Tick ${s.name}`} checked={ticked.has(s.id)} onChange={() => toggleTick(s.id)} style={{ width: 20, height: 20, flexShrink: 0, marginLeft: 20 }} />}<button onClick={() => setSelected(s.id)} className="w-full grid grid-cols-6 gap-x-5 pr-6 py-4 items-center text-[14px] text-left" style={{ paddingLeft: selecting ? 20 : 24, minWidth: 0 }}><div className="f-code text-[11px]" style={{ color: "var(--mut)" }}>{s.studentId}</div><div style={{ fontWeight: 600 }}>{s.name}</div><div style={{ color: "var(--ink2)" }}>{cohorts.find((c) => c.id === s.cohortId)?.name || "—"}</div><span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start tint-badge">{sent(s.accountStatus)}</span><div style={{ color: "var(--ink2)" }}>{s.enrollments.length}</div>{graduated ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Graduated</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full self-start" style={{ background: "var(--tint)", color: "var(--ink2)", fontWeight: 600 }}>Still in training</span>}</button></div>; })}
             {scopedStudents.length === 0 && <div className="px-6 py-8 text-[13px]" style={{ color: "var(--mut2)" }}>No students match this filter yet.</div>}
           </div>
         </div>
@@ -1633,7 +1634,7 @@ export function TaskForm({ students, courses, cohorts, initial, onSave, onClose 
       </div>
 
       {cohortId === "all" ? (
-        <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Assign to</div><div className="flex flex-wrap gap-2">{eligible.map((s) => <button key={s.id} onClick={() => toggle(s.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: assigned.includes(s.id) ? "var(--accent)" : "var(--tint)", color: assigned.includes(s.id) ? "#FAF6EC" : "var(--mut)" }}>{s.name}</button>)}</div></div>
+        <div><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Assign to</div><div className="flex flex-wrap gap-2">{eligible.map((s) => <button key={s.id} onClick={() => toggle(s.id)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: assigned.includes(s.id) ? "var(--fill)" : "var(--tint)", color: assigned.includes(s.id) ? "#FAF6EC" : "var(--mut)" }}>{s.name}</button>)}</div></div>
       ) : (
         <div className="rounded-xl p-4" style={{ background: "var(--tint)" }}>
           <div className="text-[13.5px] mb-2" style={{ color: "var(--accent)", fontWeight: 600 }}>This assigns to all {cohortEligible.length} student{cohortEligible.length === 1 ? "" : "s"} in {cohorts.find((c) => c.id === cohortId)?.name} taking {courses.find((c) => c.id === courseId)?.title}.</div>
@@ -1720,8 +1721,8 @@ export function SubmissionDetail({ sid, student, sub, task, onGrade, onGradeLink
               </div>
               <div className="mt-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <button onClick={() => setDraft(i, { decision: "approved" })} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1" style={{ background: draft.decision === "approved" ? "#2F7D4F" : "var(--card)", color: draft.decision === "approved" ? "#fff" : "var(--ink2)", border: "1px solid var(--line)" }}><Check size={12} /> Approve</button>
-                  <button onClick={() => setDraft(i, { decision: "resubmit" })} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1" style={{ background: draft.decision === "resubmit" ? "#B2572B" : "var(--card)", color: draft.decision === "resubmit" ? "#fff" : "var(--ink2)", border: "1px solid var(--line)" }}><RotateCcw size={12} /> Resubmit</button>
+                  <button onClick={() => setDraft(i, { decision: "approved" })} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1" style={{ background: draft.decision === "approved" ? "var(--good-fill)" : "var(--card)", color: draft.decision === "approved" ? "#fff" : "var(--ink2)", border: "1px solid var(--line)" }}><Check size={12} /> Approve</button>
+                  <button onClick={() => setDraft(i, { decision: "resubmit" })} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1" style={{ background: draft.decision === "resubmit" ? "var(--warn)" : "var(--card)", color: draft.decision === "resubmit" ? "#fff" : "var(--ink2)", border: "1px solid var(--line)" }}><RotateCcw size={12} /> Resubmit</button>
                   {draft.decision === "approved" && <div className="flex items-center gap-1.5 ml-auto"><input type="number" min={0} max={maxShare} className="input-field rounded-lg px-2.5 py-1.5 text-[13px]" style={{ width: 70 }} value={draft.score} onChange={(e) => setDraft(i, { score: Math.min(maxShare, Math.max(0, Number(e.target.value) || 0)) })} /><span className="text-[12px]" style={{ color: "var(--mut)" }}>/ {maxShare}% max</span></div>}
                 </div>
                 {draft.decision && <textarea className="input-field rounded-lg px-3 py-2 text-[13px] w-full mt-2" rows={draft.decision === "resubmit" ? 3 : 2} placeholder={draft.decision === "resubmit" ? "Why is this going back to them?" : "Feedback on this one (optional)"} value={draft.feedback} onChange={(e) => setDraft(i, { feedback: e.target.value })} />}
@@ -1738,10 +1739,10 @@ export function SubmissionDetail({ sid, student, sub, task, onGrade, onGradeLink
       </div>
     ) : (
       <>
-        {(sub.history || []).map((h, i) => <div key={i} className="rounded-lg px-3 py-2.5 mb-2 text-[13px]" style={{ background: "var(--tint)", color: "var(--mut)", overflowWrap: "anywhere" }}><div className="f-label text-[10px] mb-1">Earlier answer</div>{h.note}{h.feedback && <div className="mt-1.5" style={{ color: "#B2572B" }}>You said: {h.feedback}</div>}</div>)}
+        {(sub.history || []).map((h, i) => <div key={i} className="rounded-lg px-3 py-2.5 mb-2 text-[13px]" style={{ background: "var(--tint)", color: "var(--mut)", overflowWrap: "anywhere" }}><div className="f-label text-[10px] mb-1">Earlier answer</div>{h.note}{h.feedback && <div className="mt-1.5" style={{ color: "var(--warn)" }}>You said: {h.feedback}</div>}</div>)}
         <div className="text-[14px] mb-4 whitespace-pre-wrap" style={{ overflowWrap: "anywhere", color: "var(--ink2)" }}>{sub.note}</div>
         <label className="block mb-3"><div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>Note to {student?.name?.split(" ")[0]} (optional when approving; say what to fix when sending back)</div><textarea className="input-field rounded-lg px-3 py-2 text-[13px] w-full" rows={2} value={noteFeedback} onChange={(e) => setNoteFeedback(e.target.value)} /></label>
-        <div className="flex items-end gap-3 flex-wrap"><Field label="Score (%)" type="number" value={score} onChange={(e) => setScore(e.target.value)} /><button onClick={() => onGrade(sid, "approved", Number(score), noteFeedback)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px] shrink-0 mb-[2px]">Mark reviewed</button><button onClick={() => onGrade(sid, "waiting on student", null, noteFeedback)} className="rounded-lg px-5 py-2.5 text-[13px] shrink-0 mb-[2px]" style={{ color: "#B2572B", border: "1px solid var(--line)", fontWeight: 600 }}>Send back</button></div>
+        <div className="flex items-end gap-3 flex-wrap"><Field label="Score (%)" type="number" value={score} onChange={(e) => setScore(e.target.value)} /><button onClick={() => onGrade(sid, "approved", Number(score), noteFeedback)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px] shrink-0 mb-[2px]">Mark reviewed</button><button onClick={() => onGrade(sid, "waiting on student", null, noteFeedback)} className="rounded-lg px-5 py-2.5 text-[13px] shrink-0 mb-[2px]" style={{ color: "var(--warn)", border: "1px solid var(--line)", fontWeight: 600 }}>Send back</button></div>
       </>
     )}
   </div>;
@@ -1841,7 +1842,7 @@ export function TaskDetail({ task, setTasks, students, courses, cohorts, onClose
   const visibleRows = filter === "all" ? rows : rows.filter((r) => r.status === filter);
   return (
     <div className="card rounded-2xl p-7 mb-6">
-      <div className="flex items-center justify-between mb-2"><button onClick={onClose} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to tasks</button><div className="flex gap-3"><button onClick={() => setEditing(true)} className="flex items-center gap-1.5 text-[13px] accent-text" style={{ fontWeight: 600 }}><Pencil size={13} /> Edit</button><button onClick={() => onDelete(task.id)} className="flex items-center gap-1.5 text-[13px]" style={{ color: "#B04A3A" }}><Trash2 size={13} /> Delete</button></div></div>
+      <div className="flex items-center justify-between mb-2"><button onClick={onClose} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to tasks</button><div className="flex gap-3"><button onClick={() => setEditing(true)} className="flex items-center gap-1.5 text-[13px] accent-text" style={{ fontWeight: 600 }}><Pencil size={13} /> Edit</button><button onClick={() => onDelete(task.id)} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--bad)" }}><Trash2 size={13} /> Delete</button></div></div>
       <div className="f-display text-[22px] mt-3 mb-1" style={{ fontWeight: 600 }}>{task.title}</div>
       <RichText html={task.description} className="rich-content text-[15px] mb-2" style={{ color: "var(--ink2)" }} />
       {task.tools && <div className="text-[14px] mb-2" style={{ color: "var(--mut)" }}><strong>Tools:</strong> {task.tools}</div>}
@@ -1850,10 +1851,10 @@ export function TaskDetail({ task, setTasks, students, courses, cohorts, onClose
       {task.isCapstone && <div className="text-[12px] mb-1"><span className="f-code px-2 py-0.5 rounded-full tint-badge">Capstone</span></div>}
       {task.deadlineAt && <div className="text-[14px] mb-6" style={{ color: "var(--mut)" }}><strong>Closes:</strong> {new Date(task.deadlineAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</div>}
       <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Submissions</div>
-      <div className="flex items-center gap-2 mb-4 flex-wrap">{SUBMISSION_FILTERS.map((f) => <button key={f.key} onClick={() => setFilter(f.key)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: filter === f.key ? "var(--accent)" : "var(--tint)", color: filter === f.key ? "#FAF6EC" : "var(--mut)" }}>{f.label}</button>)}</div>
+      <div className="flex items-center gap-2 mb-4 flex-wrap">{SUBMISSION_FILTERS.map((f) => <button key={f.key} onClick={() => setFilter(f.key)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: filter === f.key ? "var(--fill)" : "var(--tint)", color: filter === f.key ? "#FAF6EC" : "var(--mut)" }}>{f.label}</button>)}</div>
       <div className="flex flex-col gap-3">{visibleRows.map(({ sid, s, sub, status }) => (
         <div key={sid}>
-          <div className="rounded-xl p-4 flex items-center justify-between" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><div><span className="text-[14px]" style={{ fontWeight: 600 }}>{s?.name}</span>{sub && <span className="f-code text-[10px] tint-badge px-2 py-1 rounded-full ml-2">{status.toUpperCase()}{sub.score != null ? ` · ${sub.score}%` : ""}</span>}{sub?.lastActivityAt && <span className="text-[11.5px] ml-2" style={{ color: "var(--mut2)" }}>{formatDateTime(sub.lastActivityAt)}</span>}</div>{sub ? <button onClick={() => setViewingSub(viewingSub === sid ? null : sid)} className="f-label text-[11px] accent-text flex items-center gap-1"><Eye size={12} /> View</button> : <span className="f-code text-[10px]" style={{ color: "var(--line2)" }}>Not submitted</span>}</div>
+          <div className="rounded-xl p-4 flex items-center justify-between" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><div><span className="text-[14px]" style={{ fontWeight: 600 }}>{s?.name}</span>{sub && <span className="f-code text-[10px] tint-badge px-2 py-1 rounded-full ml-2">{sent(status)}{sub.score != null ? ` · ${sub.score}%` : ""}</span>}{sub?.lastActivityAt && <span className="text-[11.5px] ml-2" style={{ color: "var(--mut2)" }}>{formatDateTime(sub.lastActivityAt)}</span>}</div>{sub ? <button onClick={() => setViewingSub(viewingSub === sid ? null : sid)} className="f-label text-[11px] accent-text flex items-center gap-1"><Eye size={12} /> View</button> : <span className="f-code text-[10px]" style={{ color: "var(--line2)" }}>Not submitted</span>}</div>
           {viewingSub === sid && <SubmissionDetail sid={sid} student={s} sub={sub} task={task} onGrade={grade} onGradeLinks={gradeLinks} onClose={() => setViewingSub(null)} />}
         </div>
       ))}</div>
@@ -1876,7 +1877,7 @@ export function TasksTab({ tasks, setTasks, students, courses, cohorts, openTask
   const selectedTask = tasks.find((t) => t.id === selected);
   return (
     <>
-      <SectionHeader eyebrow="ASSIGN & REVIEW" title="Tasks" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New task</button>} />
+      <SectionHeader eyebrow="Assign & review" title="Tasks" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New task</button>} />
       {showAdd && <TaskForm students={students} courses={courses} cohorts={cohorts} onSave={addTask} onClose={() => setShowAdd(false)} />}
       {selectedTask ? <TaskDetail task={selectedTask} setTasks={setTasks} students={students} courses={courses} cohorts={cohorts} onClose={() => setSelected(null)} onDelete={deleteTask} /> : <div className="flex flex-col gap-4">{tasks.map((t) => <button key={t.id} onClick={() => setSelected(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px] flex items-center gap-2" style={{ fontWeight: 600 }}>{t.title}{t.isCapstone && <span className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">Capstone</span>}</div><span className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>{t.assigned.length} assigned</span></div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>)}</div>}
     </>
@@ -1953,7 +1954,7 @@ export function ResourceForm({ courses, folders = [], cohorts = [], initial, onS
       <SelectF label="Output" value={kind} onChange={(e) => { setKind(e.target.value); if (e.target.value === "page") setType("Page"); else if (type === "Page") setType("Doc"); }} options={[{ value: "link", label: "Link — Download opens the link" }, { value: "file", label: "Uploaded file — Download serves the file" }, { value: "page", label: "Interactive page — upload an HTML file; it opens as a web page" }]} />
       {kind === "link" ? <Field label="Link" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /> : kind === "page" ? <><FileField label="HTML file (one .html file with everything inside it)" value={file} onChange={setFile} accept=".html,.htm" /><div className="text-[12px]" style={{ color: "var(--mut2)", marginTop: -4 }}>Anyone who clicks this resource sees your page open full-screen, working just like a website. Images and styling need to be inside the file (or loaded from the web).</div></> : <FileField label="File (PDF, slides, image, document)" value={file} onChange={setFile} />}
       <SelectF label="Format" value={type} onChange={(e) => setType(e.target.value)} options={[{ value: "Doc", label: "Doc" }, { value: "Sheet", label: "Sheet" }, { value: "Slides", label: "Slides" }, { value: "Link", label: "Link" }, { value: "Page", label: "Interactive page" }]} />
-      {error && <div className="text-[13px]" style={{ color: "#B04A3A" }}>{error}</div>}
+      {error && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{error}</div>}
       <div className="flex gap-3"><button disabled={saving} onClick={submit} className="btn-primary rounded-lg px-5 py-2.5 text-[14px]">{saving ? "Saving…" : "Save resource"}</button><button onClick={onClose} className="text-[14px]" style={{ color: "var(--mut2)" }}>Cancel</button></div>
     </div>
   );
@@ -1985,13 +1986,13 @@ export function LibraryTab({ resources, onAdd, onEdit, onRemove, courses, cohort
   }
   return (
     <>
-      <SectionHeader eyebrow="MANAGE" title="Resource library" action={<div className="flex items-center gap-2"><button onClick={copyLibraryLink} className="btn-soft rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Send size={14} /> {copiedId === "library" ? "Copied!" : "Copy library link"}</button><button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add resource</button></div>} />
+      <SectionHeader eyebrow="Manage" title="Resource library" action={<div className="flex items-center gap-2"><button onClick={copyLibraryLink} className="btn-soft rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Send size={14} /> {copiedId === "library" ? "Copied!" : "Copy library link"}</button><button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add resource</button></div>} />
       {showAdd && <ResourceForm courses={courses} folders={folders} cohorts={cohorts} onSave={onAdd} onClose={() => setShowAdd(false)} />}
       {folders.length > 0 && (
         <div className="flex items-center gap-2 mb-6 flex-wrap">
-          <button onClick={() => setActiveFolder("all")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: activeFolder === "all" ? "var(--accent)" : "var(--tint)", color: activeFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All ({resources.length})</button>
+          <button onClick={() => setActiveFolder("all")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: activeFolder === "all" ? "var(--fill)" : "var(--tint)", color: activeFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All ({resources.length})</button>
           {folders.map((f) => (
-            <button key={f} onClick={() => setActiveFolder(f)} className="f-label text-[11px] px-4 py-2 rounded-full flex items-center gap-1.5" style={{ background: activeFolder === f ? "var(--accent)" : "var(--tint)", color: activeFolder === f ? "#FAF6EC" : "var(--mut)" }}><Folder size={11} /> {f.toUpperCase()} ({resources.filter((r) => r.folder === f).length})</button>
+            <button key={f} onClick={() => setActiveFolder(f)} className="f-label text-[11px] px-4 py-2 rounded-full flex items-center gap-1.5" style={{ background: activeFolder === f ? "var(--fill)" : "var(--tint)", color: activeFolder === f ? "#FAF6EC" : "var(--mut)" }}><Folder size={11} /> {sent(f)} ({resources.filter((r) => r.folder === f).length})</button>
           ))}
         </div>
       )}
@@ -1999,11 +2000,11 @@ export function LibraryTab({ resources, onAdd, onEdit, onRemove, courses, cohort
       {visibleFolders.map((f) => (
         <div key={f} className="mb-8">
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2"><Folder size={14} color="var(--accent)" /><span className="f-label text-[12px]" style={{ color: "var(--mut)" }}>{f.toUpperCase()}</span></div>
+            <div className="flex items-center gap-2"><Folder size={14} color="var(--accent)" /><span className="f-label text-[12px]" style={{ color: "var(--mut)" }}>{sent(f)}</span></div>
             {confirmDeleteFolder === f ? (
               <div className="flex items-center gap-2 text-[12px]">
-                <span style={{ color: "#B04A3A" }}>Delete this folder{resources.filter((r) => r.folder === f).length > 0 ? ` and its ${resources.filter((r) => r.folder === f).length} resource${resources.filter((r) => r.folder === f).length === 1 ? "" : "s"}` : ""}?</span>
-                <button onClick={() => { deleteFolder(f); setConfirmDeleteFolder(null); }} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes</button>
+                <span style={{ color: "var(--bad)" }}>Delete this folder{resources.filter((r) => r.folder === f).length > 0 ? ` and its ${resources.filter((r) => r.folder === f).length} resource${resources.filter((r) => r.folder === f).length === 1 ? "" : "s"}` : ""}?</span>
+                <button onClick={() => { deleteFolder(f); setConfirmDeleteFolder(null); }} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes</button>
                 <button onClick={() => setConfirmDeleteFolder(null)} style={{ color: "var(--mut2)" }}>Cancel</button>
               </div>
             ) : (
@@ -2014,11 +2015,11 @@ export function LibraryTab({ resources, onAdd, onEdit, onRemove, courses, cohort
             {resources.filter((r) => r.folder === f).map((r) => (
               <div key={r.id}>
                 <div className="card rounded-lg px-5 py-3 flex items-center justify-between text-[14px]">
-                  <span className="flex items-center gap-2">{r.title} {r.isPublic && <span className="f-code text-[9px] tint-badge px-2 py-0.5 rounded-full">Public</span>}{r.visibility === "all" && !r.isPublic && <span className="f-code text-[9px] tint-badge px-2 py-0.5 rounded-full">All courses</span>}{r.visibility === "cohort" && !r.isPublic && <span className="f-code text-[9px] tint-badge px-2 py-0.5 rounded-full">{(cohorts.find((c) => c.id === r.cohortId)?.name || "COHORT").toUpperCase()}</span>}</span>
+                  <span className="flex items-center gap-2">{r.title} {r.isPublic && <span className="f-code text-[9px] tint-badge px-2 py-0.5 rounded-full">Public</span>}{r.visibility === "all" && !r.isPublic && <span className="f-code text-[9px] tint-badge px-2 py-0.5 rounded-full">All courses</span>}{r.visibility === "cohort" && !r.isPublic && <span className="f-code text-[9px] tint-badge px-2 py-0.5 rounded-full">{(cohorts.find((c) => c.id === r.cohortId)?.name || "Cohort")}</span>}</span>
                   <div className="flex items-center gap-3">
-                    {r.isPublic && <button onClick={() => copyLink(r.id)} className="f-label text-[10px] accent-text flex items-center gap-1"><Send size={11} /> {copiedId === r.id ? "COPIED!" : "COPY LINK"}</button>}
-                    <button onClick={() => setEditingId(editingId === r.id ? null : r.id)} className="f-label text-[10px] accent-text flex items-center gap-1"><Pencil size={11} /> EDIT</button>
-                    <button onClick={() => onRemove(r.id)}><Trash2 size={14} color="#B04A3A" /></button>
+                    {r.isPublic && <button onClick={() => copyLink(r.id)} className="f-label text-[10px] accent-text flex items-center gap-1"><Send size={11} /> {copiedId === r.id ? "COPIED!" : "Copy link"}</button>}
+                    <button onClick={() => setEditingId(editingId === r.id ? null : r.id)} className="f-label text-[10px] accent-text flex items-center gap-1"><Pencil size={11} /> Edit</button>
+                    <button onClick={() => onRemove(r.id)}><Trash2 size={14} color="var(--bad)" /></button>
                   </div>
                 </div>
                 {editingId === r.id && <ResourceForm courses={courses} folders={folders} cohorts={cohorts} initial={r} onSave={(data) => onEdit(r.id, data)} onClose={() => setEditingId(null)} />}
@@ -2059,7 +2060,7 @@ function CertificateTemplateEditor({ course, onSave, onClose }) {
       <div className="flex items-center justify-between mb-4"><div className="text-[15px]" style={{ fontWeight: 600 }}>Certificate template — {course.title}</div><button onClick={onClose}><X size={16} color="var(--mut2)" /></button></div>
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer inline-flex items-center gap-1.5" style={{ fontWeight: 600 }}><UploadCloud size={14} /> {file ? "Replace template image" : "Upload template image"}<input type="file" accept="image/*" onChange={onFilePick} style={{ display: "none" }} /></label>
-        {file && <button onClick={() => { setFile(null); setNamePos({ xPct: 50, yPct: 55 }); setFontSizePct(6); setDatePos({ xPct: 50, yPct: 75 }); }} className="rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "#B04A3A", border: "1px solid var(--line)" }}><Trash2 size={14} /> Delete image</button>}
+        {file && <button onClick={() => { setFile(null); setNamePos({ xPct: 50, yPct: 55 }); setFontSizePct(6); setDatePos({ xPct: 50, yPct: 75 }); }} className="rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "var(--bad)", border: "1px solid var(--line)" }}><Trash2 size={14} /> Delete image</button>}
       </div>
       {file && (
         <>
@@ -2091,7 +2092,7 @@ function CertificateTemplateEditor({ course, onSave, onClose }) {
       )}
       <div className="flex items-center gap-4">
         <button disabled={!file} onClick={() => onSave({ file, namePos, fontSizePct, includeDate, datePos, dateFontSizePct })} className="btn-primary rounded-lg px-5 py-2.5 text-[13px] disabled:opacity-40">Save template</button>
-        {existing && <button onClick={() => onSave(null)} className="text-[13px]" style={{ color: "#B04A3A" }}>Remove template — back to manual upload</button>}
+        {existing && <button onClick={() => onSave(null)} className="text-[13px]" style={{ color: "var(--bad)" }}>Remove template — back to manual upload</button>}
       </div>
     </div>
   );
@@ -2106,7 +2107,7 @@ export function CertificatesTab({ students, setStudents, courses, setCourses, ta
   const editingCourse = courses.find((c) => c.id === editingCourseId);
   return (
     <>
-      <SectionHeader eyebrow="ISSUE" title="Certificates" />
+      <SectionHeader eyebrow="Issue" title="Certificates" />
       <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Course templates</div>
       <div className="flex flex-col gap-3 mb-8">{courses.map((c) => (
         <div key={c.id} className="card rounded-xl p-5 flex items-center justify-between flex-wrap gap-3">
@@ -2126,10 +2127,10 @@ export function CertificatesTab({ students, setStudents, courses, setCourses, ta
               <div><div className="text-[16px]" style={{ fontWeight: 600 }}>{s.name}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{course?.title} · {e.completedModuleIds.length}/{course?.modules.length || 8} modules</div></div>
               {hasTemplate ? (
                 elig.held
-                  ? <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "#F7E6D8", color: "#B2572B" }}>On hold</span>
+                  ? <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>On hold</span>
                   : elig.eligible
-                    ? <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F" }}>Auto-issued — eligible</span>
-                    : <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)" }}>NOT YET ELIGIBLE · {elig.coursePct}% course, capstone {elig.capstone.label}</span>
+                    ? <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)" }}>Auto-issued — eligible</span>
+                    : <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)" }}>Not yet eligible · {elig.coursePct}% course, capstone {elig.capstone.label}</span>
               ) : (
                 <div className="flex items-center gap-2"><label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer flex items-center gap-1.5" style={{ fontWeight: 600 }}><UploadCloud size={14} /> {e.certificateFile ? "Replace file" : "Upload certificate"}<input type="file" onChange={(ev) => upload(s.id, e.id, ev)} style={{ display: "none" }} /></label><button disabled={!e.certificateFile} onClick={() => toggle(s.id, e.id)} className={e.certificateReady ? "btn-soft" : "btn-primary"} style={{ borderRadius: 999, padding: "9px 18px", fontSize: 13, fontWeight: 600, opacity: !e.certificateFile ? 0.4 : 1 }}>{e.certificateReady ? "Ready — Revoke" : "Mark ready & assign"}</button></div>
               )}
@@ -2183,7 +2184,7 @@ function TestimonialTemplateEditor({ template, onSave, onClose }) {
       <div className="flex items-center justify-between mb-4"><div className="text-[15px]" style={{ fontWeight: 600 }}>Testimonial card template</div><button onClick={onClose}><X size={16} color="var(--mut2)" /></button></div>
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer inline-flex items-center gap-1.5" style={{ fontWeight: 600 }}><UploadCloud size={14} /> {file ? "Replace template image" : "Upload template image"}<input type="file" accept="image/*" onChange={onFilePick} style={{ display: "none" }} /></label>
-        {file && <button onClick={() => setFile(null)} className="rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "#B04A3A", border: "1px solid var(--line)" }}><Trash2 size={14} /> Delete image</button>}
+        {file && <button onClick={() => setFile(null)} className="rounded-full px-4 py-2 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600, color: "var(--bad)", border: "1px solid var(--line)" }}><Trash2 size={14} /> Delete image</button>}
       </div>
       {file && (
         <>
@@ -2228,7 +2229,7 @@ function TestimonialTemplateEditor({ template, onSave, onClose }) {
       )}
       <div className="flex items-center gap-4">
         <button disabled={!file} onClick={() => onSave({ file, photoBox, namePos, idPos, quoteBox, fontSizePct, quoteFontSizePct })} className="btn-primary rounded-lg px-5 py-2.5 text-[13px] disabled:opacity-40">Save template</button>
-        {template && <button onClick={() => onSave(null)} className="text-[13px]" style={{ color: "#B04A3A" }}>Remove template</button>}
+        {template && <button onClick={() => onSave(null)} className="text-[13px]" style={{ color: "var(--bad)" }}>Remove template</button>}
       </div>
     </div>
   );
@@ -2303,7 +2304,7 @@ function TestimonialForm({ students, cohorts, courses, template, initial, onSave
     <div className="card rounded-xl p-6 mb-6 flex flex-col gap-3">
       <SelectF label="Link to an existing student (optional) — fills in their name, photo and ID for you" value={linkedStudentId} onChange={(e) => pickStudent(e.target.value)} options={[{ value: "", label: "— Not a current student / fill in manually —" }, ...students.map((s) => ({ value: s.id, label: s.name }))]} />
       <div className="flex items-center gap-4">
-        <div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 56, height: 56, background: "color-mix(in srgb, var(--accent) 14%, white)" }}>{photo ? <img src={photo.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={26} color="var(--accent)" />}</div>
+        <div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 56, height: 56, background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}>{photo ? <img src={photo.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={26} color="var(--accent)" />}</div>
         <label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer" style={{ fontWeight: 600 }}>{photo ? "Replace photo" : "Upload photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} /></label>
       </div>
       {photo && (
@@ -2350,7 +2351,7 @@ export function TestimonialsTab({ testimonials, setTestimonials, students, cohor
   const editing = editingId ? testimonials.find((t) => t.id === editingId) : null;
   return (
     <>
-      <SectionHeader eyebrow="LANDING PAGE" title="Testimonials" />
+      <SectionHeader eyebrow="Landing page" title="Testimonials" />
       <div className="card rounded-2xl p-8 max-w-[560px] mb-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div><div className="f-label text-[12px] mb-1" style={{ color: "var(--mut)" }}>Testimonial card</div><div className="text-[13px]" style={{ color: "var(--mut)" }}>{template ? "Template set — testimonials show as styled cards on the landing page." : "No template yet — testimonials show as plain text until one's uploaded."}</div></div>
@@ -2366,8 +2367,8 @@ export function TestimonialsTab({ testimonials, setTestimonials, students, cohor
       <div className="flex flex-col gap-3">{testimonials.map((t) => editingId === t.id ? (
         <TestimonialForm key={t.id} students={students} cohorts={cohorts} courses={courses} template={template} initial={editing} onSave={(data) => save(t.id, data)} onClose={() => setEditingId(null)} />
       ) : (
-        <div key={t.id} className="card rounded-xl p-5 flex items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
+        <div key={t.id} className="card rounded-xl p-5 flex items-start justify-between gap-4 flex-wrap sm:flex-nowrap">
+          <div className="flex items-start gap-4 min-w-0">
             <TestimonialThumb template={template} testimonial={t} />
             <div><div className="text-[15px] mb-1" style={{ fontWeight: 600 }}>{t.name}</div><div className="f-code text-[11px] mb-1.5" style={{ color: "var(--mut2)" }}>{[t.studentId, t.cohort, t.programme].filter(Boolean).join(" · ")}</div><div className="text-[14px]" style={{ color: "var(--ink2)", fontStyle: "italic" }}>"{t.quote}"</div></div>
           </div>
@@ -2376,12 +2377,12 @@ export function TestimonialsTab({ testimonials, setTestimonials, students, cohor
                 here but hidden from visitors -- lets testimonials be
                 prepared ahead of time or pulled without deleting them. */}
             <label className="flex items-center gap-2 cursor-pointer" title={t.published !== false ? "Showing on the landing page" : "Hidden from the landing page"}>
-              <span className="f-code text-[10px]" style={{ color: t.published !== false ? "#2F7D4F" : "var(--mut2)" }}>{t.published !== false ? "LIVE" : "HIDDEN"}</span>
-              <button onClick={() => togglePublished(t.id)} className="rounded-full shrink-0" style={{ width: 36, height: 21, background: t.published !== false ? "#4E7D5C" : "var(--line)", position: "relative", transition: "background .15s" }}>
+              <span className="f-code text-[10px]" style={{ color: t.published !== false ? "var(--good)" : "var(--mut2)" }}>{t.published !== false ? "Live" : "Hidden"}</span>
+              <button onClick={() => togglePublished(t.id)} className="rounded-full shrink-0" style={{ width: 36, height: 21, background: t.published !== false ? "var(--good-fill)" : "var(--line)", position: "relative", transition: "background .15s" }}>
                 <span style={{ position: "absolute", top: 2, left: t.published !== false ? 17 : 2, width: 17, height: 17, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} />
               </button>
             </label>
-            <button onClick={() => setEditingId(t.id)}><Pencil size={15} color="var(--accent)" /></button><button onClick={() => remove(t.id)}><Trash2 size={15} color="#B04A3A" /></button>
+            <button onClick={() => setEditingId(t.id)}><Pencil size={15} color="var(--accent)" /></button><button onClick={() => remove(t.id)}><Trash2 size={15} color="var(--bad)" /></button>
           </div>
         </div>
       ))}</div>
@@ -2399,9 +2400,9 @@ export function FaqTab({ faqs, setFaqs }) {
   function remove(id) { setFaqs((prev) => prev.filter((f) => f.id !== id)); }
   return (
     <>
-      <SectionHeader eyebrow="LANDING PAGE" title="FAQ" />
+      <SectionHeader eyebrow="Landing page" title="FAQ" />
       <div className="card rounded-xl p-6 mb-6 flex flex-col gap-3"><Field label="Question" value={q} onChange={(e) => setQ(e.target.value)} /><TextArea label="Answer" value={a} onChange={(e) => setA(e.target.value)} /><button onClick={add} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] self-start">Add FAQ</button></div>
-      <div className="flex flex-col gap-3">{faqs.map((f) => editingId === f.id ? <EditTQ key={f.id} item={f} onSave={(id, a2, b2) => save(id, a2, b2)} onCancel={() => setEditingId(null)} /> : <div key={f.id} className="card rounded-xl p-5 flex items-start justify-between gap-4"><div><div className="text-[15px] mb-1" style={{ fontWeight: 600 }}>{f.q}</div><div className="text-[14px]" style={{ color: "var(--ink2)" }}>{f.a}</div></div><div className="flex gap-3 shrink-0"><button onClick={() => setEditingId(f.id)}><Pencil size={15} color="var(--accent)" /></button><button onClick={() => remove(f.id)}><Trash2 size={15} color="#B04A3A" /></button></div></div>)}</div>
+      <div className="flex flex-col gap-3">{faqs.map((f) => editingId === f.id ? <EditTQ key={f.id} item={f} onSave={(id, a2, b2) => save(id, a2, b2)} onCancel={() => setEditingId(null)} /> : <div key={f.id} className="card rounded-xl p-5 flex items-start justify-between gap-4"><div><div className="text-[15px] mb-1" style={{ fontWeight: 600 }}>{f.q}</div><div className="text-[14px]" style={{ color: "var(--ink2)" }}>{f.a}</div></div><div className="flex gap-3 shrink-0"><button onClick={() => setEditingId(f.id)}><Pencil size={15} color="var(--accent)" /></button><button onClick={() => remove(f.id)}><Trash2 size={15} color="var(--bad)" /></button></div></div>)}</div>
     </>
   );
 }
@@ -2437,8 +2438,8 @@ export function EmailListTab() {
   }
   return (
     <>
-      <SectionHeader eyebrow="FREE RESOURCES" title="Your Email List" action={rows?.length > 0 && <button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Download as spreadsheet</button>} />
-      {error && <div className="card rounded-2xl p-6 text-[14px]" style={{ color: "#B04A3A" }}>{error}</div>}
+      <SectionHeader eyebrow="Free resources" title="Your Email List" action={rows?.length > 0 && <button onClick={exportCsv} className="btn-soft rounded-full px-5 py-2.5 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Download as spreadsheet</button>} />
+      {error && <div className="card rounded-2xl p-6 text-[14px]" style={{ color: "var(--bad)" }}>{error}</div>}
       {!error && rows == null && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}
       {rows && (
         <>
@@ -2456,9 +2457,9 @@ export function EmailListTab() {
                 <div className="text-[11.5px] mt-0.5" style={{ color: "var(--mut2)" }}>First {when(r.first_seen)} · Last {when(r.last_seen)}</div>
               </div>
               <div className="flex items-center gap-4 shrink-0">
-                <div className="text-center"><div className="f-display text-[24px] leading-none" style={{ fontWeight: 600, color: "var(--accent)" }}>{r.visits}</div><div className="f-code text-[9px] mt-1" style={{ color: "var(--mut2)" }}>{r.visits === 1 ? "VISIT" : "VISITS"}</div></div>
-                <div className="flex flex-col items-end gap-1"><button onClick={() => sendThanks(r)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: thanksArm === r.email ? "var(--accent)" : "var(--tint)", color: thanksArm === r.email ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{thanksArm === r.email ? "Sure? Click to send" : "Send thank-you"}</button>{thanksMsg[r.email] && <span className="text-[11.5px]" style={{ color: thanksMsg[r.email] === "Sent ✓" ? "#2F7D4F" : "#B04A3A", maxWidth: 200, textAlign: "right" }}>{thanksMsg[r.email]}</span>}</div>
-                {confirmEmail === r.email ? <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Remove?</span><button onClick={() => remove(r.email)} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmEmail(null)} style={{ color: "var(--mut2)" }}>No</button></div> : <button onClick={() => setConfirmEmail(r.email)} aria-label={`Remove ${r.email}`}><Trash2 size={15} color="#B04A3A" /></button>}
+                <div className="text-center"><div className="f-display text-[24px] leading-none" style={{ fontWeight: 600, color: "var(--accent)" }}>{r.visits}</div><div className="f-code text-[9px] mt-1" style={{ color: "var(--mut2)" }}>{r.visits === 1 ? "Visit" : "Visits"}</div></div>
+                <div className="flex flex-col items-end gap-1"><button onClick={() => sendThanks(r)} className="f-label text-[11px] px-3 py-1.5 rounded-full" style={{ background: thanksArm === r.email ? "var(--fill)" : "var(--tint)", color: thanksArm === r.email ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{thanksArm === r.email ? "Sure? Click to send" : "Send thank-you"}</button>{thanksMsg[r.email] && <span className="text-[11.5px]" style={{ color: thanksMsg[r.email] === "Sent ✓" ? "var(--good)" : "var(--bad)", maxWidth: 200, textAlign: "right" }}>{thanksMsg[r.email]}</span>}</div>
+                {confirmEmail === r.email ? <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Remove?</span><button onClick={() => remove(r.email)} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmEmail(null)} style={{ color: "var(--mut2)" }}>No</button></div> : <button onClick={() => setConfirmEmail(r.email)} aria-label={`Remove ${r.email}`}><Trash2 size={15} color="var(--bad)" /></button>}
               </div>
             </div>
           ))}</div>
@@ -2485,7 +2486,7 @@ export function AdminChatTab({ students, directThreads, setDirectThreads, notifS
   function send() { if (!msg.trim() || !key) return; setDirectThreads((p) => ({ ...p, [key]: [...(p[key] || []), { from: "admin", text: msg, at: Date.now() }] })); setMsg(""); }
   return (
     <>
-      <SectionHeader eyebrow="TALK TO STUDENTS" title="Chat" />
+      <SectionHeader eyebrow="Talk to students" title="Chat" />
       <ChatLayout
         people={students.map((s) => ({ id: s.id, name: s.name, unread: activeId === s.id ? 0 : unreadFor(s.id) }))}
         activeId={activeId} mobileOpen={!!activeId} onSelect={setActiveId} onBack={() => setActiveId(null)}
@@ -2525,10 +2526,10 @@ export function AdminNoticeTab({ notices, setNotices, cohorts, students, courses
     setTimeout(() => setPosted(""), 4000);
     setNoticeMsg(""); setNoticeKey((k) => k + 1);
   }
-  const label = (a) => `${a.cohortId === "all" || !a.cohortId ? "ALL COHORTS" : (cohorts.find((c) => c.id === a.cohortId)?.name || "COHORT").toUpperCase()} · ${!a.courseId || a.courseId === "all" ? "ALL COURSES" : (courseTitle(a.courseId) || "COURSE").toUpperCase()}`;
+  const label = (a) => `${a.cohortId === "all" || !a.cohortId ? "All cohorts" : (cohorts.find((c) => c.id === a.cohortId)?.name || "Cohort")} · ${!a.courseId || a.courseId === "all" ? "All courses" : sent((courseTitle(a.courseId) || "Course"))}`;
   return (
     <>
-      <SectionHeader eyebrow="ONE-WAY BROADCAST" title="Notice Board" />
+      <SectionHeader eyebrow="One-way broadcast" title="Notice Board" />
       <div className="card rounded-2xl p-6">
         <div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>Who should see this</div>
         <div className="flex gap-2 mb-3 flex-wrap">
@@ -2540,7 +2541,7 @@ export function AdminNoticeTab({ notices, setNotices, cohorts, students, courses
         <div className="flex items-center gap-4 mb-5 flex-wrap">
           <button onClick={post} disabled={!noticePlain(noticeMsg)} className="btn-primary rounded-lg px-6 py-2.5 text-[14px] shrink-0 disabled:opacity-40">Post</button>
           <label className="flex items-center gap-2 text-[13px] cursor-pointer" style={{ color: "var(--ink2)" }}><input type="checkbox" checked={emailThem} onChange={(e) => setEmailThem(e.target.checked)} /> Also email them</label>
-          {emailThem && audience.length > 30 && <span className="text-[12px]" style={{ color: "#B2572B" }}>That's {audience.length} emails — the free email plan allows about 100 a day.</span>}
+          {emailThem && audience.length > 30 && <span className="text-[12px]" style={{ color: "var(--warn)" }}>That's {audience.length} emails — the free email plan allows about 100 a day.</span>}
           {posted && <span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>{posted}</span>}
         </div>
         <div className="flex flex-col gap-3">{[...notices].reverse().map((a) => {
@@ -2632,10 +2633,10 @@ function EmailTemplateEditor({ def, custom, onToggleCopy, onSave, onReset, onBac
     <div className="card rounded-2xl p-8 max-w-[640px]">
       <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-5" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to all templates</button>
       <div className="f-display text-[19px] mb-1" style={{ fontWeight: 600 }}>{def.label}</div>
-      <div className="f-code text-[10px] mb-5" style={{ color: "var(--mut2)" }}>To {def.to.toUpperCase()} · {custom?.subject ? "CUSTOM WORDING" : "DEFAULT WORDING"}{muted ? " · PAUSED" : ""}</div>
+      <div className="f-code text-[10px] mb-5" style={{ color: "var(--mut2)" }}>To {sent(def.to)} · {custom?.subject ? "Custom wording" : "Default wording"}{muted ? " · PAUSED" : ""}</div>
       <div className="flex items-center justify-between rounded-lg px-4 py-3 mb-4" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
         <div><div className="text-[13.5px]" style={{ fontWeight: 600 }}>{muted ? "Paused — this email won't send" : "Active — sends normally"}</div><div className="text-[12px]" style={{ color: "var(--mut)" }}>Turn off anytime without losing your wording. Turn back on and it works exactly as before.</div></div>
-        <button onClick={toggleMute} className="rounded-full shrink-0" style={{ width: 40, height: 23, background: !muted ? "#4E7D5C" : "var(--line)", position: "relative", transition: "background .15s" }}>
+        <button onClick={toggleMute} className="rounded-full shrink-0" style={{ width: 40, height: 23, background: !muted ? "var(--good-fill)" : "var(--line)", position: "relative", transition: "background .15s" }}>
           <span style={{ position: "absolute", top: 2, left: !muted ? 19 : 2, width: 19, height: 19, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} />
         </button>
       </div>
@@ -2654,10 +2655,10 @@ function EmailTemplateEditor({ def, custom, onToggleCopy, onSave, onReset, onBac
         <div>
           <div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>Files to include (optional)</div>
           <div className="text-[12px] mb-2" style={{ color: "var(--mut2)" }}>Each file you add shows as a download button at the bottom of this email — handy for your handbook. Works for every template.</div>
-          {files.map((f, i) => <div key={i} className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2 mb-1.5" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><span className="text-[13px] min-w-0" style={{ overflowWrap: "anywhere", fontWeight: 600 }}>{f.name}</span><button type="button" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))} className="text-[12px] shrink-0" style={{ color: "#B04A3A" }}>Remove</button></div>)}
+          {files.map((f, i) => <div key={i} className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2 mb-1.5" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><span className="text-[13px] min-w-0" style={{ overflowWrap: "anywhere", fontWeight: 600 }}>{f.name}</span><button type="button" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))} className="text-[12px] shrink-0" style={{ color: "var(--bad)" }}>Remove</button></div>)}
           <button type="button" disabled={fileBusy} onClick={() => fileInputRef.current?.click()} className="btn-soft rounded-lg px-4 py-2 text-[13px]">{fileBusy ? "Uploading…" : "+ Add a file"}</button>
           <input ref={fileInputRef} type="file" style={{ display: "none" }} onChange={(e) => { addFile(e.target.files?.[0]); e.target.value = ""; }} />
-          {fileError && <div className="text-[12.5px] mt-1.5" style={{ color: "#B04A3A" }}>{fileError}</div>}
+          {fileError && <div className="text-[12.5px] mt-1.5" style={{ color: "var(--bad)" }}>{fileError}</div>}
           {files.length > 0 && <div className="text-[12px] mt-1.5" style={{ color: "var(--mut)" }}>Press <strong>Save</strong> below to keep these.</div>}
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -2665,7 +2666,7 @@ function EmailTemplateEditor({ def, custom, onToggleCopy, onSave, onReset, onBac
           {def.vars.map((v) => <button key={v} onClick={() => insertToken(v)} className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)" }}>{VAR_LABELS[v] || v}</button>)}
         </div>
         <div>
-          <div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>PREVIEW — what a real student would see (using an example)</div>
+          <div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>Preview — what a real student would see (using an example)</div>
           <div className="rounded-lg px-3.5 py-3" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
             <div className="text-[13px] mb-2" style={{ color: "var(--mut)" }}><strong style={{ color: "var(--ink)" }}>Subject:</strong> {fillTemplatePlain(subject, SAMPLE_VARS)}</div>
             <RichText html={fillTemplate(body, SAMPLE_VARS)} className="rich-content text-[14px]" />
@@ -2674,7 +2675,7 @@ function EmailTemplateEditor({ def, custom, onToggleCopy, onSave, onReset, onBac
         </div>
         <div className="flex items-center gap-3 mt-1">
           <button onClick={save} className="btn-primary rounded-lg px-5 py-2.5 text-[13px]">Save</button>
-          {custom?.subject && <button onClick={reset} className="text-[13px]" style={{ color: "#B04A3A" }}>Reset to default wording</button>}
+          {custom?.subject && <button onClick={reset} className="text-[13px]" style={{ color: "var(--bad)" }}>Reset to default wording</button>}
         </div>
       </div>
     </div>
@@ -2696,8 +2697,8 @@ function EmailTemplatesSection({ brand, onEditKey, onToggleCopy }) {
         {EMAIL_TEMPLATE_KEYS.map((def) => (
           <div key={def.key} className="rounded-lg px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
             <div>
-              <div className="flex items-center gap-2"><div className="text-[13.5px]" style={{ fontWeight: 600 }}>{def.label}</div>{templates[def.key]?.muted && <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>Paused</span>}</div>
-              <div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>To {def.to.toUpperCase()} · {templates[def.key]?.subject ? "CUSTOM WORDING" : "DEFAULT WORDING"}</div>
+              <div className="flex items-center gap-2"><div className="text-[13.5px]" style={{ fontWeight: 600 }}>{def.label}</div>{templates[def.key]?.muted && <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--bad-bg)", color: "var(--bad)", fontWeight: 600 }}>Paused</span>}</div>
+              <div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>To {sent(def.to)} · {templates[def.key]?.subject ? "Custom wording" : "Default wording"}</div>
             </div>
             <button onClick={() => onEditKey(def.key)} className="f-label text-[11px] accent-text" style={{ fontWeight: 600, minHeight: 44 }}>Edit</button>
             {toStudent(def) && <CopyMeBox checked={!!templates[def.key]?.copyMe} onChange={(on) => onToggleCopy(def.key, on)} />}
@@ -2747,10 +2748,10 @@ export function BrandingTab({ brand, setBrand }) {
   }
   return (
     <>
-      <SectionHeader eyebrow="WHITE-LABEL" title="Branding" />
-      <div className="card rounded-2xl p-8 max-w-[560px]"><Field label="Platform name" value={brand.name} onChange={(e) => setBrand((b) => ({ ...b, name: e.target.value }))} /><div className="mt-6"><div className="f-label text-[12px] mb-3" style={{ color: "#71675A" }}>ACCENT COLOR</div><div className="flex items-center gap-3 flex-wrap">{swatches.map((s) => <button key={s.v} title={s.n} onClick={() => setBrand((b) => ({ ...b, accent: s.v }))} className="rounded-full flex items-center justify-center" style={{ width: 40, height: 40, background: s.v, border: brand.accent === s.v ? "3px solid #262019" : "3px solid transparent" }}>{brand.accent === s.v && <Check size={16} color="#FAF6EC" />}</button>)}<input type="color" value={brand.accent} onChange={(e) => setBrand((b) => ({ ...b, accent: e.target.value }))} style={{ width: 40, height: 40, border: "none", background: "none", cursor: "pointer" }} /></div></div></div>
+      <SectionHeader eyebrow="White-label" title="Branding" />
+      <div className="card rounded-2xl p-8 max-w-[560px]"><Field label="Platform name" value={brand.name} onChange={(e) => setBrand((b) => ({ ...b, name: e.target.value }))} /><div className="mt-6"><div className="f-label text-[12px] mb-3" style={{ color: "#71675A" }}>Accent colour</div><div className="flex items-center gap-3 flex-wrap">{swatches.map((s) => <button key={s.v} title={s.n} onClick={() => setBrand((b) => ({ ...b, accent: s.v }))} className="rounded-full flex items-center justify-center" style={{ width: 40, height: 40, background: s.v, border: brand.accent === s.v ? "3px solid #262019" : "3px solid transparent" }}>{brand.accent === s.v && <Check size={16} color="#FAF6EC" />}</button>)}<input type="color" value={brand.accent} onChange={(e) => setBrand((b) => ({ ...b, accent: e.target.value }))} style={{ width: 40, height: 40, border: "none", background: "none", cursor: "pointer" }} /></div></div></div>
       <div className="card rounded-2xl p-8 max-w-[560px] mt-6">
-        <div className="f-label text-[12px] mb-4" style={{ color: "var(--mut)" }}>CONTACT LINKS — shown on the public site footer and "Still have questions?" section</div>
+        <div className="f-label text-[12px] mb-4" style={{ color: "var(--mut)" }}>Contact links — shown on the public site footer and "Still have questions?" section</div>
         <div className="flex flex-col gap-4">
           <Field label="Contact email" value={brand.email} onChange={(e) => setBrand((b) => ({ ...b, email: e.target.value }))} placeholder="you@example.com" />
           <Field label="WhatsApp number (digits only, country code, no + or spaces)" value={brand.whatsapp} onChange={(e) => setBrand((b) => ({ ...b, whatsapp: e.target.value.replace(/[^0-9]/g, "") }))} placeholder="2348135793935" />
@@ -2793,7 +2794,7 @@ export function AdminProfileTab({ adminProfile, setAdminProfile }) {
   }
   return (
     <>
-      <SectionHeader eyebrow="YOUR PROFILE" title="My Profile" />
+      <SectionHeader eyebrow="Your profile" title="My Profile" />
       <div className="card rounded-2xl p-6 max-w-[520px] mb-6">
         <div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Your sign-up link</div>
         <div className="text-[13px] mb-4" style={{ color: "var(--mut)" }}>Share this with anyone applying to a course — it opens your site, where they sign up and apply themselves.</div>
@@ -2803,7 +2804,7 @@ export function AdminProfileTab({ adminProfile, setAdminProfile }) {
         </div>
       </div>
       <div className="card rounded-2xl p-8 max-w-[520px]">
-        <div className="flex items-center gap-5 mb-6"><div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 76, height: 76, background: "color-mix(in srgb, var(--accent) 14%, white)" }}>{photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={34} color="var(--accent)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer" style={{ fontWeight: 600 }}>Change photo<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} /></label></div>
+        <div className="flex items-center gap-5 mb-6"><div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 76, height: 76, background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}>{photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={34} color="var(--accent)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer" style={{ fontWeight: 600 }}>Change photo<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} /></label></div>
         <Field label="Name" value={name} onChange={(e) => { dirty.current = true; setName(e.target.value); }} />
         <div className="mt-4"><TextArea label="Bio (shown on your landing page)" value={bio} onChange={(e) => { dirty.current = true; setBio(e.target.value); }} /></div>
         <div className="flex items-center gap-3 mt-4"><button onClick={save} disabled={photoBusy} className="btn-primary rounded-lg px-6 py-2.5 text-[14px]">{photoBusy ? "Uploading photo…" : "Save profile"}</button>{saved && <span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>Saved.</span>}</div>
@@ -2826,23 +2827,23 @@ export function GradebookTab({ students, courses, cohorts, tasks }) {
   }));
   return (
     <>
-      <SectionHeader eyebrow="ACCUMULATED SCORES" title="Gradebook" />
+      <SectionHeader eyebrow="Accumulated scores" title="Gradebook" />
       <div className="flex items-center gap-2 mb-6 flex-wrap">
-        <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--accent)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
-        {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--accent)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
+        <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--fill)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
+        {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--fill)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
         <SelectF value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)} options={[{ value: "all", label: "All courses" }, ...courses.map((c) => ({ value: c.id, label: c.title }))]} />
       </div>
       <div className="card rounded-2xl overflow-hidden">
         <div className="md:hidden">{rows.map((r, i) => (
           <div key={i} className="px-5 py-4" style={{ borderTop: i ? "1px solid var(--tint)" : "none" }}>
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-[15px]" style={{ fontWeight: 600 }}>{r.student}</div><div className="text-[13px]" style={{ color: "var(--mut)" }}>{r.course}</div></div>{r.eligible ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Eligible</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>Ineligible</span>}</div>
+            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-[15px]" style={{ fontWeight: 600 }}>{r.student}</div><div className="text-[13px]" style={{ color: "var(--mut)" }}>{r.course}</div></div>{r.eligible ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Eligible</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: "var(--bad-bg)", color: "var(--bad)", fontWeight: 600 }}>Ineligible</span>}</div>
             <div className="flex gap-6 mt-3 text-[13px]"><div><div className="f-label text-[10px]" style={{ color: "var(--mut2)" }}>Course progress</div><div style={{ fontWeight: 600 }}>{r.coursePct}%</div></div><div><div className="f-label text-[10px]" style={{ color: "var(--mut2)" }}>Capstone</div><div style={{ fontWeight: 600 }}>{r.capstone.label}</div></div></div>
           </div>
         ))}</div>
         <div className="hidden md:block overflow-x-auto">
           <div className="min-w-[760px]">
-            <div className="grid grid-cols-5 px-6 py-3 f-label text-[11px]" style={{ background: "var(--tint)", color: "var(--mut)" }}><div>STUDENT</div><div>COURSE</div><div>COURSE PROGRESS</div><div>CAPSTONE</div><div>ELIGIBILITY</div></div>
-            {rows.map((r, i) => <div key={i} className="grid grid-cols-5 px-6 py-4 items-center text-[14px]" style={{ borderTop: "1px solid var(--tint)" }}><div style={{ fontWeight: 600 }}>{r.student}</div><div>{r.course}</div><div>{r.coursePct}%</div><div>{r.capstone.label}</div><div>{r.eligible ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Eligible</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>Ineligible</span>}</div></div>)}
+            <div className="grid grid-cols-5 px-6 py-3 f-label text-[11px]" style={{ background: "var(--tint)", color: "var(--mut)" }}><div>Student</div><div>Course</div><div>Course progress</div><div>Capstone</div><div>Eligibility</div></div>
+            {rows.map((r, i) => <div key={i} className="grid grid-cols-5 px-6 py-4 items-center text-[14px]" style={{ borderTop: "1px solid var(--tint)" }}><div style={{ fontWeight: 600 }}>{r.student}</div><div>{r.course}</div><div>{r.coursePct}%</div><div>{r.capstone.label}</div><div>{r.eligible ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Eligible</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--bad-bg)", color: "var(--bad)", fontWeight: 600 }}>Ineligible</span>}</div></div>)}
           </div>
         </div>
         {rows.length === 0 && <div className="px-6 py-8 text-[13px]" style={{ color: "var(--mut2)" }}>No enrollments in this cohort yet.</div>}
@@ -2869,20 +2870,20 @@ export function OverviewTab({ courses, students, applicants, tasks, cohorts, set
   // Each bar is one enrollment, not one student -- label with the course too
   // (as "First Name (COURSE)") so a student in two courses shows as two
   // clearly distinct bars instead of two identical, unlabeled ones.
-  const progressData = scopedStudents.flatMap((s) => scopedEnrollments(s).map((e) => ({ name: `${s.name.split(" ")[0]} (${e.courseId.toUpperCase()})`, student: s.name, course: courses.find((c) => c.id === e.courseId)?.title || e.courseId, modules: e.completedModuleIds.length })));
+  const progressData = scopedStudents.flatMap((s) => scopedEnrollments(s).map((e) => ({ name: `${s.name.split(" ")[0]} (${(courses.find((c) => c.id === e.courseId)?.title || "").split(/\s+/).map((w) => w[0]).join("").toUpperCase()})`, student: s.name, course: courses.find((c) => c.id === e.courseId)?.title || e.courseId, modules: e.completedModuleIds.length })));
   const recent = [...scopedApplicants.filter((a) => a.status === "pending").map((a) => ({ t: `${a.name} applied for a course` })), ...tasks.flatMap((t) => Object.entries(t.submissions).filter(([sid, v]) => scopedStudentIds.has(sid) && v.status === "in review").map(([sid]) => ({ t: `A submission for "${t.title}" is awaiting review` })))].slice(0, 6);
   return (
     <>
-      <SectionHeader eyebrow="ADMIN OVERVIEW" title="Everything you're running." />
+      <SectionHeader eyebrow="Admin overview" title="Everything you're running." />
       <div className="flex items-center gap-2 mb-3 flex-wrap">
-        <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--accent)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
-        {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--accent)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
+        <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--fill)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
+        {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--fill)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
       </div>
       <div className="flex items-center gap-2 mb-6 flex-wrap">
-        <button onClick={() => setCourseFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: courseFilter === "all" ? "var(--ink2)" : "var(--tint)", color: courseFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All courses</button>
-        {filterCourses.map((c) => <button key={c.id} onClick={() => setCourseFilter(c.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: courseFilter === c.id ? "var(--ink2)" : "var(--tint)", color: courseFilter === c.id ? "#FAF6EC" : "var(--mut)" }}>{c.title}</button>)}
+        <button onClick={() => setCourseFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: courseFilter === "all" ? "var(--fill)" : "var(--tint)", color: courseFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All courses</button>
+        {filterCourses.map((c) => <button key={c.id} onClick={() => setCourseFilter(c.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: courseFilter === c.id ? "var(--fill)" : "var(--tint)", color: courseFilter === c.id ? "#FAF6EC" : "var(--mut)" }}>{c.title}</button>)}
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-8">{[{ label: "PENDING APPLICANTS", value: pendingApplicants }, { label: "ACTIVE ENROLLMENTS", value: activeEnrollments }, { label: "TASKS IN REVIEW", value: inReview }, { label: "TASKS COMPLETED", value: completedTasks }, { label: "COURSES LIVE", value: courses.filter((c) => c.status === "live").length }].map((s, i) => <div key={i} className="card rounded-2xl p-5"><div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>{s.label}</div><div className="f-display text-[26px] accent-text" style={{ fontWeight: 600 }}>{s.value}</div></div>)}</div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-8">{[{ label: "Pending applicants", value: pendingApplicants }, { label: "Active enrollments", value: activeEnrollments }, { label: "Tasks in review", value: inReview }, { label: "Tasks completed", value: completedTasks }, { label: "Courses live", value: courses.filter((c) => c.status === "live").length }].map((s, i) => <div key={i} className="card rounded-2xl p-5"><div className="f-label text-[10px] mb-2" style={{ color: "var(--mut2)" }}>{s.label}</div><div className="f-display text-[26px] accent-text" style={{ fontWeight: 600 }}>{s.value}</div></div>)}</div>
       <div className="grid md:grid-cols-3 gap-5 mb-8">
         <div className="card rounded-2xl p-6 md:col-span-2">
           <div className="f-label text-[12px] mb-4" style={{ color: "var(--mut)" }}>Modules completed per enrollment</div>
@@ -2951,8 +2952,8 @@ export function TeamTab() {
 
   return (
     <>
-      <SectionHeader eyebrow="MANAGE" title="Team" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add team member</button>} />
-      <div className="card rounded-2xl p-5 mb-6 flex items-center justify-between gap-3 flex-wrap" style={{ background: "color-mix(in srgb, var(--accent) 8%, white)" }}>
+      <SectionHeader eyebrow="Manage" title="Team" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add team member</button>} />
+      <div className="card rounded-2xl p-5 mb-6 flex items-center justify-between gap-3 flex-wrap" style={{ background: "color-mix(in srgb, var(--accent) 8%, var(--card))" }}>
         <div><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Sign-up link for your team</div><div className="text-[13px] f-code" style={{ color: "var(--accent)", fontWeight: 600, wordBreak: "break-all" }}>{window.location.origin}/?team=1</div></div>
         <button onClick={copySignupLink} className="btn-soft rounded-full px-4 py-2 text-[12px] shrink-0" style={{ fontWeight: 600 }}>{linkCopied ? "Copied!" : "Copy link"}</button>
       </div>
@@ -2967,7 +2968,7 @@ export function TeamTab() {
             <div style={{ maxWidth: 220 }}><SelectF label="Role label" value={newRole} onChange={(e) => setNewRole(e.target.value)} options={[{ value: "Intern", label: "Intern" }, { value: "Co-founder", label: "Co-founder" }, { value: "Content Strategist", label: "Content Strategist" }, { value: "Tech", label: "Tech" }, { value: "Team member", label: "Team member" }, { value: "__custom__", label: "Other (type your own)" }]} /></div>
             {newRole === "__custom__" && <div style={{ maxWidth: 220 }}><Field label="Custom role label" value={newRoleCustom} onChange={(e) => setNewRoleCustom(e.target.value)} placeholder="e.g. Social Media Manager" /></div>}
           </div>
-          {addError && <div className="text-[13px]" style={{ color: "#B04A3A" }}>{addError}</div>}
+          {addError && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{addError}</div>}
           <button disabled={adding} onClick={submitAdd} className="btn-primary rounded-lg px-5 py-2.5 text-[14px] self-start">{adding ? "Adding…" : "Add to team"}</button>
         </div>
       )}
@@ -2977,13 +2978,13 @@ export function TeamTab() {
           <div key={m.id} className="card rounded-2xl p-5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
-                <div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 44, height: 44, background: "color-mix(in srgb, var(--accent) 14%, white)" }}>{m.photo ? <img src={m.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={22} color="var(--accent)" />}</div>
+                <div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 44, height: 44, background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}>{m.photo ? <img src={m.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={22} color="var(--accent)" />}</div>
                 <div><div className="text-[15px]" style={{ fontWeight: 600 }}>{m.name} <span className="f-code text-[10px] tint-badge px-2 py-0.5 rounded-full ml-1">{m.roleLabel}</span></div><div className="text-[13px] mt-0.5" style={{ color: "var(--mut)" }}>{m.email}</div>{m.bio && <div className="text-[12.5px] mt-1" style={{ color: "var(--mut2)" }}>{m.bio}</div>}</div>
               </div>
               <div className="flex items-center gap-4">
                 <button onClick={() => startEditPermissions(m)} className="text-[12.5px]" style={{ color: "var(--accent)", fontWeight: 600 }}>{editingId === m.id ? "Hide" : "Edit access"}</button>
                 <button onClick={() => openActivity(m)} className="text-[12.5px]" style={{ color: "var(--accent)", fontWeight: 600 }}>{activityId === m.id ? "Hide" : "Activity"}</button>
-                <button onClick={() => removeMember(m.id)} className="text-[12.5px]" style={{ color: "#B04A3A", fontWeight: 600 }}>Remove</button>
+                <button onClick={() => removeMember(m.id)} className="text-[12.5px]" style={{ color: "var(--bad)", fontWeight: 600 }}>Remove</button>
               </div>
             </div>
             {editingId === m.id && (
@@ -2991,11 +2992,11 @@ export function TeamTab() {
                 <div className="flex flex-col">
                   {TEAM_PERMISSION_TABS.map((group) => (
                     <div key={group.group}>
-                      <div className="f-label text-[10.5px] mt-3 mb-1" style={{ color: "var(--mut2)" }}>{group.group.toUpperCase()}</div>
+                      <div className="f-label text-[10.5px] mt-3 mb-1" style={{ color: "var(--mut2)" }}>{sent(group.group)}</div>
                       {group.items.map((item) => (
                         <div key={item.id} className="flex items-center justify-between py-2" style={{ borderBottom: "1px solid var(--tint)" }}>
                           <span className="text-[13.5px]">{item.label}</span>
-                          <button onClick={() => togglePermission(item.id)} className="rounded-full" style={{ width: 38, height: 22, background: editPermissions.includes(item.id) ? "#4E7D5C" : "var(--line)", position: "relative", transition: "background .15s" }}>
+                          <button onClick={() => togglePermission(item.id)} className="rounded-full" style={{ width: 38, height: 22, background: editPermissions.includes(item.id) ? "var(--good-fill)" : "var(--line)", position: "relative", transition: "background .15s" }}>
                             <span style={{ position: "absolute", top: 2, left: editPermissions.includes(item.id) ? 18 : 2, width: 18, height: 18, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} />
                           </button>
                         </div>
@@ -3045,10 +3046,10 @@ export function TeamAccountTab({ teamAccess, onUpdate }) {
   }
   return (
     <>
-      <SectionHeader eyebrow="YOUR ACCOUNT" title={teamAccess.name} />
+      <SectionHeader eyebrow="Your account" title={teamAccess.name} />
       <div className="text-[14px] mb-6" style={{ color: "var(--mut)" }}>Signed in as <strong>{teamAccess.roleLabel}</strong>.</div>
       <div className="card rounded-2xl p-8 max-w-[520px] mb-6">
-        <div className="flex items-center gap-5 mb-6"><div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 76, height: 76, background: "color-mix(in srgb, var(--accent) 14%, white)" }}>{photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={34} color="var(--accent)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer" style={{ fontWeight: 600 }}>Change photo<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} /></label></div>
+        <div className="flex items-center gap-5 mb-6"><div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 76, height: 76, background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}>{photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={34} color="var(--accent)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer" style={{ fontWeight: 600 }}>Change photo<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} /></label></div>
         <TextArea label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} />
         <div className="flex items-center gap-3 mt-4"><button disabled={saving} onClick={save} className="btn-primary rounded-lg px-6 py-2.5 text-[14px]">{saving ? "Saving…" : "Save profile"}</button>{saved && <span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>Saved.</span>}</div>
       </div>
@@ -3090,7 +3091,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
   const sidebar = (
     <>
       <div className="flex items-center justify-between mb-1 px-2"><LogoMark height={38} /><button onClick={onExit} title="Sign out"><LogOut size={16} color="var(--mut2)" /></button></div>
-      <div className="f-label text-[11px] mb-4 px-2" style={{ color: "var(--mut2)" }}>{teamAccess ? teamAccess.roleLabel.toUpperCase() : "ADMIN"}</div>
+      <div className="f-label text-[11px] mb-4 px-2" style={{ color: "var(--mut2)" }}>{teamAccess ? sent(teamAccess.roleLabel) : "Admin"}</div>
       <div className="px-2 mb-3" data-tour="notif-bell"><NotifBell items={notifItems} seen={notifSeen} onMarkSeen={onMarkSeen} cleared={notifCleared} onClear={onClearNotif} /></div>
       <div className="flex flex-col gap-1 flex-1" data-tour="nav-sidebar">{navItems.map((n) => <div key={n.id} data-tour={n.id === "account" ? "nav-account" : undefined}><SidebarLink icon={n.icon} label={n.label} active={tab === n.id} onClick={() => setTab(n.id)} /></div>)}</div>
       {onSwitchToStudent && <button onClick={onSwitchToStudent} className="flex items-center gap-2 px-4 py-2.5 text-[14px] mt-4" style={{ color: "var(--accent)", fontWeight: 600 }}><Repeat size={16} /> Switch to student view</button>}

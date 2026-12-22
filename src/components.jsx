@@ -1,3 +1,5 @@
+import { getMode, setMode } from "./lib/mode.js";
+import { sent } from "./lib/words.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -6,7 +8,7 @@ import {
   ChevronDown, Sparkles, Plus, Check, Send, X, Heart, MessageSquare,
   FileText, Download, GraduationCap, Mail, Phone, Award,
   UserCircle, FolderPlus, Folder, UploadCloud, ClipboardCheck, HelpCircle as HelpIcon,
-  Clock, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Menu
+  Clock, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Menu, Moon, Sun,
 } from "lucide-react";
 import { LOGO_SRC, HERO_SRC } from "./assets/brandImages.js";
 import { ReviewCard } from "./reviews.jsx";
@@ -28,7 +30,7 @@ export function Twitter({ size = 16, color = "currentColor" }) { return <svg wid
 
 export function Node({ status, size = 30 }) {
   const base = { width: size, height: size };
-  if (status === "complete") return <div className="rounded-full flex items-center justify-center shrink-0" style={{ ...base, background: "var(--accent)" }}><CheckCircle2 size={size * .6} color="#FAF6EC" strokeWidth={2.4} /></div>;
+  if (status === "complete") return <div className="rounded-full flex items-center justify-center shrink-0" style={{ ...base, background: "var(--fill)" }}><CheckCircle2 size={size * .6} color="#FAF6EC" strokeWidth={2.4} /></div>;
   if (status === "current") return <div className="rounded-full flex items-center justify-center shrink-0 pulse-ring" style={{ ...base, background: "var(--panel)", border: "2.5px solid var(--accent)" }}><Circle size={size * .32} fill="var(--accent)" color="var(--accent)" /></div>;
   return <div className="rounded-full flex items-center justify-center shrink-0" style={{ ...base, background: "var(--tint)", border: "1.5px dashed var(--line2)" }}><Lock size={size * .42} color="var(--mut2)" /></div>;
 }
@@ -44,10 +46,10 @@ export function Spine({ course, enrollment, onOpen, compact }) {
             {i !== course.modules.length - 1 && <div className={`absolute rounded-full ${status === "complete" ? "node-line-done grow-line" : "node-line-locked"}`} style={{ left: compact ? 14 : 17, top: compact ? 30 : 34, width: 2.5, height: compact ? 20 : 30 }} />}
             <Node status={status} size={compact ? 30 : 34} />
             <Wrap onClick={clickable ? () => onOpen(m.id) : undefined} className="pt-1 text-left" style={clickable ? { cursor: "pointer" } : {}}>
-              <div className="f-code text-[11px] mb-0.5" style={{ color: status === "locked" ? "var(--mut2)" : "var(--accent)" }}>{m.testType === "milestone" ? "MILESTONE" : "MODULE"} {String(i + 1).padStart(2, "0")}</div>
+              <div className="f-code text-[11px] mb-0.5" style={{ color: status === "locked" ? "var(--mut2)" : "var(--accent)" }}>{m.testType === "milestone" ? "Milestone" : "Module"} {String(i + 1).padStart(2, "0")}</div>
               <div className={compact ? "text-[14px]" : "text-[17px]"} style={{ color: status === "locked" ? "var(--mut2)" : "var(--ink)", fontWeight: status === "current" ? 700 : 600, maxWidth: 340 }}>{m.title}</div>
               {status === "current" && !compact && <div className="f-code text-[10px] mt-1.5 flex items-center gap-1" style={{ color: "#B8912E" }}><ArrowRight size={11} /> YOU ARE HERE</div>}
-              {onOpen && !compact && status === "complete" && enrollment.redo?.[m.id] && <div className="f-code text-[10px] mt-1.5 px-2 py-0.5 rounded-full inline-block" style={{ background: "#FBF3DC", color: "#8A6A1F", fontWeight: 600 }}>Updated quick check — please redo</div>}
+              {onOpen && !compact && status === "complete" && enrollment.redo?.[m.id] && <div className="f-code text-[10px] mt-1.5 px-2 py-0.5 rounded-full inline-block" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Updated quick check — please redo</div>}
               {clickable && !compact && <div className="text-[12px] mt-1 flex items-center gap-1" style={{ color: "var(--accent)", fontWeight: 600 }}><PlayCircle size={13} /> {status === "complete" ? "Review lesson" : "Open lesson"}</div>}
             </Wrap>
           </div>
@@ -408,7 +410,7 @@ export function RichTextEditor({ value, onChange, minRows = 8, onEditorReady, fo
   ];
   if (!editor) return null;
   const btn = "f-code text-[12px] px-2.5 py-1.5 rounded";
-  const btnStyle = (active) => ({ background: active ? "var(--accent)" : "#fff", color: active ? "#FAF6EC" : "var(--ink)", border: "1px solid var(--line)" });
+  const btnStyle = (active) => ({ background: active ? "var(--fill)" : "var(--card)", color: active ? "#FAF6EC" : "var(--ink)", border: "1px solid var(--line)" });
   return (
     <div ref={wrapRef} style={{ position: "relative" }}>
       <div className="flex items-center gap-1.5 mb-2 p-1.5 rounded-lg flex-wrap" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
@@ -445,7 +447,7 @@ export function RichTextEditor({ value, onChange, minRows = 8, onEditorReady, fo
         <button type="button" onClick={openLinkMenu} className={btn} style={btnStyle(editor.isActive("link") || linkMenu)}>Link</button>
         <button type="button" disabled={imageUploading} onClick={() => imageInputRef.current?.click()} className={btn} style={btnStyle(false)}>{imageUploading ? "Uploading…" : "+ Image"}</button>
         <input ref={imageInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { insertImage(e.target.files?.[0]); e.target.value = ""; }} />
-        {imageError && <span className="text-[12px]" style={{ color: "#B04A3A" }}>{imageError}</span>}
+        {imageError && <span className="text-[12px]" style={{ color: "var(--bad)" }}>{imageError}</span>}
       </div>
       {linkMenu && (
         <div className="flex items-center gap-2 mb-2 p-2 rounded-lg" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
@@ -511,7 +513,7 @@ export function ChangePasswordCard({ email }) {
         <Field label="Current password" type="password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} />
         <Field label="New password" type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="At least 6 characters" />
       </div>
-      {error && <div className="text-[13px] mt-3" style={{ color: "#B04A3A" }}>{error}</div>}
+      {error && <div className="text-[13px] mt-3" style={{ color: "var(--bad)" }}>{error}</div>}
       <div className="flex items-center gap-3 mt-4">
         <button disabled={saving || !oldPw || newPw.length < 6} onClick={submit} className="btn-primary rounded-lg px-6 py-2.5 text-[14px]">{saving ? "Updating…" : "Update password"}</button>
         {done && <span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>Password updated.</span>}
@@ -543,7 +545,7 @@ export function FileField({ label, value, onChange, accept }) {
         {value && <div className="flex items-center gap-2 text-[13px] rounded-lg px-3 py-2" style={{ background: "var(--tint)" }}><FileText size={14} color="var(--mut)" /> {value.name}<button onClick={() => onChange(null)}><X size={13} color="var(--mut2)" /></button></div>}
         <label className="btn-soft rounded-full px-4 py-2 text-[13px]" style={{ fontWeight: 600, cursor: uploading ? "default" : "pointer", opacity: uploading ? 0.7 : 1 }}>{uploading ? "Uploading…" : value ? "Replace file" : "Upload file"}<input type="file" accept={accept} onChange={pick} style={{ display: "none" }} disabled={uploading} /></label>
       </div>
-      {error && <div className="text-[12px] mt-1.5" style={{ color: "#B04A3A" }}>{error}</div>}
+      {error && <div className="text-[12px] mt-1.5" style={{ color: "var(--bad)" }}>{error}</div>}
     </div>
   );
 }
@@ -596,7 +598,7 @@ export function ImgField({ label, value, onChange }) {
       setUploading(false);
     }
   }
-  return <div><div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>{label}</div><div className="flex items-center gap-3"><div className="rounded-lg overflow-hidden flex items-center justify-center shrink-0" style={{ width: 68, height: 68, background: "var(--tint)" }}>{value ? <img src={value} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <FolderPlus size={20} color="var(--mut2)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px]" style={{ fontWeight: 600, cursor: uploading ? "default" : "pointer", opacity: uploading ? 0.7 : 1 }}>{uploading ? "Uploading…" : "Upload image"}<input type="file" accept="image/*" onChange={pick} style={{ display: "none" }} disabled={uploading} /></label>{error && <span className="text-[12px]" style={{ color: "#B04A3A" }}>{error}</span>}</div></div>;
+  return <div><div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>{label}</div><div className="flex items-center gap-3"><div className="rounded-lg overflow-hidden flex items-center justify-center shrink-0" style={{ width: 68, height: 68, background: "var(--tint)" }}>{value ? <img src={value} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <FolderPlus size={20} color="var(--mut2)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px]" style={{ fontWeight: 600, cursor: uploading ? "default" : "pointer", opacity: uploading ? 0.7 : 1 }}>{uploading ? "Uploading…" : "Upload image"}<input type="file" accept="image/*" onChange={pick} style={{ display: "none" }} disabled={uploading} /></label>{error && <span className="text-[12px]" style={{ color: "var(--bad)" }}>{error}</span>}</div></div>;
 }
 // Shared shell for every sidebar+content dashboard screen (admin, and both
 // student dashboards). The sidebar was a fixed 250px column with no mobile
@@ -609,7 +611,7 @@ export function ImgField({ label, value, onChange }) {
 // nav items, active-tab logic, or WelcomeTour's data-tour targeting has to
 // change -- only how it's positioned/hidden does.
 export function DashboardShell({ sidebar, children, maxWidth = 1040 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false); const [mode, setModeState] = useState(getMode);
   return (
     <div className="app-ui min-h-screen md:flex">
       <div className="flex md:hidden items-center gap-3 px-4 py-3 app-side sticky top-0 z-30">
@@ -622,6 +624,7 @@ export function DashboardShell({ sidebar, children, maxWidth = 1040 }) {
         onClick={(e) => { if (e.target.closest("button")) setMobileOpen(false); }}
       >
         {sidebar}
+        <button onClick={(e) => { e.stopPropagation(); const next = mode === "dark" ? "light" : "dark"; setMode(next); setModeState(next); }} className="flex items-center gap-2 px-4 py-2.5 text-[14px] rounded-lg" style={{ color: "var(--mut2)", fontWeight: 600 }}>{mode === "dark" ? <Sun size={16} /> : <Moon size={16} />} {mode === "dark" ? "Light mode" : "Dark mode"}</button>
       </div>
       <main className="flex-1 px-4 md:px-10 lg:px-16 py-6 md:py-12 w-full" style={{ maxWidth }}>
         {children}
@@ -648,9 +651,9 @@ export function ChatLayout({ people, activeId, mobileOpen, onSelect, onBack, mes
     <div className="card rounded-2xl flex overflow-hidden" style={{ height: "min(560px, 74vh)", minHeight: 380 }}>
       <div className={`${mobileOpen ? "hidden sm:block" : "block"} w-full sm:w-[220px] sm:shrink-0 overflow-y-auto`} style={{ borderRight: "1px solid var(--line)" }}>
         {people.map((pp) => (
-          <button key={pp.id} onClick={() => onSelect(pp.id)} className="w-full text-left px-5 py-4 sm:py-3.5 text-[15px] sm:text-[14px] flex items-center justify-between gap-2" style={{ background: activeId === pp.id ? "color-mix(in srgb, var(--accent) 14%, white)" : "transparent", fontWeight: pp.strong || activeId === pp.id ? 700 : 500, borderBottom: "1px solid var(--tint)" }}>
+          <button key={pp.id} onClick={() => onSelect(pp.id)} className="w-full text-left px-5 py-4 sm:py-3.5 text-[15px] sm:text-[14px] flex items-center justify-between gap-2" style={{ background: activeId === pp.id ? "color-mix(in srgb, var(--accent) 14%, var(--card))" : "transparent", fontWeight: pp.strong || activeId === pp.id ? 700 : 500, borderBottom: "1px solid var(--tint)" }}>
             <span className="min-w-0 truncate">{pp.name}</span>
-            {pp.unread > 0 && <span className="f-code text-[10px] rounded-full px-2 py-0.5 shrink-0" style={{ background: "var(--accent)", color: "#FAF6EC" }}>{pp.unread}</span>}
+            {pp.unread > 0 && <span className="f-code text-[10px] rounded-full px-2 py-0.5 shrink-0" style={{ background: "var(--fill)", color: "#FAF6EC" }}>{pp.unread}</span>}
             <ChevronRight size={15} color="var(--line2)" className="sm:hidden shrink-0" />
           </button>
         ))}
@@ -668,8 +671,8 @@ export function ChatLayout({ people, activeId, mobileOpen, onSelect, onBack, mes
                 const dayChanged = m.at && (i === 0 || !messages[i - 1].at || new Date(messages[i - 1].at).toDateString() !== new Date(m.at).toDateString());
                 return (
                   <React.Fragment key={i}>
-                    {dayChanged && <div className="self-center f-code text-[10px] px-3 py-1 rounded-full my-1" style={{ background: "var(--tint)", color: "var(--mut)" }}>{formatDayLabel(m.at).toUpperCase()}</div>}
-                    <div className="max-w-[82%] sm:max-w-[75%] px-4 py-2.5 rounded-xl text-[15px] sm:text-[14px]" style={{ alignSelf: m.mine ? "flex-end" : "flex-start", background: m.mine ? "var(--accent)" : "var(--tint)", color: m.mine ? "#FAF6EC" : "var(--ink)", overflowWrap: "anywhere" }}>
+                    {dayChanged && <div className="self-center f-code text-[10px] px-3 py-1 rounded-full my-1" style={{ background: "var(--tint)", color: "var(--mut)" }}>{formatDayLabel(m.at)}</div>}
+                    <div className="max-w-[82%] sm:max-w-[75%] px-4 py-2.5 rounded-xl text-[15px] sm:text-[14px]" style={{ alignSelf: m.mine ? "flex-end" : "flex-start", background: m.mine ? "var(--fill)" : "var(--tint)", color: m.mine ? "#FAF6EC" : "var(--ink)", overflowWrap: "anywhere" }}>
                       {m.text}
                       {m.at && <div className="f-code text-[9.5px] mt-1 text-right" style={{ opacity: 0.65 }}>{new Date(m.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</div>}
                     </div>
@@ -736,7 +739,7 @@ export function NotifBell({ items, seen, onMarkSeen, cleared, onClear }) {
     <div className="relative">
       <button ref={btnRef} onClick={toggle} className="rounded-full flex items-center justify-center relative" style={{ width: 42, height: 42, background: "var(--tint)" }}>
         <Bell size={18} color="var(--ink2)" className={unseen.length ? "bell-ring" : ""} />
-        {unseen.length > 0 && <span className="f-code rounded-full absolute flex items-center justify-center" style={{ width: 17, height: 17, background: "#B04A3A", color: "#fff", fontSize: 9, top: 3, right: 3 }}>{unseen.length}</span>}
+        {unseen.length > 0 && <span className="f-code rounded-full absolute flex items-center justify-center" style={{ width: 17, height: 17, background: "var(--bad-fill)", color: "#fff", fontSize: 9, top: 3, right: 3 }}>{unseen.length}</span>}
       </button>
       {open && createPortal(
         <div ref={panelRef} className="card modal-in rounded-xl p-4 fixed z-[999]" style={{ width: PANEL_WIDTH, top: pos.top, left: pos.left, maxHeight: "70vh", overflowY: "auto" }}>
@@ -754,7 +757,7 @@ export function NotifBell({ items, seen, onMarkSeen, cleared, onClear }) {
             </div>
           ))}
         </div>,
-        document.body
+        btnRef.current?.closest(".app-ui") || document.body
       )}
     </div>
   );
@@ -778,7 +781,7 @@ export function CoursesIndex({ courses, onBack, onOpen }) {
     <div className="min-h-screen">
       <BackBar onBack={onBack} />
       <header className="max-w-[900px] mx-auto px-8 text-center pt-8 pb-14"><h1 className="f-display text-[46px] mb-4" style={{ fontWeight: 600 }}>Find your course.</h1><p className="text-[16px]" style={{ color: "var(--mut)" }}>Every course in FJ Room is built to help you gain real skills, solve real problems, and stand out in the real world.</p></header>
-      <div className="max-w-[1200px] mx-auto px-8 flex items-center gap-2 mb-10 flex-wrap">{["all", "Beginner", "Intermediate", "Advanced"].map((l) => <button key={l} onClick={() => setLevelFilter(l)} className="rounded-full px-4 py-2 text-[13px]" style={{ background: levelFilter === l ? "var(--accent)" : "var(--tint)", color: levelFilter === l ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{l === "all" ? "All levels" : l}</button>)}</div>
+      <div className="max-w-[1200px] mx-auto px-8 flex items-center gap-2 mb-10 flex-wrap">{["all", "Beginner", "Intermediate", "Advanced"].map((l) => <button key={l} onClick={() => setLevelFilter(l)} className="rounded-full px-4 py-2 text-[13px]" style={{ background: levelFilter === l ? "var(--fill)" : "var(--tint)", color: levelFilter === l ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{l === "all" ? "All levels" : l}</button>)}</div>
       <div className="max-w-[1200px] mx-auto px-8 pb-14 grid md:grid-cols-3 gap-6">{liveCourses.map((c, i) => <Reveal key={c.id} delay={i * 90}><button onClick={() => onOpen(c.id)} className="card card-pop rounded-2xl overflow-hidden w-full text-left flex flex-col h-full"><CourseImage src={c.image} radius={0} /><div className="p-6"><div className="f-display text-[20px] mb-2" style={{ fontWeight: 600 }}>{c.title}</div><div className="text-[14px] mb-2" style={{ color: "var(--mut)" }}>{c.tagline}</div>{c.showPrice && c.price && <PriceBadge price={c.price} />}</div></button></Reveal>)}</div>
       <div className="max-w-[1200px] mx-auto px-8 pb-28 text-center text-[13px]" style={{ color: "var(--mut2)" }}>More courses are on the way.</div>
     </div>
@@ -791,7 +794,7 @@ export function CourseDetail({ course, testimonials, brand, onBack, onApply, onV
       <BackBar onBack={onBack} />
       <div className="max-w-[1000px] mx-auto px-8 pb-28">
         <Reveal><div className="mb-10"><CourseImage src={course.image} ratio="21/9" iconSize={60} /></div></Reveal>
-        <Reveal delay={80}><div className="f-code text-[13px] mb-3 accent-text">{course.level?.toUpperCase()} · {course.durationWeeks} WEEKS · {course.modules.length} MODULES</div>{course.showPrice && course.price && <div className="mb-4"><PriceBadge price={course.price} large /></div>}<h1 className="f-display text-[42px] mb-3" style={{ fontWeight: 600 }}>{course.title}</h1><p className="f-display text-[20px] mb-6" style={{ fontStyle: "italic", color: "var(--accent)" }}>{course.tagline}</p><p className="text-[16px] leading-relaxed mb-10 whitespace-pre-wrap" style={{ color: "var(--ink2)", maxWidth: 640 }}>{course.description}</p></Reveal>
+        <Reveal delay={80}><div className="f-code text-[13px] mb-3 accent-text">{sent(course.level)} · {course.durationWeeks} WEEKS · {course.modules.length} MODULES</div>{course.showPrice && course.price && <div className="mb-4"><PriceBadge price={course.price} large /></div>}<h1 className="f-display text-[42px] mb-3" style={{ fontWeight: 600 }}>{course.title}</h1><p className="f-display text-[20px] mb-6" style={{ fontStyle: "italic", color: "var(--accent)" }}>{course.tagline}</p><p className="text-[16px] leading-relaxed mb-10 whitespace-pre-wrap" style={{ color: "var(--ink2)", maxWidth: 640 }}>{course.description}</p></Reveal>
         {course.outcomes?.length > 0 && <Reveal delay={140}><div className="card rounded-2xl p-8 mb-8"><div className="f-display text-[20px] mb-5" style={{ fontWeight: 600 }}>What you'll learn</div><div className="grid md:grid-cols-2 gap-3">{course.outcomes.map((o, i) => <div key={i} className="flex items-start gap-2.5 text-[15px]" style={{ color: "var(--ink2)" }}><CheckCircle2 size={16} color="var(--accent)" className="mt-0.5 shrink-0" /> {o}</div>)}</div></div></Reveal>}
         {related.length > 0 && <Reveal delay={180}><div className="mb-10"><div className="f-label text-[12px] mb-4" style={{ color: "var(--mut)" }}>What students say</div><div className="grid md:grid-cols-2 gap-4">{related.map((t) => <ReviewCard key={t.id} t={t} />)}</div></div></Reveal>}
         <Reveal delay={220}><button onClick={() => onApply(course.id)} className="btn-primary rounded-full px-8 py-4 text-[16px]" style={{ fontWeight: 600 }}>Apply for Course</button></Reveal>
@@ -848,7 +851,7 @@ function InteractivePageViewer({ resource, onClose, onBrowseMore }) {
       <div className="flex items-center justify-between gap-3 px-3 sm:px-6 py-3 shrink-0" style={{ background: "var(--card)", borderBottom: "1px solid var(--line)" }}>
         <div className="flex items-center gap-3 min-w-0">
           <button onClick={onClose} aria-label="Back" className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: "var(--tint)" }}><ArrowLeft size={18} color="var(--ink2)" /></button>
-          <div className="min-w-0"><div className="text-[15px] truncate" style={{ fontWeight: 600 }}>{resource.title}</div><div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>FJ ROOM · FREE RESOURCE</div></div>
+          <div className="min-w-0"><div className="text-[15px] truncate" style={{ fontWeight: 600 }}>{resource.title}</div><div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>FJ Room · free resource</div></div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {resource.isPublic && <button onClick={copyLink} className="btn-soft rounded-full px-4 py-2 text-[12px] hidden sm:block" style={{ fontWeight: 600 }}>{copied ? "Link copied!" : "Copy link"}</button>}
@@ -857,7 +860,7 @@ function InteractivePageViewer({ resource, onClose, onBrowseMore }) {
       </div>
       <div className="flex-1 min-h-0 relative">
         {html == null && !error && <div className="absolute inset-0 flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Opening…</div>}
-        {error && <div className="absolute inset-0 flex items-center justify-center text-center px-6 text-[14px]" style={{ color: "#B04A3A" }}>This page couldn't be opened right now. Please check your connection and try again.</div>}
+        {error && <div className="absolute inset-0 flex items-center justify-center text-center px-6 text-[14px]" style={{ color: "var(--bad)" }}>This page couldn't be opened right now. Please check your connection and try again.</div>}
         {html != null && <iframe title={resource.title} srcDoc={html} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads" allow="clipboard-write" style={{ width: "100%", height: "100%", border: "none", background: "var(--card)", display: "block" }} />}
       </div>
     </div>
@@ -905,9 +908,9 @@ export function ResourceDetail({ resource, onClose, onBrowseMore }) {
   return (
     <div className="fixed inset-0 flex items-center justify-center p-6" style={{ background: "rgba(38,32,25,.5)", zIndex: 999 }} onClick={onClose}>
       <div className="card modal-in rounded-2xl p-8 max-w-[520px] w-full" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-5"><div className="rounded-full flex items-center justify-center" style={{ width: 44, height: 44, background: "color-mix(in srgb, var(--accent) 14%, white)" }}><FileText size={20} color="var(--accent)" /></div><button onClick={onClose}><X size={18} color="var(--mut2)" /></button></div>
+        <div className="flex items-center justify-between mb-5"><div className="rounded-full flex items-center justify-center" style={{ width: 44, height: 44, background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}><FileText size={20} color="var(--accent)" /></div><button onClick={onClose}><X size={18} color="var(--mut2)" /></button></div>
         <div className="f-display text-[22px] mb-2" style={{ fontWeight: 600 }}>{resource.title}</div>
-        <div className="f-label text-[11px] mb-5" style={{ color: "var(--mut2)" }}>{(resource.type || "RESOURCE").toUpperCase()} · {resource.folder}</div>
+        <div className="f-label text-[11px] mb-5" style={{ color: "var(--mut2)" }}>{sent((resource.type || "Resource"))} · {resource.folder}</div>
         <p className="text-[14px] leading-relaxed mb-7 whitespace-pre-wrap" style={{ color: "var(--ink2)" }}>{resource.description}</p>
         <div className="flex items-center gap-3 flex-wrap">
           {resource.isPublic && askEmail ? (
@@ -918,7 +921,7 @@ export function ResourceDetail({ resource, onClose, onBrowseMore }) {
                 <input id="free-resource-email" type="email" autoFocus autoComplete="email" inputMode="email" placeholder="you@email.com" value={email} onChange={(e) => { setEmail(e.target.value); setEmailError(""); }} className="input-field rounded-full px-4 py-2.5 flex-1 min-w-0" style={{ fontSize: 16, minWidth: 180 }} />
                 <button type="submit" className="btn-primary rounded-full px-6 py-3 text-[14px] inline-flex items-center gap-2 shrink-0" style={{ fontWeight: 600 }}>{isPage ? <Eye size={15} /> : <Download size={15} />} {isPage ? "Open it now" : resource.kind === "file" ? "Download" : "Go to link"}</button>
               </div>
-              {emailError && <div className="text-[12.5px] mt-2" style={{ color: "#B04A3A" }}>{emailError}</div>}
+              {emailError && <div className="text-[12.5px] mt-2" style={{ color: "var(--bad)" }}>{emailError}</div>}
             </form>
           ) : resource.isPublic ? (
             <button onClick={start} className="btn-primary rounded-full px-6 py-3 text-[14px] inline-flex items-center gap-2">{isPage ? <Eye size={15} /> : <Download size={15} />} {isPage ? "Open it now" : resource.kind === "file" && resource.file ? `Download ${resource.file.name}` : "Go to link"}</button>
@@ -954,9 +957,9 @@ export function ResourcesPage({ resources, onBack }) {
       <header className="max-w-[800px] mx-auto px-8 text-center pt-8 pb-16"><h1 className="f-display text-[42px] mb-4" style={{ fontWeight: 600 }}>Free tools & templates.</h1></header>
       {categories.length > 1 && (
         <div className="max-w-[1200px] mx-auto px-8 flex items-center justify-center gap-2 mb-12 flex-wrap">
-          <button onClick={() => setActiveFolder("all")} className="f-label text-[12px] px-5 py-2.5 rounded-full" style={{ background: activeFolder === "all" ? "var(--accent)" : "var(--tint)", color: activeFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All</button>
+          <button onClick={() => setActiveFolder("all")} className="f-label text-[12px] px-5 py-2.5 rounded-full" style={{ background: activeFolder === "all" ? "var(--fill)" : "var(--tint)", color: activeFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All</button>
           {categories.map((cat) => (
-            <button key={cat} onClick={() => setActiveFolder(cat)} className="f-label text-[12px] px-5 py-2.5 rounded-full" style={{ background: activeFolder === cat ? "var(--accent)" : "var(--tint)", color: activeFolder === cat ? "#FAF6EC" : "var(--mut)" }}>{cat.toUpperCase()}</button>
+            <button key={cat} onClick={() => setActiveFolder(cat)} className="f-label text-[12px] px-5 py-2.5 rounded-full" style={{ background: activeFolder === cat ? "var(--fill)" : "var(--tint)", color: activeFolder === cat ? "#FAF6EC" : "var(--mut)" }}>{sent(cat)}</button>
           ))}
         </div>
       )}
@@ -1027,12 +1030,12 @@ export function ApplicationForm({ courses, cohorts, presetCourseId, existingUser
     <DoorFrame>
       <div className="reveal in w-full max-w-[560px]">
         <button onClick={onCancel} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back</button>
-        <div className="flex items-center gap-2 mb-8">{steps.map((s, i) => <div key={i} className="flex-1"><div className="h-1 rounded-full mb-2" style={{ background: (i + stepOffset) <= step ? "var(--accent)" : "var(--line)" }} /><div className="f-label text-[10px]" style={{ color: (i + stepOffset) <= step ? "var(--accent)" : "var(--mut2)" }}>{s.toUpperCase()}</div></div>)}</div>
+        <div className="flex items-center gap-2 mb-8">{steps.map((s, i) => <div key={i} className="flex-1"><div className="h-1 rounded-full mb-2" style={{ background: (i + stepOffset) <= step ? "var(--fill)" : "var(--line)" }} /><div className="f-label text-[10px]" style={{ color: (i + stepOffset) <= step ? "var(--accent)" : "var(--mut2)" }}>{sent(s)}</div></div>)}</div>
         <div className="card rounded-2xl p-8" style={{ boxShadow: "0 20px 50px -24px rgba(38,32,25,0.16)" }}>
-          {step === 0 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>Let's start with you.</h2><Field label="Full name" value={name} onChange={(e) => setName(e.target.value)} /><div><Field label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />{email.trim() && !emailOk && <div className="text-[12px] mt-1.5" style={{ color: "#B04A3A" }}>That email doesn't look right — check it for a typo (it needs an @ and a dot, like name@gmail.com).</div>}</div><Field label="Phone / WhatsApp (required, so we can always reach you)" value={phone} onChange={(e) => setPhone(e.target.value)} /><div><Field label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />{password.length > 0 && password.length < 6 && <div className="text-[12px] mt-1.5" style={{ color: "#B04A3A" }}>Needs at least 6 characters ({password.length}/6 so far).</div>}</div><button disabled={!name.trim() || !emailOk || !phone.trim() || password.length < 6} onClick={() => setStep(1)} className="btn-primary rounded-lg py-3 text-[15px] mt-2">Continue</button></div>}
-          {step === 1 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>Which course?</h2><div className="flex flex-col gap-3">{liveCourses.map((c) => <button key={c.id} onClick={() => setCourseId(c.id)} className="text-left rounded-xl p-4" style={{ border: courseId === c.id ? "2px solid var(--accent)" : "1px solid var(--line)", background: courseId === c.id ? "color-mix(in srgb, var(--accent) 10%, white)" : "#fff" }}><div className="text-[16px]" style={{ fontWeight: 600 }}>{c.title}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{c.tagline}</div></button>)}{liveCourses.length === 0 && courses.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Loading courses — one moment…</div>}{liveCourses.length === 0 && courses.length > 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>You're already enrolled in everything available right now.</div>}</div><div className="flex gap-3 mt-2">{!existingUser && <button onClick={() => setStep(0)} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button>}<button disabled={!courseId || liveCourses.length === 0} onClick={() => setStep(2)} className="btn-primary rounded-lg py-3 text-[15px] flex-1">Continue</button></div></div>}
-          {step === 2 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>A few questions.</h2>{questions.map((q, i) => <TextArea key={i} label={q} value={answers[i]} onChange={(e) => setAnswers((a) => a.map((x, idx) => idx === i ? e.target.value : x))} />)}{questions.length > 0 && answers.some((a) => !a.trim()) && <div className="text-[12px]" style={{ color: "#B04A3A" }}>Please answer every question before continuing.</div>}<div className="flex gap-3 mt-1"><button onClick={() => setStep(1)} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button><button disabled={answers.some((a) => !a.trim())} onClick={() => setStep(3)} className="btn-primary rounded-lg py-3 text-[15px] flex-1">Review application</button></div></div>}
-          {step === 3 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>Ready to submit?</h2><div className="rounded-xl p-4 text-[13px] flex flex-col gap-1.5" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><div><strong>{name}</strong> · {cleanEmail}</div><div style={{ color: "var(--mut)" }}>Applying to: {course?.title}</div></div><div><div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>Have a coupon code? (optional)</div><input className="input-field rounded-lg px-3.5 py-2.5 w-full" style={{ textTransform: "uppercase", letterSpacing: ".05em", fontSize: 16 }} placeholder="Enter it here if you have one" value={couponCode} onChange={(e) => setCouponCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24))} /><div className="text-[12px] mt-1.5" style={{ color: "var(--mut2)" }}>If you're accepted, your discount is applied on the payment page.</div></div><div className="text-[13px]" style={{ color: "var(--mut)" }}>Your application is reviewed by the Room. Keep an eye on your email for your code — including your spam/junk folder, just in case.</div>{submitError && <div className="text-[13px]" style={{ color: "#B04A3A" }}>{submitError}</div>}<div className="flex gap-3 mt-1"><button onClick={() => setStep(2)} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button><button disabled={submitting} onClick={async () => { setSubmitting(true); setSubmitError(""); const err = await onSubmit({ name, email: cleanEmail, phone, courseId, answers: couponCode.trim() ? [...answers, "COUPON:" + couponCode.trim().toUpperCase()] : answers, password }); setSubmitting(false); if (err) setSubmitError(err); }} className="btn-primary rounded-lg py-3 text-[15px] flex-1">{submitting ? "Submitting…" : "Submit application"}</button></div></div>}
+          {step === 0 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>Let's start with you.</h2><Field label="Full name" value={name} onChange={(e) => setName(e.target.value)} /><div><Field label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />{email.trim() && !emailOk && <div className="text-[12px] mt-1.5" style={{ color: "var(--bad)" }}>That email doesn't look right — check it for a typo (it needs an @ and a dot, like name@gmail.com).</div>}</div><Field label="Phone / WhatsApp (required, so we can always reach you)" value={phone} onChange={(e) => setPhone(e.target.value)} /><div><Field label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />{password.length > 0 && password.length < 6 && <div className="text-[12px] mt-1.5" style={{ color: "var(--bad)" }}>Needs at least 6 characters ({password.length}/6 so far).</div>}</div><button disabled={!name.trim() || !emailOk || !phone.trim() || password.length < 6} onClick={() => setStep(1)} className="btn-primary rounded-lg py-3 text-[15px] mt-2">Continue</button></div>}
+          {step === 1 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>Which course?</h2><div className="flex flex-col gap-3">{liveCourses.map((c) => <button key={c.id} onClick={() => setCourseId(c.id)} className="text-left rounded-xl p-4" style={{ border: courseId === c.id ? "2px solid var(--accent)" : "1px solid var(--line)", background: courseId === c.id ? "color-mix(in srgb, var(--accent) 10%, var(--card))" : "#fff" }}><div className="text-[16px]" style={{ fontWeight: 600 }}>{c.title}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{c.tagline}</div></button>)}{liveCourses.length === 0 && courses.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Loading courses — one moment…</div>}{liveCourses.length === 0 && courses.length > 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>You're already enrolled in everything available right now.</div>}</div><div className="flex gap-3 mt-2">{!existingUser && <button onClick={() => setStep(0)} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button>}<button disabled={!courseId || liveCourses.length === 0} onClick={() => setStep(2)} className="btn-primary rounded-lg py-3 text-[15px] flex-1">Continue</button></div></div>}
+          {step === 2 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>A few questions.</h2>{questions.map((q, i) => <TextArea key={i} label={q} value={answers[i]} onChange={(e) => setAnswers((a) => a.map((x, idx) => idx === i ? e.target.value : x))} />)}{questions.length > 0 && answers.some((a) => !a.trim()) && <div className="text-[12px]" style={{ color: "var(--bad)" }}>Please answer every question before continuing.</div>}<div className="flex gap-3 mt-1"><button onClick={() => setStep(1)} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button><button disabled={answers.some((a) => !a.trim())} onClick={() => setStep(3)} className="btn-primary rounded-lg py-3 text-[15px] flex-1">Review application</button></div></div>}
+          {step === 3 && <div className="flex flex-col gap-4"><h2 className="f-display text-[26px] mb-1" style={{ fontWeight: 600 }}>Ready to submit?</h2><div className="rounded-xl p-4 text-[13px] flex flex-col gap-1.5" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><div><strong>{name}</strong> · {cleanEmail}</div><div style={{ color: "var(--mut)" }}>Applying to: {course?.title}</div></div><div><div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>Have a coupon code? (optional)</div><input className="input-field rounded-lg px-3.5 py-2.5 w-full" style={{ textTransform: "uppercase", letterSpacing: ".05em", fontSize: 16 }} placeholder="Enter it here if you have one" value={couponCode} onChange={(e) => setCouponCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24))} /><div className="text-[12px] mt-1.5" style={{ color: "var(--mut2)" }}>If you're accepted, your discount is applied on the payment page.</div></div><div className="text-[13px]" style={{ color: "var(--mut)" }}>Your application is reviewed by the Room. Keep an eye on your email for your code — including your spam/junk folder, just in case.</div>{submitError && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{submitError}</div>}<div className="flex gap-3 mt-1"><button onClick={() => setStep(2)} className="text-[13px]" style={{ color: "var(--mut2)" }}>Back</button><button disabled={submitting} onClick={async () => { setSubmitting(true); setSubmitError(""); const err = await onSubmit({ name, email: cleanEmail, phone, courseId, answers: couponCode.trim() ? [...answers, "COUPON:" + couponCode.trim().toUpperCase()] : answers, password }); setSubmitting(false); if (err) setSubmitError(err); }} className="btn-primary rounded-lg py-3 text-[15px] flex-1">{submitting ? "Submitting…" : "Submit application"}</button></div></div>}
         </div>
       </div>
     </DoorFrame>
@@ -1082,13 +1085,13 @@ export function SignInScreen({ students, applicants, onBack, onEnterStudent, onE
         <div className="flex flex-col items-center text-center mb-8"><LogoMark height={80} /><div className="f-label text-[13px] mt-5 mb-1 accent-text">Welcome back</div><h2 className="f-display text-[26px]" style={{ fontWeight: 600 }}>Sign in</h2></div>
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <Field label="Email address or Student ID" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /><Field label="Password" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
-          {error && <div className="text-[13px]" style={{ color: "#B04A3A" }}>{error}</div>}
+          {error && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{error}</div>}
           {forgotSent && <div className="text-[13px] accent-text">Check your email for a reset link.</div>}
           <button type="submit" disabled={submitting} className="btn-primary rounded-full py-3 text-[16px] mt-1" style={{ minHeight: 50 }}>{submitting ? "Signing in…" : "Sign in"}</button>
           <button type="button" onClick={forgotPassword} className="text-[15px] self-start accent-text underline underline-offset-4" style={{ minHeight: 44 }}>Forgot your password?</button>
           {import.meta.env.DEV && (
             <>
-              <div className="f-label text-[11px] mt-2" style={{ color: "var(--mut2)" }}>QUICK DEMO ACCESS (dev only)</div>
+              <div className="f-label text-[11px] mt-2" style={{ color: "var(--mut2)" }}>Quick demo access (dev only)</div>
               <div className="flex flex-col gap-2">
                 <button type="button" onClick={onEnterAdmin} className="text-left rounded-lg px-4 py-2.5 text-[14px]" style={{ background: "var(--panel)", border: "1px solid var(--line)", fontWeight: 600 }}>Fidelia <span className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>· admin</span></button>
                 {students.map((s) => <button type="button" key={s.id} onClick={() => onEnterStudent(s)} className="text-left rounded-lg px-4 py-2.5 text-[14px]" style={{ background: "var(--panel)", border: "1px solid var(--line)", fontWeight: 600 }}>{s.name}</button>)}
@@ -1104,15 +1107,15 @@ export function SignInScreen({ students, applicants, onBack, onEnterStudent, onE
 // The fee, set in the site's own body font (the old monospace one drew the
 // naira sign in a mismatched fallback face) with even-width digits.
 export function PriceBadge({ price, large }) {
-  return <span className="inline-flex items-baseline gap-2 rounded-full" style={{ background: "color-mix(in srgb, var(--accent) 10%, white)", color: "var(--accent)", padding: large ? "7px 16px" : "4px 12px", fontFamily: "'Work Sans', sans-serif" }}><span style={{ fontWeight: 600, fontSize: large ? 20 : 15, fontVariantNumeric: "tabular-nums", letterSpacing: 0 }}>{price}</span><span style={{ fontWeight: 600, fontSize: large ? 11.5 : 10.5, letterSpacing: ".07em" }}>TRAINING FEE</span></span>;
+  return <span className="inline-flex items-baseline gap-2 rounded-full" style={{ background: "color-mix(in srgb, var(--accent) 10%, var(--card))", color: "var(--accent)", padding: large ? "7px 16px" : "4px 12px", fontFamily: "'Work Sans', sans-serif" }}><span style={{ fontWeight: 600, fontSize: large ? 20 : 15, fontVariantNumeric: "tabular-nums", letterSpacing: 0 }}>{price}</span><span style={{ fontWeight: 600, fontSize: large ? 11.5 : 10.5, letterSpacing: ".07em" }}>Training fee</span></span>;
 }
-export function InReviewScreen({ applicant, onExit, exitLabel = "SIGN OUT", onApplyAgain }) {
+export function InReviewScreen({ applicant, onExit, exitLabel = "Sign out", onApplyAgain }) {
   const first = applicant.name.split(" ")[0];
   const copy = applicant.status === "declined"
-    ? { tag: "APPLICATION UPDATE", title: `Thanks for applying, ${first}.`, body: "This application wasn't accepted this time. You're welcome to apply again whenever you're ready." }
+    ? { tag: "Application update", title: `Thanks for applying, ${first}.`, body: "This application wasn't accepted this time. You're welcome to apply again whenever you're ready." }
     : applicant.status === "reviewed"
-    ? { tag: "APPLICATION REVIEWED", title: `Good news, ${first}.`, body: "Your application has been reviewed. Check your email for the next steps and your code — including your spam/junk folder, just in case." }
-    : { tag: "APPLICATION IN REVIEW", title: `Thanks, ${first}.`, body: "Your application is being reviewed by the Room. Keep an eye on your email for your code — including your spam/junk folder, just in case." };
+    ? { tag: "Application reviewed", title: `Good news, ${first}.`, body: "Your application has been reviewed. Check your email for the next steps and your code — including your spam/junk folder, just in case." }
+    : { tag: "Application in review", title: `Thanks, ${first}.`, body: "Your application is being reviewed by the Room. Keep an eye on your email for your code — including your spam/junk folder, just in case." };
   return <div className="min-h-screen flex items-center justify-center px-6 text-center"><div className="reveal in max-w-[420px]"><LogoMark height={64} /><div className="f-label text-[13px] mt-6 mb-3 accent-text">{copy.tag}</div><h1 className="f-display text-[30px] mb-4" style={{ fontWeight: 600 }}>{copy.title}</h1><p className="text-[15px] leading-relaxed mb-8" style={{ color: "var(--mut)" }}>{copy.body}</p>{onApplyAgain && <button onClick={onApplyAgain} className="btn-primary rounded-full px-7 py-3 text-[14px] mb-5" style={{ fontWeight: 600 }}>{applicant.status === "declined" ? "Apply again" : "Apply for another course"}</button>}<div><button onClick={onExit} className="f-label text-[12px]" style={{ color: "var(--mut2)" }}>{exitLabel}</button></div></div></div>;
 }
 export function CodeRedeemScreen({ student, enrollment, onRedeem, onExit }) {
@@ -1121,7 +1124,7 @@ export function CodeRedeemScreen({ student, enrollment, onRedeem, onExit }) {
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
       <div className="reveal in max-w-[400px] w-full">
         <LogoMark height={64} /><div className="f-label text-[13px] mt-6 mb-3 accent-text">You're accepted</div><h1 className="f-display text-[30px] mb-4" style={{ fontWeight: 600 }}>Enter your access code.</h1>
-        <div className="card rounded-2xl p-6 text-left"><div className="f-code text-[11px] mb-4" style={{ color: "var(--mut2)" }}>Student ID: {student.studentId}</div><Field label="Access code" placeholder="FJ-XXXXX" value={code} onChange={(e) => setCode(e.target.value)} />{error && <div className="text-[12px] mt-2" style={{ color: "#B04A3A" }}>{error}</div>}<button onClick={() => code.trim().toLowerCase() === enrollment.code.toLowerCase() ? onRedeem() : setError("That code doesn't match.")} className="btn-primary rounded-lg py-3 text-[15px] w-full mt-4">Unlock my course</button></div>
+        <div className="card rounded-2xl p-6 text-left"><div className="f-code text-[11px] mb-4" style={{ color: "var(--mut2)" }}>Student ID: {student.studentId}</div><Field label="Access code" placeholder="FJ-XXXXX" value={code} onChange={(e) => setCode(e.target.value)} />{error && <div className="text-[12px] mt-2" style={{ color: "var(--bad)" }}>{error}</div>}<button onClick={() => code.trim().toLowerCase() === enrollment.code.toLowerCase() ? onRedeem() : setError("That code doesn't match.")} className="btn-primary rounded-lg py-3 text-[15px] w-full mt-4">Unlock my course</button></div>
         <button onClick={onExit} className="f-label text-[12px] mt-4 block mx-auto" style={{ color: "var(--mut2)" }}>Sign out</button>
       </div>
     </div>

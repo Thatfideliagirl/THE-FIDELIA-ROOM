@@ -38,7 +38,7 @@ export function buildSubmissionItems(student, tasks, courses) {
   });
   return items.sort((a, b) => b.at - a.at);
 }
-export const submissionStatusColor = (st) => st === "approved" || st === "passed" ? "#2F7D4F" : st === "sent back" || st === "not passed" || st === "waiting on student" ? "#B2572B" : "var(--mut)";
+export const submissionStatusColor = (st) => st === "approved" || st === "passed" ? "var(--good)" : st === "sent back" || st === "not passed" || st === "waiting on student" ? "var(--warn)" : "var(--mut)";
 // One answer, shown the way it was given: a picture as a picture, a link as a
 // link, written text as text.
 export function AnswerValue({ module, q, value }) {
@@ -58,7 +58,7 @@ export function SubmissionBody({ it, viewer = "admin" }) {
         {qn.prompt && <RichText html={qn.prompt} className="rich-content text-[12px] mb-1.5" style={{ color: "var(--mut)" }} />}
         <AnswerValue module={it.mod || { testType: "written" }} q={qn} value={(it.q.proofs || [])[qi]} />
       </div>
-    ))}{viewer !== "student" && it.q.hints && <div className="text-[12.5px] rounded-lg px-3 py-2.5" style={{ background: "#F0EEF6", color: "var(--ink2)", lineHeight: 1.7 }}><strong>Timed attempt {it.q.hints.attempt || ""}</strong> — {(it.q.hints.took || []).map((s, k) => `Q${k + 1}: ${s}s${it.q.hints.limit?.[k] ? ` of ${it.q.hints.limit[k]}s` : ""}${it.q.hints.pasted?.[k] ? " (pasted)" : ""}`).join(" · ")}{it.q.hints.leftPage ? ` · left the page ${it.q.hints.leftPage}×` : ""}</div>}{it.q.remark && <div className="text-[13px] rounded-lg px-3 py-2.5" style={{ background: "#FBF3DC", color: "var(--ink2)", overflowWrap: "anywhere" }}><strong>{viewer === "student" ? "Fidelia's remark" : "Your remark"}:</strong> {it.q.remark}</div>}</> : <div className="text-[13px]" style={{ color: "var(--mut2)" }}>This module no longer exists, so the questions can't be shown.</div>;
+    ))}{viewer !== "student" && it.q.hints && <div className="text-[12.5px] rounded-lg px-3 py-2.5" style={{ background: "#F0EEF6", color: "var(--ink2)", lineHeight: 1.7 }}><strong>Timed attempt {it.q.hints.attempt || ""}</strong> — {(it.q.hints.took || []).map((s, k) => `Q${k + 1}: ${s}s${it.q.hints.limit?.[k] ? ` of ${it.q.hints.limit[k]}s` : ""}${it.q.hints.pasted?.[k] ? " (pasted)" : ""}`).join(" · ")}{it.q.hints.leftPage ? ` · left the page ${it.q.hints.leftPage}×` : ""}</div>}{it.q.remark && <div className="text-[13px] rounded-lg px-3 py-2.5" style={{ background: "var(--warn-bg)", color: "var(--ink2)", overflowWrap: "anywhere" }}><strong>{viewer === "student" ? "Fidelia's remark" : "Your remark"}:</strong> {it.q.remark}</div>}</> : <div className="text-[13px]" style={{ color: "var(--mut2)" }}>This module no longer exists, so the questions can't be shown.</div>;
   }
   return (
     <>
@@ -72,7 +72,7 @@ export function SubmissionBody({ it, viewer = "admin" }) {
           </div>
         );
       }) : <>
-        {(it.sub.history || []).map((h, i) => <div key={i} className="text-[13px] rounded-lg px-3 py-2.5 whitespace-pre-wrap" style={{ overflowWrap: "anywhere", background: "var(--tint)", color: "var(--mut)" }}><div className="f-label text-[10px] mb-1">Earlier answer</div>{h.note}{h.feedback && <div className="mt-1.5" style={{ color: "#B2572B" }}>{viewer === "student" ? "Fidelia said" : "You said"}: {h.feedback}</div>}</div>)}
+        {(it.sub.history || []).map((h, i) => <div key={i} className="text-[13px] rounded-lg px-3 py-2.5 whitespace-pre-wrap" style={{ overflowWrap: "anywhere", background: "var(--tint)", color: "var(--mut)" }}><div className="f-label text-[10px] mb-1">Earlier answer</div>{h.note}{h.feedback && <div className="mt-1.5" style={{ color: "var(--warn)" }}>{viewer === "student" ? "Fidelia said" : "You said"}: {h.feedback}</div>}</div>)}
         <div className="text-[14px] rounded-lg px-3 py-2.5 whitespace-pre-wrap" style={{ overflowWrap: "anywhere", background: "var(--card)", border: "1px solid var(--line)" }}>{it.sub.note || "No written answer."}</div>
       </>}
       {it.sub.comment && <div className="text-[13px]" style={{ color: "var(--ink2)" }}><strong>{viewer === "student" ? "Fidelia's comment" : "Your comment"}:</strong> {it.sub.comment}</div>}
@@ -81,9 +81,9 @@ export function SubmissionBody({ it, viewer = "admin" }) {
 }
 export function SubmissionBadges({ it, viewer = "admin" }) {
   return <>
-    <span className="f-code text-[9px] px-2 py-0.5 rounded-full tint-badge" style={{ fontWeight: 600 }}>{it.kind === "task" ? "TASK" : "QUICK CHECK"}</span>
-    {it.kind === "quick" && it.q?.outcome === "passed" && viewer !== "student" && <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "#E4F3E9", color: "#2F7D4F", fontWeight: 600 }}>Auto-passed</span>}
-    {it.isCapstone && <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "#F3E7C9", color: "#8A6A1F", fontWeight: 600 }}>Capstone</span>}
+    <span className="f-code text-[9px] px-2 py-0.5 rounded-full tint-badge" style={{ fontWeight: 600 }}>{it.kind === "task" ? "Task" : "Quick check"}</span>
+    {it.kind === "quick" && it.q?.outcome === "passed" && viewer !== "student" && <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Auto-passed</span>}
+    {it.isCapstone && <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>Capstone</span>}
     {it.formerCapstone && <span className="f-code text-[9px] px-2 py-0.5 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)", fontWeight: 600 }}>Former capstone</span>}
   </>;
 }

@@ -74,12 +74,12 @@ export function CouponsTab({ students, courses, applicants }) {
   if (form) {
     return (
       <>
-        <SectionHeader eyebrow="COUPONS" title={form.isNew ? "New coupon" : `Edit ${form.code}`} />
+        <SectionHeader eyebrow="Coupons" title={form.isNew ? "New coupon" : `Edit ${form.code}`} />
         <div className="card rounded-2xl p-7 max-w-[620px] flex flex-col gap-5">
           <div>
             <div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>Whose code is this?</div>
             <div className="flex gap-2 mb-2 flex-wrap">
-              {[["student", "A registered student"], ["other", "Someone else (type a name)"]].map(([k, l]) => <button key={k} onClick={() => set({ ownerMode: k })} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: form.ownerMode === k ? "var(--accent)" : "var(--tint)", color: form.ownerMode === k ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{l}</button>)}
+              {[["student", "A registered student"], ["other", "Someone else (type a name)"]].map(([k, l]) => <button key={k} onClick={() => set({ ownerMode: k })} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: form.ownerMode === k ? "var(--fill)" : "var(--tint)", color: form.ownerMode === k ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{l}</button>)}
             </div>
             {form.ownerMode === "student"
               ? <select className="input-field rounded-lg px-3.5 py-2.5 w-full" value={form.ownerStudentId} onChange={(e) => set({ ownerStudentId: e.target.value })}><option value="">Choose a student…</option>{[...students].sort((a, b) => a.name.localeCompare(b.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
@@ -94,7 +94,7 @@ export function CouponsTab({ students, courses, applicants }) {
           </div>
           <div>
             <div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>Which courses does it work on?</div>
-            <div className="flex flex-wrap gap-2">{courses.map((c) => { const on = form.courseIds.includes(c.id); return <button key={c.id} onClick={() => set({ courseIds: on ? form.courseIds.filter((x) => x !== c.id) : [...form.courseIds, c.id] })} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: on ? "var(--accent)" : "var(--tint)", color: on ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{on ? "✓ " : ""}{c.title}</button>; })}</div>
+            <div className="flex flex-wrap gap-2">{courses.map((c) => { const on = form.courseIds.includes(c.id); return <button key={c.id} onClick={() => set({ courseIds: on ? form.courseIds.filter((x) => x !== c.id) : [...form.courseIds, c.id] })} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: on ? "var(--fill)" : "var(--tint)", color: on ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{on ? "✓ " : ""}{c.title}</button>; })}</div>
             <div className="text-[12px] mt-1.5" style={{ color: "var(--mut2)" }}>{form.courseIds.length === 0 ? "None highlighted = it works on every course." : `Only works on the ${form.courseIds.length} highlighted ${form.courseIds.length === 1 ? "course" : "courses"}.`}</div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -102,8 +102,8 @@ export function CouponsTab({ students, courses, applicants }) {
             <Field label="How many people can use it (optional)" type="number" min={1} value={form.maxUses} onChange={(e) => set({ maxUses: e.target.value })} placeholder="Leave empty for no limit" />
           </div>
           <label className="flex items-center gap-2.5 text-[14px] cursor-pointer" style={{ fontWeight: 600 }}><input type="checkbox" checked={form.active} onChange={(e) => set({ active: e.target.checked })} /> Active (people can use it right now)</label>
-          {Number(form.percent) === 100 && <div className="rounded-lg px-4 py-3 text-[13px]" style={{ background: "#FBF3DC", color: "#6B5516" }}>100% means a free enrolment: the student won't be asked to pay or upload a receipt. They'll go straight to "waiting for you to accept".</div>}
-          {formError && <div className="text-[13.5px]" style={{ color: "#B04A3A", fontWeight: 600 }}>{formError}</div>}
+          {Number(form.percent) === 100 && <div className="rounded-lg px-4 py-3 text-[13px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>100% means a free enrolment: the student won't be asked to pay or upload a receipt. They'll go straight to "waiting for you to accept".</div>}
+          {formError && <div className="text-[13.5px]" style={{ color: "var(--bad)", fontWeight: 600 }}>{formError}</div>}
           <div className="flex items-center gap-3">
             <button onClick={save} disabled={saving} className="btn-primary rounded-lg px-6 py-2.5 text-[14px]">{saving ? "Saving…" : "Save coupon"}</button>
             <button onClick={() => setForm(null)} className="text-[13px]" style={{ color: "var(--mut)" }}>Cancel</button>
@@ -116,8 +116,8 @@ export function CouponsTab({ students, courses, applicants }) {
   const totalUses = (rows || []).reduce((n, r) => n + (r.uses || 0), 0);
   return (
     <>
-      <SectionHeader eyebrow="DISCOUNTS" title="Coupons" action={!error && <button onClick={() => { setFormError(""); setForm(blank()); }} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New coupon</button>} />
-      {error && <div className="card rounded-2xl p-6 text-[14px]" style={{ color: "#B04A3A" }}>{error}</div>}
+      <SectionHeader eyebrow="Discounts" title="Coupons" action={!error && <button onClick={() => { setFormError(""); setForm(blank()); }} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New coupon</button>} />
+      {error && <div className="card rounded-2xl p-6 text-[14px]" style={{ color: "var(--bad)" }}>{error}</div>}
       {!error && rows == null && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}
       {rows && (
         <>
@@ -135,17 +135,17 @@ export function CouponsTab({ students, courses, applicants }) {
                 <div key={c.code} className="card rounded-2xl p-5" style={{ opacity: live ? 1 : 0.72, borderLeft: `5px solid ${live ? GOLD : "var(--line2)"}`, boxShadow: "0 14px 30px -22px rgba(40,30,10,.35)" }}>
                   <div className="flex items-start justify-between gap-4 flex-wrap">
                     <div className="min-w-0" style={{ flex: "1 1 260px" }}>
-                      <div className="flex items-center gap-3 flex-wrap"><span className="f-code text-[18px] px-3.5 py-1 rounded-lg" style={{ background: "#FBF3DC", border: `1.5px dashed ${GOLD}`, color: "#6B5516", fontWeight: 600, letterSpacing: ".08em" }}>{c.code}</span><span className="f-display text-[22px]" style={{ fontWeight: 600, color: "var(--accent)" }}>{c.percent}% off</span>{!live && <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: "#FBEAE7", color: "#B04A3A", fontWeight: 600 }}>{!c.active ? "OFF" : expired ? "EXPIRED" : "FULLY USED"}</span>}</div>
+                      <div className="flex items-center gap-3 flex-wrap"><span className="f-code text-[18px] px-3.5 py-1 rounded-lg" style={{ background: "var(--warn-bg)", border: `1.5px dashed ${GOLD}`, color: "var(--warn)", fontWeight: 600, letterSpacing: ".08em" }}>{c.code}</span><span className="f-display text-[22px]" style={{ fontWeight: 600, color: "var(--accent)" }}>{c.percent}% off</span>{!live && <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: "var(--bad-bg)", color: "var(--bad)", fontWeight: 600 }}>{!c.active ? "OFF" : expired ? "Expired" : "Fully used"}</span>}</div>
                       <div className="text-[13.5px] mt-2" style={{ color: "var(--ink2)" }}>{c.owner_name ? <>Belongs to <strong>{c.owner_name}</strong></> : "No owner set"}</div>
-                      <div className="flex flex-wrap gap-1.5 mt-2">{(c.course_ids || []).length === 0 ? <span className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">All courses</span> : c.course_ids.map((id) => <span key={id} className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">{courseTitle(id).toUpperCase()}</span>)}</div>
+                      <div className="flex flex-wrap gap-1.5 mt-2">{(c.course_ids || []).length === 0 ? <span className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">All courses</span> : c.course_ids.map((id) => <span key={id} className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">{courseTitle(id)}</span>)}</div>
                       <div className="text-[12.5px] mt-2" style={{ color: "var(--mut)" }}>{c.expires_at ? (expired ? `Expired ${dateLabel(c.expires_at)}` : `Works until ${dateLabel(c.expires_at)}`) : "No expiry date"} · Used {c.uses}{c.max_uses ? ` of ${c.max_uses}` : ""} {c.uses === 1 ? "time" : "times"}</div>
                       {used.length > 0 && <button onClick={() => setOpenUsers(openUsers === c.code ? null : c.code)} className="text-[12.5px] mt-1.5" style={{ color: "var(--accent)", fontWeight: 600 }}>{openUsers === c.code ? "Hide who used it" : `See who used it (${used.length})`}</button>}
                       {openUsers === c.code && <div className="mt-2 flex flex-col gap-1">{used.map((a) => <div key={a.id} className="text-[13px] rounded-lg px-3 py-2" style={{ background: "var(--panel)" }}><strong>{a.name}</strong> · {courseTitle(a.courseId)}{a.amountDue != null ? ` · paid ${a.discountPercent === 100 ? "nothing (free)" : formatLikePrice(courses.find((x) => x.id === a.courseId)?.price, Number(a.amountDue))}` : ""}</div>)}</div>}
                     </div>
                     <div className="flex items-center gap-4 shrink-0">
-                      <button onClick={() => toggle(c)} aria-label={c.active ? "Switch off" : "Switch on"} className="rounded-full" style={{ width: 40, height: 23, background: c.active ? "#4E7D5C" : "var(--line)", position: "relative", transition: "background .15s" }}><span style={{ position: "absolute", top: 2, left: c.active ? 19 : 2, width: 19, height: 19, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} /></button>
+                      <button onClick={() => toggle(c)} aria-label={c.active ? "Switch off" : "Switch on"} className="rounded-full" style={{ width: 40, height: 23, background: c.active ? "var(--good-fill)" : "var(--line)", position: "relative", transition: "background .15s" }}><span style={{ position: "absolute", top: 2, left: c.active ? 19 : 2, width: 19, height: 19, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} /></button>
                       <button onClick={() => startEdit(c)} aria-label="Edit"><Pencil size={15} color="var(--mut)" /></button>
-                      {confirmDelete === c.code ? <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "#B04A3A" }}>Delete?</span><button onClick={() => remove(c.code)} className="f-label" style={{ color: "#B04A3A", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmDelete(null)} style={{ color: "var(--mut2)" }}>NO</button></div> : <button onClick={() => setConfirmDelete(c.code)} aria-label="Delete"><Trash2 size={15} color="#B04A3A" /></button>}
+                      {confirmDelete === c.code ? <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete?</span><button onClick={() => remove(c.code)} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes</button><button onClick={() => setConfirmDelete(null)} style={{ color: "var(--mut2)" }}>NO</button></div> : <button onClick={() => setConfirmDelete(c.code)} aria-label="Delete"><Trash2 size={15} color="var(--bad)" /></button>}
                     </div>
                   </div>
                 </div>

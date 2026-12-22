@@ -14,11 +14,12 @@ const MyCourses = React.lazy(() => import("./student.jsx").then((m) => ({ defaul
 const AdminDashboard = React.lazy(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
 import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
-import { fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";
+import { recordLearning, fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";
 import { fetchFreeResourceEmails } from "./lib/leads.js";
 import { PaymentPage } from "./payment.jsx";
 import { WaitlistPage, WaitlistBanner } from "./waitlist.jsx";
 import { fetchWaitlists, fetchWaitlistEntries } from "./lib/waitlist.js";
+import { LoadRing } from "./studentHome.jsx";
 import { Landing } from "./landing.jsx";
 import { brandAccent } from "./lib/theme.js";
 import { isCouponApplicant } from "./lib/payments.js";
@@ -59,11 +60,7 @@ function cacheBrand(brand) {
 // still downloading (it's cached after the first time, so this is normally
 // a flash rather than a real wait).
 function LazyLoadingScreen() {
-  return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--panel)" }}>
-      <div className="f-label text-[13px]" style={{ color: "var(--mut2)" }}>LOADING…</div>
-    </div>
-  );
+  return <LoadRing title="Opening your room" line="One moment" />;
 }
 
 export default function App() {
@@ -211,6 +208,13 @@ export default function App() {
       next.forEach((item) => { const before = prev.find((x) => x.id === item.id); if (before && before !== item) updateStudent(item.id, item, before).catch(reportSaveError("updateStudent failed")); });
       return next;
     });
+  }
+  // Saved by recordLearning itself, then copied into this screen's list (plain setStudents, so it
+  // isn't saved a second time) -- otherwise the next lesson they finish would save an older list over it.
+  function noteLearning(studentId, enrollmentId, info) {
+    recordLearning(studentId, enrollmentId, info).then((facts) => {
+      if (facts) setStudents((prev) => prev.map((s) => s.id !== studentId ? s : { ...s, enrollments: s.enrollments.map((e) => e.id === enrollmentId ? { ...e, ...facts } : e) }));
+    }).catch((e) => console.warn("couldn't note today's learning", e));
   }
   async function removeStudent(id) {
     setStudents((prev) => prev.filter((s) => s.id !== id));
@@ -823,7 +827,7 @@ export default function App() {
   return (
     <div className="lms-root" style={{ "--accent": brandAccent(brand.accent) }}>
       {saveError && (
-        <div className="fixed left-1/2 z-[999] flex items-center gap-3 rounded-xl px-5 py-3 text-[13px]" style={{ top: 16, transform: "translateX(-50%)", background: "#B04A3A", color: "#FAF6EC", boxShadow: "0 14px 30px -10px rgba(0,0,0,.35)", fontWeight: 600 }}>
+        <div className="fixed left-1/2 z-[999] flex items-center gap-3 rounded-xl px-5 py-3 text-[13px]" style={{ top: 16, transform: "translateX(-50%)", background: "var(--bad-fill)", color: "#FAF6EC", boxShadow: "0 14px 30px -10px rgba(0,0,0,.35)", fontWeight: 600 }}>
           {saveError}
           <button onClick={() => setSaveError("")} className="f-label text-[11px]" style={{ opacity: .85 }}>Dismiss</button>
         </div>
@@ -848,8 +852,8 @@ export default function App() {
       {page === "signup" && applyLinkId && !coursesLoaded && !applyingAsExisting && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}
       {page === "signup" && (coursesLoaded || !applyLinkId || applyingAsExisting) && <ApplicationForm courses={courses} cohorts={cohorts} presetCourseId={presetCourseId} existingUser={applyingAsExisting} onSubmit={submitApplication} onCancel={() => setPage(applyingAsExisting ? (applyingAsExisting.isReapplicant ? "inReview" : applyingAsExisting.isTeamMember ? "adminDash" : "studentDash") : "landing")} />}
       {page === "login" && <SignInScreen students={students} applicants={applicants} onBack={() => setPage("landing")} onSignIn={handleSignIn} onForgotPassword={handleForgotPassword} onEnterStudent={(s) => { setActiveStudent(s); setPage("studentDash"); }} onEnterApplicant={(a) => { setActiveApplicant(a); setPage("inReview"); }} onEnterAdmin={() => setPage("adminDash")} />}
-      {page === "inReview" && liveApplicant && (liveApplicant.status === "reviewed" || liveApplicant.status === "receipt") && <PaymentPage key={liveApplicant.id} applicant={liveApplicant} course={courses.find((c) => c.id === liveApplicant.courseId)} brand={brand} onPaid={applicantPaid} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}
-      {page === "inReview" && liveApplicant && liveApplicant.status !== "reviewed" && liveApplicant.status !== "receipt" && <InReviewScreen applicant={liveApplicant} onApplyAgain={reapplyCourses.length > 0 && !teamAccess ? startReapply : undefined} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "BACK TO DASHBOARD" : "SIGN OUT"} />}
+      {page === "inReview" && liveApplicant && (liveApplicant.status === "reviewed" || liveApplicant.status === "receipt") && <PaymentPage key={liveApplicant.id} applicant={liveApplicant} course={courses.find((c) => c.id === liveApplicant.courseId)} brand={brand} onPaid={applicantPaid} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "Back to dashboard" : "Sign out"} />}
+      {page === "inReview" && liveApplicant && liveApplicant.status !== "reviewed" && liveApplicant.status !== "receipt" && <InReviewScreen applicant={liveApplicant} onApplyAgain={reapplyCourses.length > 0 && !teamAccess ? startReapply : undefined} onExit={teamAccess ? () => setPage("adminDash") : handleSignOut} exitLabel={teamAccess ? "Back to dashboard" : "Sign out"} />}
       {page === "resetPassword" && (
         <div className="min-h-screen flex items-center justify-center px-6">
           <div className="reveal in w-full max-w-[420px]">
@@ -863,7 +867,7 @@ export default function App() {
               ) : (
                 <>
                   <Field label="New password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 6 characters" />
-                  {resetError && <div className="text-[13px]" style={{ color: "#B04A3A" }}>{resetError}</div>}
+                  {resetError && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{resetError}</div>}
                   <button disabled={resetSaving} onClick={submitNewPassword} className="btn-primary rounded-lg py-3 text-[15px]">{resetSaving ? "Saving…" : "Save new password"}</button>
                 </>
               )}
@@ -901,7 +905,7 @@ export default function App() {
                   <p className="text-[13px]" style={{ color: "var(--mut)" }}>Enter the email address you were invited with.</p>
                   <Field label="Email" value={teamEmail} onChange={(e) => setTeamEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submitTeamEmail()} />
                   {teamError && (
-                    <div className="text-[13px]" style={{ color: "#B04A3A" }}>
+                    <div className="text-[13px]" style={{ color: "var(--bad)" }}>
                       {teamError}
                       {teamError.includes("hasn't been invited") && (
                         <div className="mt-2">
@@ -916,7 +920,7 @@ export default function App() {
                 <>
                   <p className="text-[13px]" style={{ color: "var(--mut)" }}>You've been invited to FJ Room as <strong>{teamRoleLabel}</strong>. Create a password to get started, {teamName.split(" ")[0]}.</p>
                   <Field label="Password" type="password" value={teamPassword} onChange={(e) => setTeamPassword(e.target.value)} placeholder="At least 6 characters" onKeyDown={(e) => e.key === "Enter" && submitTeamPassword()} />
-                  {teamError && <div className="text-[13px]" style={{ color: "#B04A3A" }}>{teamError}</div>}
+                  {teamError && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{teamError}</div>}
                   <button disabled={teamSubmitting} onClick={submitTeamPassword} className="btn-primary rounded-lg py-3 text-[15px]">{teamSubmitting ? "Creating…" : "Create account"}</button>
                 </>
               )}
@@ -962,12 +966,12 @@ export default function App() {
       {page === "studentDash" && liveStudent && pendingEnrollment && <CodeRedeemScreen student={liveStudent} enrollment={pendingEnrollment} onRedeem={() => redeemCode(pendingEnrollment.id)} onExit={handleSignOut} />}
       {page === "studentDash" && liveStudent && !pendingEnrollment && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <MyCourses onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} />
+          <MyCourses onLearned={noteLearning} onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} />
         </React.Suspense>
       )}
       {page === "adminDash" && teamAccess && teamViewMode === "student" && liveStudent && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <MyCourses onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} onSwitchToTeamAdmin={() => setTeamViewMode("admin")} />
+          <MyCourses onLearned={noteLearning} onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} onSwitchToTeamAdmin={() => setTeamViewMode("admin")} />
         </React.Suspense>
       )}
       {page === "adminDash" && !(teamAccess && teamViewMode === "student") && (

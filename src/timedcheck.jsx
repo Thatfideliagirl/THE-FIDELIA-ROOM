@@ -125,13 +125,13 @@ export function TimedCheck({ module, questions, kinds, linkTypes, enrollment, up
     <div onPasteCapture={() => { pastedRef.current = true; }}>
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="f-label text-[12px]" style={{ color: "var(--mut)" }}>Question {qi + 1} OF {questions.length}</div>
-        {remaining != null ? <div className="f-display text-[28px]" aria-live="polite" style={{ fontWeight: 600, color: lowTime ? "#B04A3A" : "var(--accent)", fontVariantNumeric: "tabular-nums" }}>{fmtClock(remaining)}</div> : <div className="text-[13px]" style={{ color: "var(--mut2)" }}>No time limit on this one</div>}
+        {remaining != null ? <div className="f-display text-[28px]" aria-live="polite" style={{ fontWeight: 600, color: lowTime ? "var(--bad)" : "var(--accent)", fontVariantNumeric: "tabular-nums" }}>{fmtClock(remaining)}</div> : <div className="text-[13px]" style={{ color: "var(--mut2)" }}>No time limit on this one</div>}
       </div>
-      {limit > 0 && <div className="rounded-full overflow-hidden mb-4" style={{ height: 6, background: "var(--tint)" }}><div style={{ width: `${Math.max(0, Math.min(100, ((deadline - now) / (limit * 1000)) * 100))}%`, height: "100%", background: lowTime ? "#B04A3A" : "var(--accent)", transition: "width .5s linear" }} /></div>}
+      {limit > 0 && <div className="rounded-full overflow-hidden mb-4" style={{ height: 6, background: "var(--tint)" }}><div style={{ width: `${Math.max(0, Math.min(100, ((deadline - now) / (limit * 1000)) * 100))}%`, height: "100%", background: lowTime ? "var(--bad-fill)" : "var(--fill)", transition: "width .5s linear" }} /></div>}
       {q.prompt && kinds[qi] === "choice" && <div className="text-[16px] mb-4" style={{ color: "var(--ink)", fontWeight: 600 }}>{q.prompt}</div>}
       {q.prompt && kinds[qi] !== "choice" && <RichText html={q.prompt} className="rich-content text-[15px] mb-4" style={{ color: "var(--ink)" }} />}
       {kinds[qi] === "choice" ? (
-        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Choose one answer">{(q.options || []).map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[15px] rounded-lg px-4 py-3 cursor-pointer" style={{ minHeight: 44, background: val === oi ? "color-mix(in srgb, var(--accent) 10%, white)" : "var(--card)", border: val === oi ? "1.5px solid var(--accent)" : "1px solid var(--line)" }}><input type="radio" name={"tq" + qi} checked={val === oi} onChange={() => setVal(oi)} />{o}</label>)}</div>
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Choose one answer">{(q.options || []).map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[15px] rounded-lg px-4 py-3 cursor-pointer" style={{ minHeight: 44, background: val === oi ? "color-mix(in srgb, var(--accent) 10%, var(--card))" : "var(--card)", border: val === oi ? "1.5px solid var(--accent)" : "1px solid var(--line)" }}><input type="radio" name={"tq" + qi} checked={val === oi} onChange={() => setVal(oi)} />{o}</label>)}</div>
       ) : kinds[qi] === "picture" ? (
         <div>
           {val && <img src={val} alt="Your upload" style={{ maxWidth: "100%", maxHeight: 240, borderRadius: 12, border: "1px solid var(--line)", display: "block", marginBottom: 8 }} />}
@@ -140,12 +140,12 @@ export function TimedCheck({ module, questions, kinds, linkTypes, enrollment, up
       ) : kinds[qi] === "link" ? (
         <div>
           <input className="input-field rounded-lg px-3.5 py-2.5 w-full" style={{ fontSize: 16 }} placeholder={linkTypes[qi]?.placeholder} value={val} onChange={(e) => setVal(e.target.value)} />
-          {val.trim() && !answered && <div className="text-[12px] mt-1" style={{ color: "#B04A3A" }}>That doesn't look like a {linkTypes[qi]?.label} link.</div>}
+          {val.trim() && !answered && <div className="text-[12px] mt-1" style={{ color: "var(--bad)" }}>That doesn't look like a {linkTypes[qi]?.label} link.</div>}
         </div>
       ) : (
         <RichTextEditor value={val} onChange={setVal} minRows={6} />
       )}
-      {err && <div className="text-[12.5px] mt-2" style={{ color: "#B04A3A" }}>{err}</div>}
+      {err && <div className="text-[12.5px] mt-2" style={{ color: "var(--bad)" }}>{err}</div>}
       <button onClick={next} disabled={!answered || uploading} className="btn-primary rounded-lg px-6 py-3 text-[14px] mt-4 disabled:opacity-40">{qi + 1 >= questions.length ? "Submit" : "Next question"}</button>
     </div>
   );

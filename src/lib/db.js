@@ -294,11 +294,12 @@ export async function recordLearning(studentId, enrollmentId, { day, moduleId })
   if (error) throw error;
   const list = data?.enrollments;
   const e = Array.isArray(list) ? list.find((x) => x.id === enrollmentId) : null;
-  if (!e) return false;
+  if (!e) return null;
   const days = Array.isArray(e.activeDays) ? e.activeDays : [];
-  if (days.includes(day) && e.lastModuleId === moduleId) return false;
-  const next = list.map((x) => x !== e ? x : { ...x, lastModuleId: moduleId, activeDays: days.includes(day) ? days : [...days, day].slice(-400) });
+  const facts = { lastModuleId: moduleId, activeDays: days.includes(day) ? days : [...days, day].slice(-400) };
+  if (days.includes(day) && e.lastModuleId === moduleId) return facts;
+  const next = list.map((x) => x !== e ? x : { ...x, ...facts });
   const { error: err } = await supabase.from("students").update({ enrollments: next }).eq("id", studentId);
   if (err) throw err;
-  return true;
+  return facts;
 }

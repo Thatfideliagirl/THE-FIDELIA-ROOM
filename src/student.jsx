@@ -1,4 +1,7 @@
+import { sent } from "./lib/words.js";
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { StudentHome } from "./studentHome.jsx";
+import { dayKey } from "./lib/streak.js";
 import { couponFromAnswers, isCouponApplicant } from "./lib/payments.js";
 import {
   Lock, CheckCircle2, Circle, ArrowRight, ArrowLeft, BookOpen, Users,
@@ -344,9 +347,9 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
   return (
     <div className="min-h-screen px-5 md:px-16 py-8 md:py-12 max-w-[760px] mx-auto">
       <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6 md:mb-8" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to your path</button>
-      <div className="f-code text-[12px] mb-2 accent-text">{module.testType === "milestone" ? "MILESTONE" : "MODULE"} {String(moduleIndex + 1).padStart(2, "0")}</div>
+      <div className="f-code text-[12px] mb-2 accent-text">{module.testType === "milestone" ? "Milestone" : "Module"} {String(moduleIndex + 1).padStart(2, "0")}</div>
       <h1 className="f-display text-[22px] md:text-[30px] mb-4 md:mb-6" style={{ fontWeight: 600 }}>{module.title}</h1>
-      <div className="flex items-center gap-2 mb-6 flex-wrap">{tabs.map((t) => <button key={t.id} onClick={() => setView(t.id)} className="f-label text-[12px] px-4 py-2 rounded-full" style={{ background: view === t.id ? "var(--accent)" : "var(--tint)", color: view === t.id ? "#FAF6EC" : "var(--mut)" }}>{t.label}</button>)}</div>
+      <div className="flex items-center gap-2 mb-6 flex-wrap">{tabs.map((t) => <button key={t.id} onClick={() => setView(t.id)} className="f-label text-[12px] px-4 py-2 rounded-full" style={{ background: view === t.id ? "var(--fill)" : "var(--tint)", color: view === t.id ? "#FAF6EC" : "var(--mut)" }}>{t.label}</button>)}</div>
 
       {view === "lecture" && lectureStep === "brief" && (
         <div className="card rounded-2xl p-5 md:p-8">
@@ -371,13 +374,13 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
                 <div className={`${drawerOpen ? "flex" : "hidden"} md:flex flex-col gap-0.5 p-3.5`}>
                   {sections.map((s, i) => (
                     <button key={i} onClick={() => goToSection(i)} className="text-left text-[13.5px] px-3 py-2 rounded-lg flex items-center gap-2" style={{ background: !atDeck && i === sectionIdx ? "var(--tint)" : "transparent", color: !atDeck && i === sectionIdx ? "var(--accent)" : "var(--mut)", fontWeight: !atDeck && i === sectionIdx ? 700 : 400 }}>
-                      <span style={{ width: 6, height: 6, borderRadius: 99, background: !atDeck && i <= sectionIdx ? "var(--accent)" : "var(--line)", flexShrink: 0 }} />
+                      <span style={{ width: 6, height: 6, borderRadius: 99, background: !atDeck && i <= sectionIdx ? "var(--fill)" : "var(--line)", flexShrink: 0 }} />
                       {s.heading || `Part ${i + 1}`}
                     </button>
                   ))}
                   {hasDeck && (
                     <button onClick={() => goToSection(sections.length)} className="text-left text-[13.5px] px-3 py-2 rounded-lg mt-1.5 pt-2.5 flex items-center gap-2" style={{ borderTop: "1px dashed var(--line)", background: atDeck ? "var(--tint)" : "transparent", color: atDeck ? "var(--accent)" : "var(--mut)", fontWeight: atDeck ? 700 : 400 }}>
-                      <span style={{ width: 6, height: 6, borderRadius: 99, background: atDeck ? "var(--accent)" : "var(--line)", flexShrink: 0 }} /> Slide deck
+                      <span style={{ width: 6, height: 6, borderRadius: 99, background: atDeck ? "var(--fill)" : "var(--line)", flexShrink: 0 }} /> Slide deck
                     </button>
                   )}
                 </div>
@@ -386,7 +389,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
             <div className="flex-1 p-5 md:p-8">
               {!atDeck ? (
                 <>
-                  <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>{module.testType === "milestone" ? "PROJECT OVERVIEW" : "LECTURE NOTES"}</div><ListenButton text={stripHtml(sections[sectionIdx]?.html)} /></div>
+                  <div className="flex items-center justify-between mb-3 gap-3"><div className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>{module.testType === "milestone" ? "Project overview" : "Lecture notes"}</div><ListenButton text={stripHtml(sections[sectionIdx]?.html)} /></div>
                   {sections[sectionIdx]?.heading && <div className="f-display text-[20px] mb-3" style={{ fontWeight: 600 }}>{sections[sectionIdx].heading}</div>}
                   <RichText html={sections[sectionIdx]?.html || "Lecture content coming soon."} className="rich-content text-[15px] leading-relaxed mb-5" style={{ color: "var(--ink2)" }} />
                 </>
@@ -482,20 +485,20 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 
       {view === "check" && (
         <div className="card rounded-2xl p-5 md:p-8">
-          {(() => { const last = (enrollment.quickChecks || []).filter((q) => q.moduleId === module.id).sort((a, b) => b.submittedAt - a.submittedAt)[0]; return last?.remark ? <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "var(--ink2)", overflowWrap: "anywhere" }}><div className="f-label text-[10px] mb-1" style={{ color: "#8A6A1F" }}>Remark from fidelia</div>{last.remark}</div> : null; })()}
-          {status === "complete" && redoHere && !pendingHere && <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "#FBF3DC", color: "#6B5516" }}><strong>This quick check has been updated.</strong> Fidelia asked you to complete the new version below. Your progress and the modules after this one stay unlocked.</div>}
+          {(() => { const last = (enrollment.quickChecks || []).filter((q) => q.moduleId === module.id).sort((a, b) => b.submittedAt - a.submittedAt)[0]; return last?.remark ? <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "var(--warn-bg)", color: "var(--ink2)", overflowWrap: "anywhere" }}><div className="f-label text-[10px] mb-1" style={{ color: "var(--warn)" }}>Remark from fidelia</div>{last.remark}</div> : null; })()}
+          {status === "complete" && redoHere && !pendingHere && <div className="rounded-xl px-4 py-3 mb-5 text-[14px]" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}><strong>This quick check has been updated.</strong> Fidelia asked you to complete the new version below. Your progress and the modules after this one stay unlocked.</div>}
           {status === "complete" && !redoHere && <div className="flex items-center gap-3" style={{ color: "var(--accent)" }}><CheckCircle2 size={20} /><span className="text-[14px]" style={{ fontWeight: 600 }}>You've completed this module's quick check.</span></div>}
           {pendingHere && <div className="flex items-center gap-3" style={{ color: "var(--mut)" }}><Clock size={20} /><span className="text-[14px]" style={{ fontWeight: 600 }}>Submitted — awaiting review. You'll be notified once it's graded.</span></div>}
           {canAnswer && !mcTimed && module.testType === "multiple-choice" && (
             <>
               <div className="f-display text-[19px] mb-5" style={{ fontWeight: 600 }}>Quick check — {module.passPct}% to pass</div>
-              {module.quiz.map((q, qi) => <div key={qi} className="mb-6"><div className="text-[15px] mb-3" style={{ fontWeight: 600 }}>{q.q}</div><div className="flex flex-col gap-2">{q.options.map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[14px] rounded-lg px-4 py-2.5" style={{ background: answers[qi] === oi ? "color-mix(in srgb, var(--accent) 10%, white)" : "var(--panel)", border: answers[qi] === oi ? "1.5px solid var(--accent)" : "1px solid var(--line)" }}><input type="radio" name={`q${qi}`} checked={answers[qi] === oi} onChange={() => setAnswers((a) => ({ ...a, [qi]: oi }))} /> {o}</label>)}</div></div>)}
-              {result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "#B04A3A", fontWeight: 600 }}>Not quite there yet — look back over the lesson and try again to unlock the next module.</div>}
+              {module.quiz.map((q, qi) => <div key={qi} className="mb-6"><div className="text-[15px] mb-3" style={{ fontWeight: 600 }}>{q.q}</div><div className="flex flex-col gap-2">{q.options.map((o, oi) => <label key={oi} className="flex items-center gap-2.5 text-[14px] rounded-lg px-4 py-2.5" style={{ background: answers[qi] === oi ? "color-mix(in srgb, var(--accent) 10%, var(--card))" : "var(--panel)", border: answers[qi] === oi ? "1.5px solid var(--accent)" : "1px solid var(--line)" }}><input type="radio" name={`q${qi}`} checked={answers[qi] === oi} onChange={() => setAnswers((a) => ({ ...a, [qi]: oi }))} /> {o}</label>)}</div></div>)}
+              {result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "var(--bad)", fontWeight: 600 }}>Not quite there yet — look back over the lesson and try again to unlock the next module.</div>}
               <button onClick={submitQuiz} className="btn-primary rounded-lg px-6 py-3 text-[14px]">Submit answers</button>
             </>
           )}
           {canAnswer && module.testType === "checklist" && <><div className="f-display text-[19px] mb-3" style={{ fontWeight: 600 }}>Self-check</div><button onClick={completeModule} className="btn-primary rounded-lg px-6 py-3 text-[14px]">I've completed this module</button></>}
-          {canAnswer && mcTimed && result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "#B04A3A", fontWeight: 600 }}>You scored {result}% — {module.passPct || 70}% is needed to pass. Look back over the lesson, then use another attempt below.</div>}
+          {canAnswer && mcTimed && result != null && result < (module.passPct || 70) && <div className="text-[14px] mb-4" style={{ color: "var(--bad)", fontWeight: 600 }}>You scored {result}% — {module.passPct || 70}% is needed to pass. Look back over the lesson, then use another attempt below.</div>}
           {canAnswer && mcTimed && <TimedCheck module={module} questions={module.quiz.map((q) => ({ prompt: q.q, options: q.options, timeLimit: q.timeLimit }))} kinds={module.quiz.map(() => "choice")} linkTypes={[]} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers) => finishTimedQuiz(answers)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
           {canAnswer && timedMode && !mcTimed && <TimedCheck module={module} questions={checkQuestions} kinds={kinds} linkTypes={linkTypes} enrollment={enrollment} updateEnrollment={updateEnrollment} onFinish={(answers, hints) => submitForReview(answers, hints)} onRequestMore={() => notifyAdminAttemptsRequested({ studentName: student.name, moduleTitle: module.title, courseName: course.title })} />}
           {canAnswer && !timedMode && (module.testType === "written" || module.testType === "file-upload" || module.testType === "milestone") && (
@@ -511,13 +514,13 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
                         <div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>Your picture</div>
                         {proofs[qi] && <img src={proofs[qi]} alt="Your upload" style={{ maxWidth: "100%", maxHeight: 260, borderRadius: 12, border: "1px solid var(--line)", display: "block", marginBottom: 8 }} />}
                         <label className="btn-soft rounded-lg px-4 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer" style={{ fontWeight: 600 }}>{uploadingIdx === qi ? "Uploading…" : proofs[qi] ? "Replace picture" : "Choose a picture"}<input type="file" accept="image/*" style={{ display: "none" }} disabled={uploadingIdx !== null} onChange={(e) => { pickPicture(qi, e.target.files?.[0]); e.target.value = ""; }} /></label>
-                        {uploadErr && uploadingIdx === null && <div className="text-[12.5px] mt-1.5" style={{ color: "#B04A3A" }}>{uploadErr}</div>}
+                        {uploadErr && uploadingIdx === null && <div className="text-[12.5px] mt-1.5" style={{ color: "var(--bad)" }}>{uploadErr}</div>}
                       </div>
                     ) : kinds[qi] === "link" ? (
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="f-label text-[11px]" style={{ color: "var(--mut)" }}>{linkTypes[qi]?.label?.toUpperCase()} LINK</span>
-                          <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !(proofs[qi] || "").trim() ? "var(--tint)" : linkValids[qi] ? "#E4F3E9" : "#FBEAE7", color: !(proofs[qi] || "").trim() ? "var(--mut2)" : linkValids[qi] ? "#2F7D4F" : "#B04A3A" }}>{!(proofs[qi] || "").trim() ? "NOT FILLED" : linkValids[qi] ? "✓ LOOKS RIGHT" : `NOT A ${linkTypes[qi]?.label?.toUpperCase()} LINK`}</span>
+                          <span className="f-label text-[11px]" style={{ color: "var(--mut)" }}>{sent(linkTypes[qi]?.label)} LINK</span>
+                          <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !(proofs[qi] || "").trim() ? "var(--tint)" : linkValids[qi] ? "var(--good-bg)" : "var(--bad-bg)", color: !(proofs[qi] || "").trim() ? "var(--mut2)" : linkValids[qi] ? "var(--good)" : "var(--bad)" }}>{!(proofs[qi] || "").trim() ? "Not filled" : linkValids[qi] ? "✓ LOOKS RIGHT" : `Not a ${sent(linkTypes[qi]?.label)} LINK`}</span>
                         </div>
                         <input className="input-field rounded-lg px-3.5 py-2.5 text-[14px] w-full" placeholder={linkTypes[qi]?.placeholder} value={proofs[qi] || ""} onChange={(e) => setProofAt(qi, e.target.value)} />
                         {linkValids[qi] && <a href={(proofs[qi] || "").trim()} target="_blank" rel="noreferrer" className="text-[12px] accent-text mt-1 inline-flex items-center gap-1" style={{ fontWeight: 600 }}>Preview ↗</a>}
@@ -530,7 +533,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
                   </div>
                 ))}
               </div>
-              {module.autoGradeOnly && result != null && result < (module.passPct || 70) && <div className="text-[14px] mt-3" style={{ color: "#B04A3A", fontWeight: 600 }}>Not quite there yet — revise your answer{checkQuestions.length > 1 ? "s" : ""} and try again to unlock the next module.</div>}
+              {module.autoGradeOnly && result != null && result < (module.passPct || 70) && <div className="text-[14px] mt-3" style={{ color: "var(--bad)", fontWeight: 600 }}>Not quite there yet — revise your answer{checkQuestions.length > 1 ? "s" : ""} and try again to unlock the next module.</div>}
               <div className="flex items-center gap-3 flex-wrap mt-4"><button onClick={() => submitForReview()} disabled={!allFilled} className="btn-primary rounded-lg px-6 py-3 text-[14px]">{module.autoGradeOnly && !needsReview ? "Submit answer" : "Submit for review"}</button>{canDraft && <button type="button" onClick={saveDraft} className="btn-soft rounded-lg px-5 py-3 text-[14px]">Save draft</button>}{canDraft && (draftSavedAt || enrollment.quickCheckDrafts?.[module.id]) && <span className="text-[12.5px]" style={{ color: "var(--mut)" }}>Draft saved ✓ — you can leave and come back to finish.</span>}</div>
             </>
           )}
@@ -544,12 +547,17 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 // STUDENT: My Courses + per-enrollment dashboard
 // =========================================================
 const ENROLLMENT_TAB_ORDER = ["path", "meetings", "library", "tasks", "certificate", "studentId", "chat", "community", "notice"];
-export function EnrollmentDashboard({ student, setStudents, course, enrollment, cohorts, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onBack, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif }) {
-  const [tab, setTab] = useState("path");
+export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStudents, course, enrollment, cohorts, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onBack, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif }) {
+  const [tab, setTab] = useState(openAt.tab || "path");
   const restrictedTabs = new Set(enrollment.restrictedTabs || []);
   const allowedTabs = ENROLLMENT_TAB_ORDER.filter((id) => !restrictedTabs.has(id));
   useEffect(() => { if (allowedTabs.length > 0 && restrictedTabs.has(tab)) setTab(allowedTabs[0]); }, [enrollment.restrictedTabs]);
-  const [openModuleId, setOpenModuleId] = useState(null);
+  const [openModuleId, setOpenModuleId] = useState(openAt.moduleId ?? null);
+  // Opening a lesson keeps the streak going and remembers where to continue from.
+  useEffect(() => {
+    if (tab !== "path" || openModuleId === null) return;
+    onLearned?.(student.id, enrollment.id, { day: dayKey(), moduleId: openModuleId });
+  }, [tab, openModuleId]);
   const [openTaskId, setOpenTaskId] = useState(null);
   const [activePeer, setActivePeer] = useState("admin");
   const [chatOpen, setChatOpen] = useState(false);
@@ -599,8 +607,8 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
 
         {tab === "path" && openModuleId === null && (
           <>
-            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{course.title.toUpperCase()}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "All modules complete." : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
-            <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--accent)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "DONE" : "CONTINUE"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>
+            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{sent(course.title)}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "All modules complete." : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
+            <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Done" : "Continue"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>
             <div className="card rounded-2xl p-8"><div className="f-label text-[12px] mb-6" style={{ color: "var(--mut)" }}>Your path</div><Spine course={course} enrollment={enrollment} onOpen={(id) => setOpenModuleId(id)} /></div>
           </>
         )}
@@ -666,10 +674,10 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
           }
           return (
             <>
-              <SectionHeader eyebrow="ALL CLASSES" title="Virtual Meetings" />
+              <SectionHeader eyebrow="All classes" title="Virtual Meetings" />
               <div className="flex items-center gap-2 mb-8">
-                <button onClick={() => setMeetingsFilter("upcoming")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "upcoming" ? "var(--accent)" : "var(--tint)", color: meetingsFilter === "upcoming" ? "#FAF6EC" : "var(--mut)" }}>Upcoming</button>
-                <button onClick={() => setMeetingsFilter("past")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "past" ? "var(--accent)" : "var(--tint)", color: meetingsFilter === "past" ? "#FAF6EC" : "var(--mut)" }}>Past</button>
+                <button onClick={() => setMeetingsFilter("upcoming")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "upcoming" ? "var(--fill)" : "var(--tint)", color: meetingsFilter === "upcoming" ? "#FAF6EC" : "var(--mut)" }}>Upcoming</button>
+                <button onClick={() => setMeetingsFilter("past")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: meetingsFilter === "past" ? "var(--fill)" : "var(--tint)", color: meetingsFilter === "past" ? "#FAF6EC" : "var(--mut)" }}>Past</button>
               </div>
               {grouped.length === 0 && generalMeetings.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>No {meetingsFilter} classes right now.</div>}
               {generalMeetings.length > 0 && (
@@ -680,7 +688,7 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
               )}
               {grouped.map((g) => (
                 <div key={g.module.id} className="mb-8">
-                  <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Module {String(g.index + 1).padStart(2, "0")} — {g.module.title.toUpperCase()}</div>
+                  <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Module {String(g.index + 1).padStart(2, "0")} — {sent(g.module.title)}</div>
                   <div className="flex flex-col gap-2">{g.meetings.map(renderMeetingCard)}</div>
                 </div>
               ))}
@@ -698,18 +706,18 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
           const visibleResources = libraryFolder === "all" ? myResources : myResources.filter((r) => r.folder === libraryFolder);
           return (
             <>
-              <SectionHeader eyebrow="ALWAYS OPEN" title="Resource library" />
+              <SectionHeader eyebrow="Always open" title="Resource library" />
               {libraryFolders.length > 1 && (
                 <div className="flex items-center gap-2 mb-6 flex-wrap">
-                  <button onClick={() => setLibraryFolder("all")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === "all" ? "var(--accent)" : "var(--tint)", color: libraryFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All</button>
-                  {libraryFolders.map((f) => <button key={f} onClick={() => setLibraryFolder(f)} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === f ? "var(--accent)" : "var(--tint)", color: libraryFolder === f ? "#FAF6EC" : "var(--mut)" }}>{f.toUpperCase()}</button>)}
+                  <button onClick={() => setLibraryFolder("all")} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === "all" ? "var(--fill)" : "var(--tint)", color: libraryFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All</button>
+                  {libraryFolders.map((f) => <button key={f} onClick={() => setLibraryFolder(f)} className="f-label text-[11px] px-4 py-2 rounded-full" style={{ background: libraryFolder === f ? "var(--fill)" : "var(--tint)", color: libraryFolder === f ? "#FAF6EC" : "var(--mut)" }}>{sent(f)}</button>)}
                 </div>
               )}
               {myResources.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>No resources here yet.</div>}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {visibleResources.map((r) => (
                   <div key={r.id} className="card rounded-xl p-4 flex flex-col gap-3">
-                    <div className="flex items-center gap-3"><FileText size={18} color="var(--accent)" /><div className="text-[15px]" style={{ fontWeight: 600 }}>{r.title}</div></div>
+                    <div className="flex items-center gap-3"><FileText size={18} color="var(--accent)" className="shrink-0" /><div className="text-[15px]" style={{ fontWeight: 600 }}>{r.title}</div></div>
                     <div className="text-[12px]" style={{ color: "var(--mut)" }}>{r.description.slice(0, 90)}{r.description.length > 90 ? "…" : ""}</div>
                     <button onClick={() => setViewingResourceId(r.id)} className="btn-soft rounded-full px-4 py-2 text-[12px] flex items-center gap-1.5 self-start mt-auto" style={{ fontWeight: 600 }}><Eye size={13} /> View</button>
                   </div>
@@ -720,17 +728,17 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
           );
         })()}
 
-        {tab === "tasks" && (openTask ? <TaskDetailStudent task={openTask} student={student} allStudents={allStudents} setTasks={setTasks} onBack={() => setOpenTaskId(null)} courseName={course.title} /> : <><SectionHeader eyebrow="ASSIGNED TO YOU" title="Tasks" />{myTasks.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>No tasks assigned yet.</div>}<div className="flex flex-col gap-3">{myTasks.map((t) => { const sub = t.submissions[student.id]; return <button key={t.id} onClick={() => setOpenTaskId(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px]" style={{ fontWeight: 600 }}>{t.title}</div>{sub ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sub.status.toUpperCase()}</span> : t.deadlineAt && Date.now() > new Date(t.deadlineAt).getTime() ? <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "#B04A3A" }}><Clock size={11} /> CLOSED</span> : <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--mut2)" }}><Clock size={11} /> {t.deadlineAt ? new Date(t.deadlineAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : `${t.dueInDays}D LEFT`}</span>}</div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>; })}</div></>)}
+        {tab === "tasks" && (openTask ? <TaskDetailStudent task={openTask} student={student} allStudents={allStudents} setTasks={setTasks} onBack={() => setOpenTaskId(null)} courseName={course.title} /> : <><SectionHeader eyebrow="Assigned to you" title="Tasks" />{myTasks.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>No tasks assigned yet.</div>}<div className="flex flex-col gap-3">{myTasks.map((t) => { const sub = t.submissions[student.id]; return <button key={t.id} onClick={() => setOpenTaskId(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px]" style={{ fontWeight: 600 }}>{t.title}</div>{sub ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sent(sub.status)}</span> : t.deadlineAt && Date.now() > new Date(t.deadlineAt).getTime() ? <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--bad)" }}><Clock size={11} /> Closed</span> : <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--mut2)" }}><Clock size={11} /> {t.deadlineAt ? new Date(t.deadlineAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : `${t.dueInDays}D LEFT`}</span>}</div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>; })}</div></>)}
 
         {tab === "submissions" && <MySubmissions student={student} course={course} tasks={tasks} onRedoTask={(id) => { setTab("tasks"); setOpenTaskId(id); }} onRedoQuickCheck={(moduleId) => { setTab("path"); setOpenModuleId(moduleId); }} />}
 
-        {tab === "certificate" && <><SectionHeader eyebrow="YOUR ACHIEVEMENT" title="Certificate" /><CertificateTab course={course} enrollment={enrollment} student={student} tasks={tasks} setStudents={setStudents} /></>}
+        {tab === "certificate" && <><SectionHeader eyebrow="Your achievement" title="Certificate" /><CertificateTab course={course} enrollment={enrollment} student={student} tasks={tasks} setStudents={setStudents} /></>}
 
-        {tab === "studentId" && <><SectionHeader eyebrow="PRINT & GO" title="Student ID" /><StudentIdTab course={course} cohort={cohorts?.find((c) => c.id === student.cohortId)} student={student} setStudents={setStudents} template={brand?.idCardTemplate} /></>}
+        {tab === "studentId" && <><SectionHeader eyebrow="Print & go" title="Student ID" /><StudentIdTab course={course} cohort={cohorts?.find((c) => c.id === student.cohortId)} student={student} setStudents={setStudents} template={brand?.idCardTemplate} /></>}
 
         {tab === "chat" && (
           <>
-            <SectionHeader eyebrow="TALK TO YOUR TUTOR" title="Chat" />
+            <SectionHeader eyebrow="Talk to your tutor" title="Chat" />
             <ChatLayout
               people={[{ id: "admin", name: "Fidelia (Tutor)", strong: true }, ...peers.map((p) => ({ id: p.id, name: p.name }))]}
               activeId={activePeer} mobileOpen={chatOpen} onSelect={(id) => { setActivePeer(id); setChatOpen(true); }} onBack={() => setChatOpen(false)}
@@ -740,11 +748,11 @@ export function EnrollmentDashboard({ student, setStudents, course, enrollment, 
           </>
         )}
         {tab === "community" && <CommunityPanel community={community} setCommunity={setCommunity} authorName={student.name} authorId={student.id} allStudents={peers} cohortId={student.cohortId} />}
-        {tab === "notice" && <><SectionHeader eyebrow="FROM THE CREATOR" title="Notice Board" /><div className="flex flex-col gap-3">{notices.filter((n) => !n.courseId || n.courseId === "all" || n.courseId === course.id).reverse().map((a) => { const seen = (a.seenBy || []).includes(student.id); return (
+        {tab === "notice" && <><SectionHeader eyebrow="From the creator" title="Notice Board" /><div className="flex flex-col gap-3">{notices.filter((n) => !n.courseId || n.courseId === "all" || n.courseId === course.id).reverse().map((a) => { const seen = (a.seenBy || []).includes(student.id); return (
           <div key={a.id} className="card rounded-xl p-5">
             <div className="f-label text-[11px] mb-2 accent-text">The creator</div>
             <RichText html={noticeHtml(a.text)} className="rich-content text-[16px] mb-3" />
-            <button onClick={() => toggleSeenNotice(a.id)} className="rounded-full px-3.5 py-1.5 text-[12px] flex items-center gap-1.5" style={{ background: seen ? "var(--accent)" : "var(--tint)", color: seen ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}><Check size={12} /> {seen ? "You've seen this" : "Mark as seen"}</button>
+            <button onClick={() => toggleSeenNotice(a.id)} className="rounded-full px-3.5 py-1.5 text-[12px] flex items-center gap-1.5" style={{ background: seen ? "var(--fill)" : "var(--tint)", color: seen ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}><Check size={12} /> {seen ? "You've seen this" : "Mark as seen"}</button>
           </div>
         ); })}</div></>}
     </DashboardShell>
@@ -799,7 +807,7 @@ export function CertificateTab({ course, enrollment, student, tasks, setStudents
 
   if (!template) {
     return enrollment.certificateReady && enrollment.certificateFile ? (
-      <div className="card rounded-2xl p-10 text-center" style={{ background: "linear-gradient(155deg, color-mix(in srgb, var(--accent) 16%, white), var(--tint))" }}>
+      <div className="card rounded-2xl p-10 text-center" style={{ background: "color-mix(in srgb, var(--accent) 16%, var(--card))" }}>
         <Award size={40} color="var(--accent)" className="mx-auto mb-4" />
         <div className="f-display text-[22px] mb-2" style={{ fontWeight: 600 }}>Certificate of Completion</div>
         <div className="text-[14px] mb-6" style={{ color: "var(--ink2)" }}>{course.title} — issued to {enrollment.certificateName || student.name}</div>
@@ -824,7 +832,7 @@ export function CertificateTab({ course, enrollment, student, tasks, setStudents
         )}
       </div>
       <div className="mb-2"><div className="flex items-center justify-between text-[12px] mb-1"><span style={{ color: "var(--mut)" }}>Course progress</span><span className="f-code" style={{ fontWeight: 600 }}>{elig.coursePct}%</span></div><div className="progress-track" style={{ height: 7 }}><div className="progress-fill" style={{ width: `${elig.coursePct}%` }} /></div></div>
-      {elig.capstone.hasCapstone && <div className="mb-4"><div className="flex items-center justify-between text-[12px] mb-1"><span style={{ color: "var(--mut)" }}>Capstone score</span><span className="f-code" style={{ fontWeight: 600 }}>{elig.capstone.label}</span></div><div className="progress-track" style={{ height: 7 }}><div className="progress-fill" style={{ width: `${Math.min(100, elig.capstone.pct)}%`, background: elig.capstone.passed ? undefined : "#B2572B" }} /></div></div>}
+      {elig.capstone.hasCapstone && <div className="mb-4"><div className="flex items-center justify-between text-[12px] mb-1"><span style={{ color: "var(--mut)" }}>Capstone score</span><span className="f-code" style={{ fontWeight: 600 }}>{elig.capstone.label}</span></div><div className="progress-track" style={{ height: 7 }}><div className="progress-fill" style={{ width: `${Math.min(100, elig.capstone.pct)}%`, background: elig.capstone.passed ? undefined : "var(--warn)" }} /></div></div>}
       {elig.eligible ? (
         // An em dash in the download filename silently breaks it in
         // Chromium -- the browser falls back to a bare "download" with no
@@ -917,7 +925,7 @@ function StudentIdTab({ course, cohort, student, setStudents, template }) {
         <img src={finalUrl || template.file.dataUrl} alt="" style={{ display: "block", width: "100%" }} />
       </div>
       {!student.photo && <div className="text-[13px] mb-4 text-center" style={{ color: "var(--mut2)" }}>Add a photo below to finish your card.</div>}
-      {error && <div className="text-[13px] mb-4 text-center" style={{ color: "#B04A3A" }}>{error}</div>}
+      {error && <div className="text-[13px] mb-4 text-center" style={{ color: "var(--bad)" }}>{error}</div>}
       <div className="flex items-center gap-3 flex-wrap justify-center">
         <label className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600, cursor: photoUploading ? "default" : "pointer", opacity: photoUploading ? 0.7 : 1 }}>{photoUploading ? "Uploading…" : student.photo ? "Change photo" : "Upload your photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} disabled={photoUploading} /></label>
         <a href={finalUrl || "#"} download={`${student.name} - FJ Room ID.png`} className="btn-primary rounded-full px-6 py-2.5 text-[14px]" style={{ opacity: finalUrl && student.photo ? 1 : 0.5, pointerEvents: finalUrl && student.photo ? "auto" : "none" }}>{finalUrl ? "Download ID card" : "Preparing…"}</a>
@@ -939,7 +947,7 @@ export function MySubmissions({ student, course, tasks, onRedoTask, onRedoQuickC
   const folders = [{ key: "all", label: "All" }, { key: "awaiting", label: "Waiting for review" }, { key: "rework", label: "Needs rework" }, { key: "approved", label: "Approved" }];
   const shown = inFolder(folder);
   const open = openId ? items.find((i) => i.id === openId) : null;
-  const pill = (on, onClick, label, n) => <button key={label} onClick={onClick} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: on ? "var(--accent)" : "var(--tint)", color: on ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{label}{n != null && <span className="f-code text-[10px] rounded-full px-1.5" style={{ background: on ? "rgba(250,246,236,.25)" : "var(--line)" }}>{n}</span>}</button>;
+  const pill = (on, onClick, label, n) => <button key={label} onClick={onClick} className="f-label text-[12px] px-4 py-2 rounded-full flex items-center gap-2" style={{ background: on ? "var(--fill)" : "var(--tint)", color: on ? "#FAF6EC" : "var(--mut)", fontWeight: 600 }}>{label}{n != null && <span className="f-code text-[10px] rounded-full px-1.5" style={{ background: on ? "rgba(250,246,236,.25)" : "var(--line)" }}>{n}</span>}</button>;
   if (open) {
     return (
       <div className="max-w-[720px]">
@@ -948,7 +956,7 @@ export function MySubmissions({ student, course, tasks, onRedoTask, onRedoQuickC
           <div className="flex items-center gap-2 flex-wrap mb-2"><SubmissionBadges it={open} viewer="student" /></div>
           <div className="f-display text-[22px]" style={{ fontWeight: 600 }}>{open.title}</div>
           <div className="text-[12.5px] mt-1 mb-4" style={{ color: "var(--mut)" }}>{[open.course, open.at ? formatDateTime(open.at) : null].filter(Boolean).join(" · ")}</div>
-          <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: submissionStatusColor(open.status), fontWeight: 600 }}>{(open.label || "").toUpperCase()}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 600 }}>{open.score}%</span>}</div>
+          <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: submissionStatusColor(open.status), fontWeight: 600 }}>{sent((open.label || ""))}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 600 }}>{open.score}%</span>}</div>
           <div className="flex flex-col gap-3 mb-5"><SubmissionBody it={open} viewer="student" /></div>
           {open.folder === "awaiting" && <div className="text-[13px] rounded-lg px-4 py-3" style={{ background: "var(--panel)", color: "var(--mut)" }}>Waiting for Fidelia to review this.</div>}
           {open.folder === "rework" && open.kind === "task" && <button onClick={() => onRedoTask(open.task.id)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px]">Open this task to resubmit</button>}
@@ -959,14 +967,14 @@ export function MySubmissions({ student, course, tasks, onRedoTask, onRedoQuickC
   }
   return (
     <>
-      <SectionHeader eyebrow="WHAT YOU'VE HANDED IN" title="My Submissions" />
+      <SectionHeader eyebrow="What you've handed in" title="My Submissions" />
       <div className="flex items-center gap-2 flex-wrap mb-3"><span className="f-label text-[11px]" style={{ color: "var(--mut2)" }}>Show</span>{pill(kind === "all", () => setKind("all"), "Tasks & quick checks")}{pill(kind === "task", () => setKind("task"), "Tasks")}{pill(kind === "quick", () => setKind("quick"), "Quick checks")}</div>
       <div className="flex items-center gap-2 flex-wrap mb-5">{folders.map((f) => pill(folder === f.key, () => setFolder(f.key), f.label, inFolder(f.key).length))}</div>
       {shown.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>{items.length === 0 ? "You haven't handed in anything yet." : "Nothing in this folder."}</div>}
       <div className="flex flex-col gap-2">{shown.map((it) => (
         <button key={it.id} onClick={() => setOpenId(it.id)} className="w-full text-left rounded-lg px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
           <div className="min-w-0"><div className="flex items-center gap-2 flex-wrap"><SubmissionBadges it={it} viewer="student" /><span className="text-[14px]" style={{ fontWeight: 600 }}>{it.title}</span></div><div className="text-[11.5px] mt-0.5" style={{ color: "var(--mut2)" }}>{it.at ? formatDateTime(it.at) : ""}{it.folder == null ? " · earlier attempt" : ""}</div></div>
-          <div className="flex items-center gap-2 shrink-0"><span className="f-code text-[10px]" style={{ color: submissionStatusColor(it.status), fontWeight: 600 }}>{(it.label || "").toUpperCase()}</span>{it.score != null && <span className="f-code text-[11px]" style={{ fontWeight: 600 }}>{it.score}%</span>}<ChevronRight size={15} color="var(--mut2)" /></div>
+          <div className="flex items-center gap-2 shrink-0"><span className="f-code text-[10px]" style={{ color: submissionStatusColor(it.status), fontWeight: 600 }}>{sent((it.label || ""))}</span>{it.score != null && <span className="f-code text-[11px]" style={{ fontWeight: 600 }}>{it.score}%</span>}<ChevronRight size={15} color="var(--mut2)" /></div>
         </button>
       ))}</div>
     </>
@@ -1041,7 +1049,7 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
         {task.files?.length > 0 && <div className="mb-4"><div className="f-label text-[11px] mb-2" style={{ color: "var(--mut)" }}>Files for this task</div><TaskFileList files={task.files} /></div>}
         {!hasLinks && <div className="text-[14px] mb-2" style={{ color: "var(--mut)" }}><strong>Submit:</strong> {proofLabel}</div>}
         {task.deadlineAt ? (
-          <div className="f-code text-[11px] mb-1 flex items-center gap-1.5" style={{ color: isPastDeadline ? "#B04A3A" : "var(--mut2)" }}><Clock size={11} /> {isPastDeadline ? "CLOSED" : "CLOSES"} {new Date(task.deadlineAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</div>
+          <div className="f-code text-[11px] mb-1 flex items-center gap-1.5" style={{ color: isPastDeadline ? "var(--bad)" : "var(--mut2)" }}><Clock size={11} /> {isPastDeadline ? "Closed" : "Closes"} {new Date(task.deadlineAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</div>
         ) : (
           <div className="f-code text-[11px] mb-1 flex items-center gap-1.5" style={{ color: "var(--mut2)" }}><Clock size={11} /> DUE IN {task.dueInDays} DAYS</div>
         )}
@@ -1049,14 +1057,14 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
         {sub ? (
           <div className="rounded-xl p-4 mt-2" style={{ background: "var(--panel)" }}>
             {sub.status === "approved" && hasLinks ? (
-              <div className="rounded-xl p-4 mb-3" style={{ background: "linear-gradient(155deg, color-mix(in srgb, var(--accent) 14%, white), var(--tint))" }}>
+              <div className="rounded-xl p-4 mb-3" style={{ background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}>
                 <div className="f-label text-[11px] mb-1" style={{ color: "var(--mut)" }}>Your result</div>
                 <div className="f-display text-[28px]" style={{ fontWeight: 600 }}>{sub.score}%</div>
                 {sub.comment && <div className="text-[13.5px] mt-2 rounded-lg px-3 py-2.5" style={{ background: "var(--card)", color: "var(--ink2)" }}>"{sub.comment}"</div>}
                 {task.isCapstone && <div className="text-[13px] mt-3 flex items-start gap-1.5" style={{ color: "var(--mut)" }}><Award size={14} color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} /><span>This was your capstone — head to your <strong>Certificate</strong> tab to see where you stand.</span></div>}
               </div>
             ) : (
-              <div className="flex items-center gap-2 flex-wrap"><span className="f-code text-[10px] tint-badge px-2.5 py-1 rounded-full">{sub.status.toUpperCase()}{sub.score != null ? ` · ${sub.score}%` : ""}</span>{sub.submittedAt && <span className="text-[11.5px]" style={{ color: "var(--mut2)" }}>Submitted {formatDateTime(sub.submittedAt)}</span>}</div>
+              <div className="flex items-center gap-2 flex-wrap"><span className="f-code text-[10px] tint-badge px-2.5 py-1 rounded-full">{sent(sub.status)}{sub.score != null ? ` · ${sub.score}%` : ""}</span>{sub.submittedAt && <span className="text-[11.5px]" style={{ color: "var(--mut2)" }}>Submitted {formatDateTime(sub.submittedAt)}</span>}</div>
             )}
             {sub.links ? (
               <div className="flex flex-col gap-2.5 mt-3">{task.requiredLinks.map((r, i) => {
@@ -1064,13 +1072,13 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
                 const url = sub.links[i];
                 if (!url) return null;
                 if (grade?.decision === "approved") return (
-                  <div key={i} className="rounded-lg px-3.5 py-2.5 text-[13.5px]" style={{ background: "#E4F3E9" }}>
-                    <div className="flex items-center gap-1.5"><span style={{ fontWeight: 600 }}>{r.label || r.type}</span> <span className="flex items-center gap-1" style={{ color: "#2F7D4F" }}><Check size={13} /> Approved · {grade.score}%</span></div>
+                  <div key={i} className="rounded-lg px-3.5 py-2.5 text-[13.5px]" style={{ background: "var(--good-bg)" }}>
+                    <div className="flex items-center gap-1.5"><span style={{ fontWeight: 600 }}>{r.label || r.type}</span> <span className="flex items-center gap-1" style={{ color: "var(--good)" }}><Check size={13} /> Approved · {grade.score}%</span></div>
                     {grade.feedback && <div className="text-[13px] mt-1.5 rounded-lg px-3 py-2" style={{ background: "var(--card)", color: "var(--ink2)" }}>"{grade.feedback}"</div>}
                   </div>
                 );
                 if (grade?.decision === "resubmit") return (
-                  <div key={i} className="rounded-lg px-3.5 py-3 text-[13.5px]" style={{ background: "#FBEAE0" }}>
+                  <div key={i} className="rounded-lg px-3.5 py-3 text-[13.5px]" style={{ background: "var(--warn-bg)" }}>
                     <div style={{ fontWeight: 600 }}>{r.label || r.type} — needs a resubmission</div>
                     {grade.feedback && <div className="text-[13px] mt-1.5 rounded-lg px-3 py-2" style={{ background: "var(--card)", color: "var(--ink2)" }}>"{grade.feedback}"</div>}
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-2">
@@ -1084,7 +1092,7 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
             ) : (
               <div className="mt-3">
                 <div className="text-[14px] whitespace-pre-wrap" style={{ overflowWrap: "anywhere", color: "var(--ink2)" }}>{sub.note}</div>
-                {sub.comment && <div className="text-[13px] mt-3 rounded-lg px-3 py-2.5" style={{ background: sub.status === "waiting on student" ? "#FBEAE0" : "var(--card)", color: "var(--ink2)" }}><strong>Note from Fidelia:</strong> "{sub.comment}"</div>}
+                {sub.comment && <div className="text-[13px] mt-3 rounded-lg px-3 py-2.5" style={{ background: sub.status === "waiting on student" ? "var(--warn-bg)" : "var(--card)", color: "var(--ink2)" }}><strong>Note from Fidelia:</strong> "{sub.comment}"</div>}
                 {sub.status === "waiting on student" && (
                   <div className="mt-3">
                     <div className="text-[13.5px] mb-2" style={{ fontWeight: 600 }}>This needs another try — write your new answer below.</div>
@@ -1096,7 +1104,7 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
             )}
           </div>
         ) : isPastDeadline ? (
-          <div className="rounded-xl p-4 mt-2 flex items-start gap-2.5" style={{ background: "#FBEAE7", color: "#B04A3A" }}>
+          <div className="rounded-xl p-4 mt-2 flex items-start gap-2.5" style={{ background: "var(--bad-bg)", color: "var(--bad)" }}>
             <Clock size={15} style={{ marginTop: 1, flexShrink: 0 }} />
             <span className="text-[13.5px]">This task closed on {new Date(task.deadlineAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}. Submission is no longer possible.</span>
           </div>
@@ -1110,8 +1118,8 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
               return (
                 <div key={i}>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="f-label text-[11px]" style={{ color: "var(--mut)" }}>{(r.label || type?.label || "Link").toUpperCase()}</span>
-                    <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !filled ? "var(--tint)" : valid ? "#E4F3E9" : "#FBEAE7", color: !filled ? "var(--mut2)" : valid ? "#2F7D4F" : "#B04A3A" }}>{!filled ? "NOT FILLED" : valid ? "✓ LOOKS RIGHT" : `NOT A ${type?.label?.toUpperCase()} LINK`}</span>
+                    <span className="f-label text-[11px]" style={{ color: "var(--mut)" }}>{sent((r.label || type?.label || "Link"))}</span>
+                    <span className="f-code text-[10px] px-2 py-0.5 rounded-full" style={{ background: !filled ? "var(--tint)" : valid ? "var(--good-bg)" : "var(--bad-bg)", color: !filled ? "var(--mut2)" : valid ? "var(--good)" : "var(--bad)" }}>{!filled ? "Not filled" : valid ? "✓ LOOKS RIGHT" : `Not a ${sent(type?.label)} LINK`}</span>
                   </div>
                   <input className="input-field rounded-lg px-3.5 py-2.5 text-[14px] w-full" placeholder={type?.placeholder} value={value} onChange={(e) => setLinks((prev) => prev.map((v, idx) => idx === i ? e.target.value : v))} />
                   {valid && <a href={value} target="_blank" rel="noreferrer" className="text-[12px] accent-text mt-1 inline-flex items-center gap-1" style={{ fontWeight: 600 }}>Preview ↗</a>}
@@ -1154,7 +1162,7 @@ export function CommunityPanel({ community, setCommunity, authorName, authorId =
   const visible = community.filter((p) => cohortId === "all" || (p.cohortId || "all") === "all" || p.cohortId === cohortId);
   return (
     <>
-      <SectionHeader eyebrow="OPEN DISCUSSION" title="Community" />
+      <SectionHeader eyebrow="Open discussion" title="Community" />
       <div className="card rounded-2xl p-6 mb-5 relative">
         <div className="f-display text-[18px] mb-1" style={{ fontWeight: 600 }}>Welcome to the Room community.</div>
         <div className="text-[14px] mb-4" style={{ color: "var(--mut)" }}>Drop your thoughts, wins, or questions.</div>
@@ -1173,7 +1181,7 @@ export function CommunityPost({ post, onLike, onComment }) {
   const [c, setC] = useState("");
   return (
     <div className="card rounded-xl p-5">
-      <div className="f-label text-[11px] mb-2 accent-text">{post.author.toUpperCase()}</div>
+      <div className="f-label text-[11px] mb-2 accent-text">{sent(post.author)}</div>
       <div className="text-[15px] mb-3">{post.text}</div>
       {post.image && <img src={post.image} alt="" className="rounded-lg mb-3" style={{ maxWidth: "100%" }} />}
       <div className="flex items-center gap-4 text-[13px] mb-3" style={{ color: "var(--mut2)" }}><button onClick={onLike} className="flex items-center gap-1.5"><Heart size={15} fill={post.liked ? "var(--accent)" : "none"} color={post.liked ? "var(--accent)" : "var(--mut2)"} /> {post.likes}</button><span className="flex items-center gap-1.5"><MessageSquare size={15} /> {post.comments.length}</span></div>
@@ -1184,10 +1192,11 @@ export function CommunityPost({ post, onLike, onComment }) {
 }
 
 const MAX_COURSES_PER_COHORT = 2;
-export function MyCourses({ student, setStudents, courses, cohorts, applicants, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onExit, onViewSite, onApplyMore, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, onSwitchToTeamAdmin, onApplicantPaid }) {
+export function MyCourses({ student, setStudents, courses, cohorts, applicants, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onExit, onViewSite, onApplyMore, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, onSwitchToTeamAdmin, onApplicantPaid, onLearned }) {
   const [payForId, setPayForId] = useState(null);
   const [tab, setTab] = useState("courses"); // "courses" | "explore" | "profile"
   const [openEnrollmentId, setOpenEnrollmentId] = useState(null);
+  const [openAt, setOpenAt] = useState({}); // which tab or lesson to land on when a course opens
   const [redeemEnrollmentId, setRedeemEnrollmentId] = useState(null);
   const [redeemCodeInput, setRedeemCodeInput] = useState(""); const [redeemError, setRedeemError] = useState("");
   const [showTour, setShowTour] = useState(!student.seenTour);
@@ -1209,12 +1218,12 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   }
 
   if (payApplicant && (payApplicant.status === "reviewed" || payApplicant.status === "receipt")) return <PaymentPage key={payApplicant.id} applicant={payApplicant} course={courses.find((c) => c.id === payApplicant.courseId)} brand={brand} onPaid={onApplicantPaid} onBack={() => setPayForId(null)} onExit={onExit} />;
-  if (openEnrollment && openCourse) return <EnrollmentDashboard student={student} setStudents={setStudents} course={openCourse} enrollment={openEnrollment} cohorts={cohorts} tasks={tasks} setTasks={setTasks} resources={resources} community={community} setCommunity={setCommunity} notices={notices} setNotices={setNotices} directThreads={directThreads} setDirectThreads={setDirectThreads} allStudents={allStudents} brand={brand} onBack={() => setOpenEnrollmentId(null)} notifItems={notifItems} notifSeen={notifSeen} onMarkSeen={onMarkSeen} notifCleared={notifCleared} onClearNotif={onClearNotif} />;
+  if (openEnrollment && openCourse) return <EnrollmentDashboard key={openEnrollment.id} openAt={openAt} onLearned={onLearned} student={student} setStudents={setStudents} course={openCourse} enrollment={openEnrollment} cohorts={cohorts} tasks={tasks} setTasks={setTasks} resources={resources} community={community} setCommunity={setCommunity} notices={notices} setNotices={setNotices} directThreads={directThreads} setDirectThreads={setDirectThreads} allStudents={allStudents} brand={brand} onBack={() => setOpenEnrollmentId(null)} notifItems={notifItems} notifSeen={notifSeen} onMarkSeen={onMarkSeen} notifCleared={notifCleared} onClearNotif={onClearNotif} />;
   if (redeemEnrollment && redeemCourse) return (
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
       <div className="reveal in max-w-[400px] w-full">
         <LogoMark height={64} /><div className="f-label text-[13px] mt-6 mb-3 accent-text">You're accepted</div><h1 className="f-display text-[28px] mb-4" style={{ fontWeight: 600 }}>Enter your code for {redeemCourse.title}.</h1>
-        <div className="card rounded-2xl p-6 text-left"><Field label="Access code" placeholder="FJ-XXXXX" value={redeemCodeInput} onChange={(e) => setRedeemCodeInput(e.target.value)} />{redeemError && <div className="text-[12px] mt-2" style={{ color: "#B04A3A" }}>{redeemError}</div>}<button onClick={confirmRedeem} className="btn-primary rounded-lg py-3 text-[15px] w-full mt-4">Unlock this course</button></div>
+        <div className="card rounded-2xl p-6 text-left"><Field label="Access code" placeholder="FJ-XXXXX" value={redeemCodeInput} onChange={(e) => setRedeemCodeInput(e.target.value)} />{redeemError && <div className="text-[12px] mt-2" style={{ color: "var(--bad)" }}>{redeemError}</div>}<button onClick={confirmRedeem} className="btn-primary rounded-lg py-3 text-[15px] w-full mt-4">Unlock this course</button></div>
         <button onClick={() => { setRedeemEnrollmentId(null); setRedeemCodeInput(""); setRedeemError(""); }} className="f-label text-[12px] mt-5 block mx-auto" style={{ color: "var(--mut2)" }}>Back to my courses</button>
       </div>
     </div>
@@ -1236,43 +1245,20 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   return (
     <>
       {showTour && <WelcomeTour onDone={dismissTour} />}
-      <DashboardShell sidebar={sidebar} maxWidth={880}>
+      <DashboardShell sidebar={sidebar} maxWidth={1080}>
         <div className="flex justify-end mb-4" data-tour="notif-bell"><NotifBell items={notifItems} seen={notifSeen} onMarkSeen={onMarkSeen} cleared={notifCleared} onClear={onClearNotif} /></div>
-        {tab === "courses" && (
-          <>
-            <div className="mb-10"><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{student.name.split(" ")[0]}.</h1>{cohort && <p className="text-[16px]" style={{ color: "var(--mut)" }}>Your Cohort: {cohort.name}</p>}</div>
+        {tab === "courses" && <StudentHome student={student} courses={courses} cohort={cohort} tasks={tasks} onRedeem={setRedeemEnrollmentId} onOpen={(id, go) => { setOpenAt(go || {}); setOpenEnrollmentId(id); window.scrollTo(0, 0); }} banner={<div className="mt-5">
             {pendingApplications.filter((a) => a.status === "reviewed" || a.status === "receipt").map((a) => (
-              <button key={a.id} onClick={() => setPayForId(a.id)} className="w-full text-left rounded-2xl px-6 py-5 mb-6 flex items-center justify-between gap-4 flex-wrap" style={{ background: a.status === "reviewed" ? HERO : "#E4F3E9", boxShadow: "0 18px 36px -24px rgba(40,30,10,.5)" }}>
+              <button key={a.id} onClick={() => setPayForId(a.id)} className="w-full text-left rounded-2xl px-6 py-5 mb-6 flex items-center justify-between gap-4 flex-wrap" style={{ background: a.status === "reviewed" ? HERO : "var(--good-bg)", boxShadow: "0 18px 36px -24px rgba(40,30,10,.5)" }}>
                 <div className="min-w-0" style={{ flex: "1 1 240px" }}>
-                  <div className="f-label text-[11px] mb-1" style={{ color: a.status === "reviewed" ? GOLD_ON_DARK : "#2F7D4F" }}>{a.status === "reviewed" ? "YOU'VE BEEN REVIEWED" : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "PLACE CONFIRMED" : "RECEIPT RECEIVED"}</div>
+                  <div className="f-label text-[11px] mb-1" style={{ color: a.status === "reviewed" ? GOLD_ON_DARK : "var(--good)" }}>{a.status === "reviewed" ? "You've been reviewed" : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Place confirmed" : "Receipt received"}</div>
                   <div className="f-display text-[20px]" style={{ fontWeight: 600, color: a.status === "reviewed" ? "#fff" : "#1F3D2B" }}>{courses.find((c) => c.id === a.courseId)?.title}</div>
-                  <div className="text-[13.5px] mt-0.5" style={{ color: a.status === "reviewed" ? "rgba(255,255,255,.85)" : "#2F7D4F" }}>{a.status === "reviewed" ? (courses.find((c) => c.id === a.courseId)?.couponCourse ? "Enter your coupon code to confirm your place." : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your coupon code will be applied — confirm your place to get your access code." : "Complete your payment to get your access code.") : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your place is confirmed — keep an eye on your email for your access code." : "We're confirming it — keep an eye on your email for your code."}</div>
+                  <div className="text-[13.5px] mt-0.5" style={{ color: a.status === "reviewed" ? "rgba(255,255,255,.85)" : "var(--good)" }}>{a.status === "reviewed" ? (courses.find((c) => c.id === a.courseId)?.couponCourse ? "Enter your coupon code to confirm your place." : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your coupon code will be applied — confirm your place to get your access code." : "Complete your payment to get your access code.") : isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Your place is confirmed — keep an eye on your email for your access code." : "We're confirming it — keep an eye on your email for your code."}</div>
                 </div>
                 {a.status === "reviewed" && <span className="rounded-full px-6 py-2.5 text-[14px] shrink-0" style={{ background: "var(--card)", color: "var(--accent)", fontWeight: 600 }}>{isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Confirm →" : "Pay now →"}</span>}
               </button>
             ))}
-            <div className="f-label text-[12px] mb-5" style={{ color: "var(--mut)" }}>My courses</div>
-            <div className="grid md:grid-cols-2 gap-5 mb-10">
-              {student.enrollments.map((e) => {
-                const c = courses.find((x) => x.id === e.courseId);
-                if (!c) return null;
-                const pct = Math.round((e.completedModuleIds.length / c.modules.length) * 100);
-                const locked = e.status === "active" && cohort && !(cohort.unlockedCourseIds || []).includes(e.courseId);
-                const awaitingCode = e.status === "awaiting-code";
-                const clickable = !locked;
-                return (
-                  <button key={e.id} onClick={() => { if (!clickable) return; awaitingCode ? setRedeemEnrollmentId(e.id) : setOpenEnrollmentId(e.id); }} disabled={!clickable} className="card card-pop rounded-2xl p-6 text-left" style={{ opacity: clickable ? 1 : 0.6 }}>
-                    <div className="flex items-center justify-between mb-3"><div className="f-display text-[18px]" style={{ fontWeight: 600 }}>{c.title}</div>{awaitingCode && <span className="f-code text-[9px] px-2 py-1 rounded-full tint-badge">Accepted — enter code</span>}{locked && <span className="f-code text-[9px] px-2 py-1 rounded-full flex items-center gap-1" style={{ background: "var(--tint)", color: "var(--mut)" }}><Lock size={9} /> LOCKED</span>}</div>
-                    {locked ? <div className="text-[13px]" style={{ color: "var(--mut2)" }}>Lectures haven't started yet — you'll be unlocked once your cohort begins.</div> : awaitingCode ? <div className="text-[13px] accent-text" style={{ fontWeight: 600 }}>Click to enter your access code</div> : <>
-                      <ProgressBar pct={pct} />
-                      <div className="flex items-center justify-between mt-2"><span className="text-[13px]" style={{ color: "var(--mut)" }}>{pct}% complete</span><span className="text-[13px] accent-text" style={{ fontWeight: 600 }}>{c.modules[Math.min(e.completedModuleIds.length, c.modules.length - 1)]?.title}</span></div>
-                    </>}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
+          </div>} />}
         {tab === "explore" && (
           <>
             <div className="mb-10"><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>Available courses in your cohort.</h1>{cohort && <p className="text-[16px]" style={{ color: "var(--mut)" }}>{atCap ? `You've reached the maximum of ${MAX_COURSES_PER_COHORT} courses for ${cohort.name}.` : `You can apply for up to ${MAX_COURSES_PER_COHORT} courses per cohort.`}</p>}</div>
@@ -1281,7 +1267,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
                 <div className="f-label text-[12px] mb-3" style={{ color: "var(--mut)" }}>Applications in review</div>
                 <div className="flex flex-col gap-2">{pendingApplications.map((a) => a.status === "pending"
                   ? <div key={a.id} className="card rounded-xl p-4 flex items-center justify-between"><span className="text-[14px]" style={{ fontWeight: 600 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">In review</span></div>
-                  : <button key={a.id} onClick={() => setPayForId(a.id)} className="card rounded-xl p-4 flex items-center justify-between gap-3 text-left" style={{ borderColor: a.status === "reviewed" ? "var(--accent)" : undefined }}><span className="text-[14px]" style={{ fontWeight: 600 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: a.status === "reviewed" ? "var(--accent)" : "#E4F3E9", color: a.status === "reviewed" ? "#FAF6EC" : "#2F7D4F", fontWeight: 600 }}>{a.status === "reviewed" ? (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "CONFIRM YOUR PLACE →" : "REVIEWED — PAY NOW →") : (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "PLACE CONFIRMED" : "RECEIPT RECEIVED")}</span></button>)}</div>
+                  : <button key={a.id} onClick={() => setPayForId(a.id)} className="card rounded-xl p-4 flex items-center justify-between gap-3 text-left" style={{ borderColor: a.status === "reviewed" ? "var(--accent)" : undefined }}><span className="text-[14px]" style={{ fontWeight: 600 }}>{courses.find((c) => c.id === a.courseId)?.title}</span><span className="f-code text-[10px] px-2.5 py-1 rounded-full shrink-0" style={{ background: a.status === "reviewed" ? "var(--fill)" : "var(--good-bg)", color: a.status === "reviewed" ? "#FAF6EC" : "var(--good)", fontWeight: 600 }}>{a.status === "reviewed" ? (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Confirm your place →" : "Reviewed — pay now →") : (isCouponApplicant(a, courses.find((c) => c.id === a.courseId)) ? "Place confirmed" : "Receipt received")}</span></button>)}</div>
               </div>
             )}
             <div className="f-label text-[12px] mb-5" style={{ color: "var(--mut)" }}>Courses</div>
@@ -1343,8 +1329,8 @@ export function ProfilePage({ student, setStudents, cohort }) {
     <div className="max-w-[520px]">
       <div className="mb-8"><h1 className="f-display text-[30px]" style={{ fontWeight: 600 }}>Profile details.</h1></div>
       <div className="card rounded-2xl p-8">
-        <div className="flex items-center gap-5 mb-1"><div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 76, height: 76, background: "color-mix(in srgb, var(--accent) 14%, white)" }}>{photo ? <img src={photo.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={34} color="var(--accent)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px]" style={{ fontWeight: 600, cursor: photoUploading ? "default" : "pointer", opacity: photoUploading ? 0.7 : 1 }}>{photoUploading ? "Uploading…" : "Change photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} disabled={photoUploading} /></label></div>
-        <div className="mb-6">{photoError && <div className="text-[12px]" style={{ color: "#B04A3A" }}>{photoError}</div>}</div>
+        <div className="flex items-center gap-5 mb-1"><div className="rounded-full overflow-hidden flex items-center justify-center shrink-0" style={{ width: 76, height: 76, background: "color-mix(in srgb, var(--accent) 14%, var(--card))" }}>{photo ? <img src={photo.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <UserCircle size={34} color="var(--accent)" />}</div><label className="btn-soft rounded-full px-4 py-2 text-[13px]" style={{ fontWeight: 600, cursor: photoUploading ? "default" : "pointer", opacity: photoUploading ? 0.7 : 1 }}>{photoUploading ? "Uploading…" : "Change photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} disabled={photoUploading} /></label></div>
+        <div className="mb-6">{photoError && <div className="text-[12px]" style={{ color: "var(--bad)" }}>{photoError}</div>}</div>
         {/* A grid item's default min-width is "auto", so a long, spaceless
             string like an email address doesn't wrap at the column edge --
             it just keeps going and visually spills into the next column

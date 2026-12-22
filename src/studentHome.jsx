@@ -20,7 +20,7 @@ export function LoadRing({ title, line, line2, to = null, onDone }) {
   return (
     <div className="ldr" role="status">
       <div className={`rg ${to == null ? "go" : ""}`}><svg viewBox="0 0 132 132"><circle className="t" cx="66" cy="66" r={ringR} /><circle className="p" cx="66" cy="66" r={ringR} strokeDasharray={`${(shown / 100) * ringC} ${ringC}`} opacity={shown > 0 ? 1 : 0} /></svg>{to == null ? <img src={LOGO_SRC} alt="" /> : <span>{Math.round(v)}%</span>}</div>
-      <div><div style={{ fontSize: 21, fontWeight: 500 }}>{title}</div><p style={{ margin: "4px 0 0", color: "#5B5575", minHeight: "1.6em" }}>{line2 && to != null && v >= to * .75 ? line2 : line}</p></div>
+      <div><div style={{ fontSize: 21, fontWeight: 500 }}>{title}</div><p style={{ margin: "4px 0 0", color: "var(--mut)", minHeight: "1.6em" }}>{line2 && to != null && v >= to * .75 ? line2 : line}</p></div>
     </div>
   );
 }
@@ -65,13 +65,13 @@ export function StudentHome({ student, courses, cohort, tasks, banner, onOpen, o
   const rest = all.filter((x) => !open.includes(x));
   const week = thisWeek({ student, courses, tasks, open });
   const first = String(student.name || "").trim().split(/\s+/)[0];
-  if (loading) return <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "#fff" }}><LoadRing title={loading.title} line={loading.line} line2={loading.line2} to={loading.to} onDone={() => onOpen(loading.eid, loading.go)} /></div>;
+  if (loading) return <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "var(--card)" }}><LoadRing title={loading.title} line={loading.line} line2={loading.line2} to={loading.to} onDone={() => onOpen(loading.eid, loading.go)} /></div>;
   return (
     <>
       <h1 className="f-display text-[32px] hm-up">Welcome back, {first}</h1>
       <p className="hm-up mt-1.5" style={{ color: "var(--mut)" }}>{week.length ? `You have ${week.length === 1 ? "one thing" : `${week.length} things`} coming up` : cohort ? cohort.name : ""}</p>
       {banner}
-      {week.length > 0 && <div className="hm-week">{week.map((w, i) => { const d = new Date(w.at); return <button key={w.id} className="hm-up" style={{ animationDelay: `${.08 + i * .1}s` }} onClick={() => onOpen(w.eid, { tab: w.tab })}><span className={`hm-date ${w.late ? "late" : ""}`}>{d.toLocaleDateString(undefined, { weekday: "short" })}<b>{d.getDate()}</b></span><span style={{ minWidth: 0 }}><span style={{ fontWeight: 500, display: "block" }}>{w.title}</span><span style={{ color: "var(--mut)", fontSize: 15, overflowWrap: "anywhere" }}>{w.text}</span></span></button>; })}</div>}
+      {week.length > 0 && <div className={`hm-week ${week.length === 4 || week.length === 2 ? "two" : ""}`}>{week.map((w, i) => { const d = new Date(w.at); return <button key={w.id} className="hm-up" style={{ animationDelay: `${.08 + i * .1}s` }} onClick={() => onOpen(w.eid, { tab: w.tab })}><span className={`hm-date ${w.late ? "late" : ""}`}>{d.toLocaleDateString(undefined, { weekday: "short" })}<b>{d.getDate()}</b></span><span style={{ minWidth: 0 }}><span style={{ fontWeight: 500, display: "block" }}>{w.title}</span><span style={{ color: "var(--mut)", fontSize: 15, overflowWrap: "anywhere" }}>{w.text}</span></span></button>; })}</div>}
       <div className="hm-main">
         <div className="hm-list">
           {open.map(({ e, c }, i) => {
@@ -82,7 +82,7 @@ export function StudentHome({ student, courses, cohort, tasks, banner, onOpen, o
               <article key={e.id} className="hm-course hm-up" style={{ animationDelay: `${.15 + i * .1}s` }}>
                 <div className="im">{c.image && <img src={c.image} alt="" />}</div>
                 <div className="tx"><h2>{c.title}</h2>
-                  <p style={{ margin: 0, color: "#4B4668" }}>{finished ? "You finished every module. Well done." : next ? `${started ? "Next" : "First"}: ${next.title}` : "Lessons are being added."}</p>
+                  <p style={{ margin: 0, color: "var(--ink2)" }}>{finished ? "You finished every module. Well done." : next ? `${started ? "Next" : "First"}: ${next.title}` : "Lessons are being added."}</p>
                   <div style={{ display: "flex", gap: 14, alignItems: "center" }}><div className="hm-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Course progress"><i style={{ width: `${pct}%` }} /></div><span style={{ fontWeight: 500 }}>{pct}%</span></div>
                   <div style={{ display: "flex", gap: "4px 20px", alignItems: "center", flexWrap: "wrap" }}>
                     <button className="btn-primary rounded-full px-6" style={{ minHeight: 48, fontWeight: 500 }} onClick={() => (finished || !next ? onOpen(e.id, {}) : setLoading({ eid: e.id, title: c.title, line: started ? "Finding where you stopped" : "Getting your first lesson", line2: next.title, to: Math.max(pct, 4), go: { moduleId: next.id } }))}>{finished ? "Open course" : started ? "Continue where you stopped" : "Start learning"}</button>

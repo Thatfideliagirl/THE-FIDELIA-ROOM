@@ -2,7 +2,7 @@
 // Everything follows the brand colour she picks in Branding (var(--accent)).
 export const GOLD = "var(--accent)";
 export const GOLD_ON_DARK = "#D9D0F5";
-export const HERO = "var(--accent)";
+export const HERO = "var(--fill)";
 export const BACKDROP = "var(--page)";
 export const CARD_SHADOW = { boxShadow: "0 14px 34px -26px rgba(35,28,64,.35)", border: "1px solid var(--line)" };
 // The first version of the site used this plum. It is shown as today's violet, without

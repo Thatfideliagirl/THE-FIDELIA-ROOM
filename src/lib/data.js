@@ -118,7 +118,8 @@ export const STUDENT_ACCESS_TABS = [
 
 export const FONT_STYLE = `
   .lms-root { font-family:'Lexend','Trebuchet MS',sans-serif; background:var(--page); color:var(--ink); --accent:#54408F; font-size:16px;
-    --page:#FAF6EC; --card:#FFFFFF; --panel:#F8F6FC; --tint:#EFECF7; --ink:#231C40; --ink2:#443C63; --mut:#5B5575; --mut2:#6B6487; --line:#E3DEEC; --line2:#CFC8DE; }
+    --page:#FAF6EC; --card:#FFFFFF; --panel:#F8F6FC; --tint:#EFECF7; --ink:#231C40; --ink2:#443C63; --mut:#5B5575; --mut2:#6B6487; --line:#E3DEEC; --line2:#CFC8DE;
+    --fill:var(--accent); --bad:#A8402F; --bad-fill:#A8402F; --good-fill:#286B44; --bad-bg:#FBEAE7; --good:#286B44; --good-bg:#E4F3E9; --warn:#6B5516; --warn-bg:#FBF3DC; }
   .lms-root .f-display { font-weight:500 !important; letter-spacing:-.015em; font-style:normal !important; text-wrap:balance; }
   .lms-root h1.f-display, .lms-root h2.f-display { line-height:1.16; }
   .fj-logo { background:#231C40; border-radius:18%; padding:.45em .55em; box-sizing:border-box; }
@@ -137,16 +138,16 @@ export const FONT_STYLE = `
   .bell-ring { animation: bellRing 2.2s ease-in-out infinite; transform-origin: top center; }
   @keyframes helpPulse { 0%,100%{box-shadow:0 0 0 0 rgba(28,111,160,.35)} 50%{box-shadow:0 0 0 12px rgba(28,111,160,0)} }
   .help-pulse { animation: helpPulse 2.6s ease-in-out infinite; }
-  .btn-primary { background:var(--accent); color:#FAF6EC; transition:filter .18s ease,transform .18s ease; }
+  .btn-primary { background:var(--fill); color:#FAF6EC; transition:filter .18s ease,transform .18s ease; }
   .btn-primary:hover { filter:brightness(1.12); }
   .btn-primary:active,.btn-soft:active,.btn-ghost:active { transform:translateY(1px); }
   .btn-primary:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
   .btn-primary:disabled:hover { filter:none; transform:none; }
   .btn-ghost { border:1.5px solid currentColor; color:var(--accent); transition:all .18s ease; }
   .btn-ghost:hover { background:color-mix(in srgb, var(--accent) 8%, transparent); }
-  .btn-soft { background:color-mix(in srgb, var(--accent) 14%, white); color:var(--accent); transition:all .18s ease; }
-  .btn-soft:hover { background:color-mix(in srgb, var(--accent) 22%, white); }
-  .tint-badge { background:color-mix(in srgb, var(--accent) 14%, white); color:var(--accent); }
+  .btn-soft { background:color-mix(in srgb, var(--accent) 14%, var(--card)); color:var(--accent); transition:all .18s ease; }
+  .btn-soft:hover { background:color-mix(in srgb, var(--accent) 22%, var(--card)); }
+  .tint-badge { background:color-mix(in srgb, var(--accent) 14%, var(--card)); color:var(--accent); }
   .accent-text { color:var(--accent); }
   .node-line-done { background:var(--accent); }
   .node-line-locked { background: repeating-linear-gradient(to bottom,var(--line2) 0,var(--line2) 4px,transparent 4px,transparent 9px); }
@@ -156,11 +157,11 @@ export const FONT_STYLE = `
   .input-field { background:var(--card); border:1.5px solid var(--line2); color:var(--ink); font-family:inherit; width:100%; font-size:16px; min-height:46px; }
   .input-field:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
   .book-tab { background:var(--tint); }
-  .side-active { background:color-mix(in srgb, var(--accent) 14%, white); color:var(--accent); }
+  .side-active { background:color-mix(in srgb, var(--accent) 14%, var(--card)); color:var(--accent); }
   @keyframes modalIn { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
   .modal-in { animation: modalIn .3s cubic-bezier(.22,1,.36,1) both; }
   .progress-track { background:var(--tint); border-radius:99px; overflow:hidden; }
-  .progress-fill { background:var(--accent); height:100%; border-radius:99px; transition:width .5s ease; }
+  .progress-fill { background:var(--fill); height:100%; border-radius:99px; transition:width .5s ease; }
   .rich-content { overflow-wrap:break-word; word-break:break-word; }
   .rich-content h1, .rich-content h2, .rich-content h3 { font-weight:500; letter-spacing:-.01em; margin:18px 0 10px; }
   .rich-content h1 { font-size:22px; } .rich-content h2 { font-size:20px; } .rich-content h3 { font-size:18px; }
@@ -178,8 +179,14 @@ export const FONT_STYLE = `
   .rich-content .rt-figure img { max-width:100%; max-height:420px; border-radius:10px; display:block; }
   .rich-content .rt-figure figcaption { font-size:13px; color:var(--mut); margin-top:6px; }
   /* inside the app: clean white, with the dark side menu */
-  .app-ui { --page:#FFFFFF; background:var(--page); }
-  .app-side { background:#231C40; color:#D8D3EE; --ink:#FFFFFF; --ink2:#D8D3EE; --mut:#C2BBDD; --mut2:#B6AED6; --tint:#3A3160; --line:#3A3160; scrollbar-width:thin; scrollbar-color:#54408F transparent; }
+  .app-ui { --page:#FFFFFF; background:var(--page); color:var(--ink); transition:background .2s ease,color .2s ease; }
+  /* nothing smaller than 13px inside the app */
+  .app-ui [class*="text-[9"],.app-ui [class*="text-[10"],.app-ui [class*="text-[11"],.app-ui [class*="text-[12"] { font-size:13px; }
+  [data-fjmode="dark"] .app-ui, [data-fjmode="dark"] .ldr { --page:#17132A; --card:#211B3B; --panel:#1D1833; --tint:#322A55; --ink:#F2EFFB; --ink2:#DAD4EE; --mut:#B9B2D6; --mut2:#A79FC9; --line:#372F5C; --line2:#554A80;
+    --accent:#BBA9F2; --fill:#6D55B8; --bad:#F2A093; --good-fill:#3C8259; --bad-bg:#4A2430; --good:#8FD3A9; --good-bg:#1F3D33; --warn:#E9CE8A; --warn-bg:#423719; color-scheme:dark; }
+  [data-fjmode="dark"] .app-ui .rich-content :not(a) { color:inherit !important; background-color:transparent !important; }
+  [data-fjmode="dark"] .app-ui .rich-content blockquote { background-color:var(--tint) !important; }
+  .app-side, [data-fjmode="dark"] .app-ui .app-side { background:#231C40; color:#D8D3EE; --ink:#FFFFFF; --ink2:#D8D3EE; --mut:#C2BBDD; --mut2:#B6AED6; --tint:#3A3160; --line:#3A3160; scrollbar-width:thin; scrollbar-color:#54408F transparent; }
   .app-side .accent-text { color:#D9D0F5; }
   .app-side .side-active { background:#FFFFFF; color:#231C40; }
   .app-side button:not(.side-active):hover { background:#ffffff12; }
