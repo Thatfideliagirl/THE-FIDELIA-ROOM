@@ -12,14 +12,17 @@ export function htmlToPlain(html) {
 }
 const uses = (body, token) => new RegExp(`\\{\\{\\s*${token}\\s*\\}\\}`).test(body || "");
 
-// kind: "acceptance" | "acceptance-coupon" | "application-reviewed" | "application-reviewed-coupon"
+// kind: "welcome" | "acceptance" | "acceptance-coupon" | "application-reviewed" | "application-reviewed-coupon"
 export function manualEmail(kind, { name, courseName, accessCode, price, couponCode, loginUrl }, brand = {}) {
   const custom = (brand.emailTemplates || {})[kind] || {};
   const vars = { name: firstName(name), courseName, accessCode, price, couponCode, loginUrl };
   const subject = custom.subject ? fillTemplatePlain(custom.subject, vars) : EMAIL_DEFAULTS[kind].subject(vars);
   const parts = [htmlToPlain(custom.body ? fillTemplate(custom.body, vars) : EMAIL_DEFAULTS[kind].body(vars))];
-  if (kind.startsWith("acceptance")) {
-    parts.push(`YOUR ACCESS CODE: ${accessCode}`, `Sign in here: ${loginUrl}`);
+  if (kind === "welcome") {
+    // Nothing to add: the automatic one has no code, fee or button either.
+  } else if (kind.startsWith("acceptance")) {
+    if (!uses(custom.body, "accessCode")) parts.push(`YOUR ACCESS CODE: ${accessCode}`);
+    parts.push(`Sign in here: ${loginUrl}`);
   } else if (kind === "application-reviewed-coupon") {
     if (couponCode && !uses(custom.body, "couponCode")) parts.push(`YOUR COUPON CODE: ${couponCode}`);
     parts.push(`Sign in here to confirm your place: ${loginUrl}`);

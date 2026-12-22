@@ -26,7 +26,7 @@ export function LoadRing({ title, line, line2, to = null, onDone }) {
 }
 
 export function Flame({ out, className = "" }) {
-  return <svg className={`fl ${out ? "out" : ""} ${className}`} viewBox="0 0 24 26" aria-hidden="true"><path className="a" d="M12.5 1C13 6 19.500 8.500 19.500 16a7.500 8 0 0 1-15 0c0-3.800 2.200-5.200 3-8.500 1.300.7 2 1.800 2.200 3C11.600 8.500 13 5 12.500 1z" /><path className="b" d="M12.200 12c.4 2.600 3.300 3.500 3.300 7a3.500 3.700 0 0 1-7 0c0-2.600 2.900-3.800 3.700-7z" /></svg>;
+  return <svg className={`flm ${out ? "out" : ""} ${className}`} viewBox="0 0 24 26" aria-hidden="true"><path className="a" d="M12.5 1C13 6 19.500 8.500 19.500 16a7.500 8 0 0 1-15 0c0-3.800 2.200-5.200 3-8.500 1.300.7 2 1.800 2.200 3C11.600 8.500 13 5 12.500 1z" /><path className="b" d="M12.200 12c.4 2.600 3.300 3.500 3.300 7a3.500 3.700 0 0 1-7 0c0-2.600 2.900-3.800 3.700-7z" /></svg>;
 }
 function Streak({ enrollments }) {
   const s = useMemo(() => streakOf(enrollments), [enrollments]);

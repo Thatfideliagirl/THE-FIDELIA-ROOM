@@ -669,16 +669,25 @@ export default function App() {
   }
   // A student just handed in a receipt (or confirmed a free enrolment): show it straight away.
   function applicantPaid(patch) { setApplicants((prev) => prev.map((a) => a.id === patch.id ? { ...a, ...patch } : a)); }
+  // Always the newest list, so accepting several people one after another gives each their own Student ID.
+  const studentsRef = useRef(students); studentsRef.current = students;
   async function acceptApplicant(applicant, cohortId, { byHand = false } = {}) {
     try {
-      const code = genCode();
-      if (applicant.studentRef) {
-        const student = students.find((s) => s.id === applicant.studentRef);
+      let code = genCode();
+      const mail = String(applicant.email || "").toLowerCase();
+      const student = studentsRef.current.find((s) => s.id === applicant.studentRef) || studentsRef.current.find((s) => String(s.email || "").toLowerCase() === mail);
+      const already = student?.enrollments.find((e) => e.courseId === applicant.courseId);
+      if (already) {
+        // They are already in this course (for example, an earlier try stopped halfway): keep the code they have.
+        code = already.code || code;
+      } else if (student) {
         const updated = await updateStudent(student.id, { ...student, enrollments: [...student.enrollments, { id: "e" + Date.now(), courseId: applicant.courseId, code, status: "awaiting-code", completedModuleIds: [], certificateReady: false, certificateFile: null }] }, student);
+        studentsRef.current = studentsRef.current.map((s) => s.id === updated.id ? updated : s);
         setStudents((prev) => prev.map((s) => s.id === updated.id ? updated : s));
       } else {
-        const studentId = nextStudentId(students);
+        const studentId = nextStudentId(studentsRef.current);
         const newStudent = await insertStudent({ studentId, name: applicant.name, email: applicant.email, cohortId, photo: null, seenTour: false, accountStatus: "active", authUserId: applicant.authUserId, enrollments: [{ id: "e" + Date.now(), courseId: applicant.courseId, code, status: "awaiting-code", completedModuleIds: [], certificateReady: false, certificateFile: null }] });
+        studentsRef.current = [...studentsRef.current, newStudent];
         setStudents((prev) => [...prev, newStudent]);
       }
       const acceptedApplicant = await updateApplicant(applicant.id, { ...applicant, status: "accepted" });

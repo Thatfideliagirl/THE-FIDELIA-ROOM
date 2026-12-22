@@ -1,5 +1,5 @@
 import { getMode, setMode } from "./lib/mode.js";
-import { sent } from "./lib/words.js";
+import { sent, tidyCase } from "./lib/words.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -954,16 +954,12 @@ export function ResourcesPage({ resources, onBack }) {
   return (
     <div className="min-h-screen">
       <BackBar onBack={onBack} />
-      <header className="max-w-[800px] mx-auto px-8 text-center pt-8 pb-16"><h1 className="f-display text-[42px] mb-4" style={{ fontWeight: 600 }}>Free tools & templates.</h1></header>
+      <header className="max-w-[800px] mx-auto px-5 sm:px-8 text-center pt-6 pb-8"><h1 className="f-display text-[38px]">Free tools and templates</h1></header>
       {categories.length > 1 && (
-        <div className="max-w-[1200px] mx-auto px-8 flex items-center justify-center gap-2 mb-12 flex-wrap">
-          <button onClick={() => setActiveFolder("all")} className="f-label text-[12px] px-5 py-2.5 rounded-full" style={{ background: activeFolder === "all" ? "var(--fill)" : "var(--tint)", color: activeFolder === "all" ? "#FAF6EC" : "var(--mut)" }}>All</button>
-          {categories.map((cat) => (
-            <button key={cat} onClick={() => setActiveFolder(cat)} className="f-label text-[12px] px-5 py-2.5 rounded-full" style={{ background: activeFolder === cat ? "var(--fill)" : "var(--tint)", color: activeFolder === cat ? "#FAF6EC" : "var(--mut)" }}>{sent(cat)}</button>
-          ))}
-        </div>
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 mb-8"><label className="block mx-auto" style={{ maxWidth: 360 }}><span className="block text-[15px] mb-1.5" style={{ fontWeight: 500 }}>What are you looking for?</span>
+          <select className="input-field rounded-xl px-4" style={{ minHeight: 52 }} value={activeFolder} onChange={(e) => setActiveFolder(e.target.value)}><option value="all">Everything ({publicResources.length})</option>{categories.map((cat) => <option key={cat} value={cat}>{tidyCase(cat)} ({publicResources.filter((r) => r.folder === cat).length})</option>)}</select></label></div>
       )}
-      <div className="max-w-[1200px] mx-auto px-8 pb-28">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pb-28">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
           {visibleResources.map((r, i) => (
             <Reveal key={r.id} delay={i * 40}>
@@ -1046,7 +1042,7 @@ export function ApplicationForm({ courses, cohorts, presetCourseId, existingUser
 export function DoorFrame({ children }) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-2">
-      <div className="h-[170px] md:h-screen md:sticky md:top-0" role="img" aria-label="An open door into a study" style={{ background: `#8FA9C4 url(${HERO_SRC}) 72% 45% / cover no-repeat` }} />
+      <div className="hidden md:block md:h-screen md:sticky md:top-0" role="img" aria-label="An open door into a study" style={{ background: `#8FA9C4 url(${HERO_SRC}) 72% 45% / cover no-repeat` }} />
       <div className="flex items-start md:items-center justify-center px-5 md:px-10 py-8 md:py-12">{children}</div>
     </div>
   );
