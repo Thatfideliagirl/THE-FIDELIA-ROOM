@@ -627,7 +627,7 @@ export default function App() {
   }
   // A student just handed in a receipt (or confirmed a free enrolment): show it straight away.
   function applicantPaid(patch) { setApplicants((prev) => prev.map((a) => a.id === patch.id ? { ...a, ...patch } : a)); }
-  async function acceptApplicant(applicant, cohortId) {
+  async function acceptApplicant(applicant, cohortId, { byHand = false } = {}) {
     try {
       const code = genCode();
       if (applicant.studentRef) {
@@ -642,6 +642,8 @@ export default function App() {
       const acceptedApplicant = await updateApplicant(applicant.id, { ...applicant, status: "accepted" });
       setApplicants((prev) => prev.map((a) => a.id === acceptedApplicant.id ? acceptedApplicant : a));
       const acceptCourse = courses.find((c) => c.id === applicant.courseId);
+      // She is sending this one from her own Gmail: hand the code back instead of emailing it.
+      if (byHand) return { name: applicant.name, email: applicant.email, byHand: true, code };
       const out = await sendAcceptanceEmail({ email: applicant.email, name: applicant.name, courseName: acceptCourse?.title || "your course", accessCode: code, loginUrl: window.location.origin, couponWording: isCouponApplicant(applicant, acceptCourse) });
       return { name: applicant.name, email: applicant.email, emailOk: !!out?.ok, emailMessage: out?.message };
     } catch (e) {
