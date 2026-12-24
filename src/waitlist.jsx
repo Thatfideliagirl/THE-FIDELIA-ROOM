@@ -1,3 +1,4 @@
+import { SearchBox, finds } from "./search.jsx";
 import { sent } from "./lib/words.js";
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, ArrowLeft, ArrowUp, ArrowDown, Copy, Eye, Download, CheckCircle2, X } from "lucide-react";
@@ -200,12 +201,12 @@ export function WaitlistTab({ courses }) {
   if (view === "entries" && entriesFor) {
     const w = lists.find((x) => x.id === entriesFor);
     const needle = q.trim().toLowerCase();
-    const rows = entries.filter((e) => e.waitlist_id === entriesFor).filter((e) => !needle || e.name?.toLowerCase().includes(needle) || e.email.includes(needle));
+    const rows = entries.filter((e) => e.waitlist_id === entriesFor).filter((e) => finds(q, [e.name, e.email]));
     return (
       <>
         <button onClick={() => { setView("list"); setQ(""); }} className="flex items-center gap-1.5 text-[13px] mb-4" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to waitlists</button>
         <SectionHeader eyebrow="Waitlist sign-ups" title={w?.title || "Waitlist"} action={rows.length > 0 && <button onClick={() => exportCsv(w)} className="btn-soft rounded-full px-5 py-2.5 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Download size={14} /> Download as spreadsheet</button>} />
-        <div className="flex items-center gap-3 flex-wrap mb-5"><div className="card rounded-xl px-5 py-3"><div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>People</div><div className="f-display text-[24px]" style={{ fontWeight: 600 }}>{countFor(entriesFor)}</div></div><input className="input-field rounded-full px-4 py-2 text-[13px] ml-auto" style={{ width: 240, maxWidth: "100%" }} placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="flex items-center gap-3 flex-wrap mb-5"><div className="card rounded-xl px-5 py-3"><div className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>People</div><div className="f-display text-[24px]" style={{ fontWeight: 600 }}>{countFor(entriesFor)}</div></div><SearchBox value={q} onChange={setQ} /></div>
         {rows.length === 0 && <div className="card rounded-2xl p-8 text-center text-[14px]" style={{ color: "var(--mut2)" }}>{needle ? "No matches." : "Nobody has joined yet. Share the link and they'll appear here."}</div>}
         <div className="flex flex-col gap-3">{rows.map((e) => (
           <div key={e.id} className="card rounded-2xl p-5">

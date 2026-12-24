@@ -1,3 +1,4 @@
+import { SearchBox, finds } from "./search.jsx";
 import { CodeTag, codeNotUsed } from "./codeTag.jsx";
 import { enrolCohort, inCohort } from "./lib/cohort.js";
 import React, { useMemo, useState } from "react";
@@ -70,17 +71,15 @@ function Board({ applicants, titleOf, openApplicant, go, unused }) {
   );
 }
 
-function People({ rows, open }) {
-  const [q, setQ] = useState(""); const [sort, setSort] = useState(["at", -1]); const [n, setN] = useState(25);
-  const needle = q.trim().toLowerCase();
-  const list = rows.filter((r) => !needle || `${r.name} ${r.email} ${r.course} ${r.stage}`.toLowerCase().includes(needle)).sort((a, b) => { const x = a[sort[0]], y = b[sort[0]]; return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sort[1]; });
+function People({ rows, open, q }) {
+  const [sort, setSort] = useState(["at", -1]); const [n, setN] = useState(25);
+  const list = rows.filter((r) => finds(q, [r.name, r.email, r.course, r.stage])).sort((a, b) => { const x = a[sort[0]], y = b[sort[0]]; return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sort[1]; });
   const Th = ({ k, children }) => <th aria-sort={sort[0] === k ? (sort[1] > 0 ? "ascending" : "descending") : "none"}><button onClick={() => setSort(([s, d]) => [k, s === k ? -d : 1])}>{children}{sort[0] === k ? (sort[1] > 0 ? " ↑" : " ↓") : ""}</button></th>;
   return (
     <section aria-label="Table" className="hm-up">
-      <input className="input-field rounded-xl px-4 mb-4" style={{ maxWidth: 420 }} type="search" aria-label="Search people" placeholder="Search a name, email or course" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="card rounded-2xl overflow-hidden"><table className="dsh-table"><thead><tr><Th k="name">Name</Th><Th k="course">Course</Th><Th k="stage">Stage</Th><Th k="pct">Progress</Th><Th k="at">Date</Th></tr></thead>
         <tbody>{list.slice(0, n).map((r) => <tr key={r.id}><td><button onClick={() => open(r)}>{r.name}</button></td><td>{r.course}</td><td><span className={`tg ${r.kind}`}>{r.stage}</span></td><td>{r.pct < 0 ? "" : `${r.pct}%`}</td><td>{short(r.at)}</td></tr>)}</tbody></table>
-        {list.length === 0 && <p className="p-6" style={{ color: "var(--mut)" }}>Nobody matches that.</p>}</div>
+        {list.length === 0 && <p className="p-6" style={{ color: "var(--mut)" }}>{q.trim() ? `Nobody found for "${q.trim()}". Check the spelling, or choose All cohorts and All courses.` : "Nobody here yet."}</p>}</div>
       {list.length > n && <button className="btn-soft rounded-full px-6 mt-4 text-[15px]" style={{ minHeight: 46 }} onClick={() => setN(n + 50)}>Show more ({list.length - n} left)</button>}
     </section>
   );
@@ -98,8 +97,9 @@ function Progress({ rows }) {
   );
 }
 
-export function OverviewTab({ courses, students, applicants, tasks, cohorts, setTab, openApplicant }) {
-  const [view, setView] = useState(saved); const [cohortId, setCohortId] = useState("all"); const [courseId, setCourseId] = useState("all");
+export function OverviewTab({ courses, students, applicants, tasks, cohorts, setTab, openApplicant, openStudent }) {
+  const openRow = (r) => r.sid ? openStudent(r.sid) : r.kind === "declined" ? setTab("applicants") : openApplicant(r.aid);
+  const [q, setQ] = useState(""); const [view, setView] = useState(saved); const [cohortId, setCohortId] = useState("all"); const [courseId, setCourseId] = useState("all");
   const pickView = (v) => { setView(v); try { localStorage.setItem(KEY, v); } catch { /* private window */ } };
   const cohort = cohorts.find((c) => c.id === cohortId); const offered = cohort ? courses.filter((c) => (cohort.courseIds || []).includes(c.id)) : courses;
   const titleOf = (id) => courses.find((c) => c.id === id)?.title || "";
@@ -108,27 +108,28 @@ export function OverviewTab({ courses, students, applicants, tasks, cohorts, set
   // An applicant has no cohort until they are accepted, so people still applying always show; accepted ones follow their cohort.
   const mail = new Set(cohortId === "all" ? [] : studs.flatMap((s) => s.enrollments.filter((e) => enrolCohort(s, e) === cohortId).map((e) => `${String(s.email || "").toLowerCase()}|${e.courseId}`)));
   const apps = applicants.filter((a) => inCourse(a.courseId) && (cohortId === "all" || (a.status === "accepted" ? mail.has(`${String(a.email || "").toLowerCase()}|${a.courseId}`) : true)));
-  const enrol = studs.flatMap((s) => s.enrollments.filter((e) => inCourse(e.courseId) && (cohortId === "all" || enrolCohort(s, e) === cohortId)).map((e) => { const total = courses.find((c) => c.id === e.courseId)?.modules.length || 0, done = Math.min(total, (e.completedModuleIds || []).length); return { id: s.id + e.id, name: trim(s.name), email: s.email || "", course: titleOf(e.courseId), total, done, pct: total ? Math.round((done / total) * 100) : 0, e }; }));
+  const enrol = studs.flatMap((s) => s.enrollments.filter((e) => inCourse(e.courseId) && (cohortId === "all" || enrolCohort(s, e) === cohortId)).map((e) => { const total = courses.find((c) => c.id === e.courseId)?.modules.length || 0, done = Math.min(total, (e.completedModuleIds || []).length); return { id: s.id + e.id, sid: s.id, name: trim(s.name), email: s.email || "", course: titleOf(e.courseId), total, done, pct: total ? Math.round((done / total) * 100) : 0, e }; }));
   const subs = tasks.filter((t) => inCourse(t.courseId)).flatMap((t) => Object.entries(t.submissions || {}).filter(([sid]) => ids.has(sid)).map(([sid, v]) => ({ t, sid, v })));
   const n = (k) => apps.filter((a) => a.status === k).length; const review = subs.filter((x) => x.v.status === "in review" || x.v.status === "needs review");
   const nums = [["New applicants", n("pending"), "applicants"], ["Receipts to check", n("receipt"), "applicants"], ["Students learning", new Set(enrol.filter((x) => x.e.status === "active").map((x) => x.email)).size, "students"], ["Tasks to review", review.length, "submissions"]];
   const recent = [...apps.filter((a) => a.status === "pending" || a.status === "receipt").sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 6).map((a) => ({ id: a.id, a: trim(a.name), b: `${a.status === "receipt" ? "Uploaded a receipt for" : "Applied for"} ${titleOf(a.courseId)}`, c: short(a.createdAt), go: () => openApplicant(a.id) })), ...review.slice(0, 4).map((x) => ({ id: x.t.id + x.sid, a: trim(students.find((s) => s.id === x.sid)?.name), b: `Handed in "${x.t.title}"`, c: short(x.v.lastActivityAt), go: () => setTab("submissions") }))].slice(0, 8);
   const rows = [...apps.filter((a) => a.status !== "accepted").map((a) => ({ id: a.id, aid: a.id, name: trim(a.name), email: a.email || "", course: titleOf(a.courseId), kind: a.status, stage: { pending: "New", reviewed: "Reviewed", receipt: "Receipt uploaded", declined: "Declined" }[a.status] || a.status, pct: -1, at: new Date(a.createdAt || 0).getTime() })),
-    ...enrol.map((x) => ({ id: x.id, name: x.name, email: x.email, course: x.course, kind: codeNotUsed(x.e) ? "unused" : "student", stage: codeNotUsed(x.e) ? "Code not used" : x.pct >= 100 ? "Finished" : "Learning", pct: x.e.status === "awaiting-code" ? -1 : x.pct, at: Number(String(x.e.id).replace(/\D/g, "")) > 1e12 ? Number(String(x.e.id).replace(/\D/g, "")) : 0 }))];
+    ...enrol.map((x) => ({ id: x.id, sid: x.sid, name: x.name, email: x.email, course: x.course, kind: codeNotUsed(x.e) ? "unused" : "student", stage: codeNotUsed(x.e) ? "Code not used" : x.pct >= 100 ? "Finished" : "Learning", pct: x.e.status === "awaiting-code" ? -1 : x.pct, at: Number(String(x.e.id).replace(/\D/g, "")) > 1e12 ? Number(String(x.e.id).replace(/\D/g, "")) : 0 }))];
   return (
     <>
       <div className="flex items-end justify-between gap-4 flex-wrap mb-5"><h1 className="f-display text-[32px]">Your dashboard</h1>
         <div className="dsh-views" role="tablist" aria-label="Choose a view">{VIEWS.map(([k, t, I]) => <button key={k} role="tab" aria-selected={view === k} onClick={() => pickView(k)}><I size={17} aria-hidden="true" />{t}</button>)}</div></div>
+      <SearchBox className="mb-4" value={q} onChange={setQ} placeholder="Search a name or email" />
       <div className="dsh-filters"><Pick label="Cohort" value={cohortId} onChange={(v) => { setCohortId(v); const co = cohorts.find((c) => c.id === v); if (co && courseId !== "all" && !(co.courseIds || []).includes(courseId)) setCourseId("all"); }} options={[["all", "All cohorts"], ...cohorts.map((c) => [c.id, c.name])]} /><Pick label="Course" value={courseId} onChange={setCourseId} options={[["all", "All courses"], ...offered.map((c) => [c.id, c.title])]} /></div>
-      <div className="dsh-nums">{nums.map(([t, v, go]) => <button key={t} onClick={() => setTab(go)}><b>{v}</b><span>{t}</span></button>)}</div>
-      <div key={view}>
+      {!q.trim() && <div className="dsh-nums">{nums.map(([t, v, go]) => <button key={t} onClick={() => setTab(go)}><b>{v}</b><span>{t}</span></button>)}</div>}
+      {q.trim() ? <People q={q} rows={rows} open={openRow} /> : <div key={view}>
         {view === "calendar" && <Calendar events={calendarEvents({ courses, tasks, cohorts, applicants: apps, courseId, cohortId })} go={setTab} />}
         {view === "board" && <Board unused={new Set(enrol.filter((x) => codeNotUsed(x.e)).map((x) => `${x.email.toLowerCase()}|${x.e.courseId}`))} applicants={apps} titleOf={titleOf} openApplicant={openApplicant} go={setTab} />}
-        {view === "table" && <People rows={rows} open={(r) => r.aid && r.kind !== "declined" ? openApplicant(r.aid) : setTab(r.aid ? "applicants" : "students")} />}
+        {view === "table" && <People q="" rows={rows} open={openRow} />}
         {view === "overview" && <div className="dsh-two hm-up"><Progress rows={enrol.filter((x) => x.e.status !== "awaiting-code")} />
           <section className="card rounded-2xl p-5 sm:p-6"><h2 className="text-[18px] mb-2" style={{ fontWeight: 500 }}>Waiting for you</h2>{recent.length === 0 ? <p style={{ color: "var(--mut)" }}>You're all caught up.</p> : recent.map((r) => <button key={r.id} className="dsh-row" onClick={r.go}><span className="min-w-0"><span className="block" style={{ fontWeight: 500 }}>{r.a}</span><span className="block text-[14px]" style={{ color: "var(--mut)" }}>{r.b}</span></span><span className="text-[13px] shrink-0" style={{ color: "var(--mut)" }}>{r.c}</span></button>)}
             <button className="btn-primary rounded-full px-5 mt-4 text-[15px]" style={{ minHeight: 46 }} onClick={() => setTab("applicants")}>See all applicants</button></section></div>}
-      </div>
+      </div>}
     </>
   );
 }

@@ -157,6 +157,7 @@ export const FONT_STYLE = `
   .card-pop:hover { transform: translateY(-3px); border-color:var(--accent); }
   .input-field { background:var(--card); border:1.5px solid var(--line2); color:var(--ink); font-family:inherit; width:100%; font-size:16px; min-height:46px; }
   .input-field:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .fj-search::-webkit-search-cancel-button, .fj-search::-webkit-search-decoration { -webkit-appearance:none; display:none; }
   .book-tab { background:var(--tint); }
   .side-active { background:color-mix(in srgb, var(--accent) 14%, var(--card)); color:var(--accent); }
   @keyframes modalIn { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }

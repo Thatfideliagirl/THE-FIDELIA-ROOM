@@ -1,3 +1,4 @@
+import { SearchBox, finds } from "./search.jsx";
 import { getMode, setMode } from "./lib/mode.js";
 import { sent, tidyCase } from "./lib/words.js";
 import React, { useState, useEffect, useRef } from "react";
@@ -644,13 +645,16 @@ export function ProgressBar({ pct }) { return <div className="progress-track" st
 // `mobileOpen` is what a phone is showing (a conversation vs. the list);
 // `activeId` is which conversation the laptop view has selected.
 export function ChatLayout({ people, activeId, mobileOpen, onSelect, onBack, messages, msg, setMsg, onSend, placeholder = "Write a message…", noMessagesText = "No messages yet — say hello.", pickText = "Select a conversation to open it." }) {
-  const active = people.find((p) => p.id === activeId);
+  const active = people.find((p) => p.id === activeId); const [find, setFind] = useState("");
+  const listed = people.filter((p) => finds(find, [p.name, p.email]));
   const scroller = useRef(null);
   useEffect(() => { if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }, [activeId, messages.length, mobileOpen]);
   return (
     <div className="card rounded-2xl flex overflow-hidden" style={{ height: "min(560px, 74vh)", minHeight: 380 }}>
-      <div className={`${mobileOpen ? "hidden sm:block" : "block"} w-full sm:w-[220px] sm:shrink-0 overflow-y-auto`} style={{ borderRight: "1px solid var(--line)" }}>
-        {people.map((pp) => (
+      <div className={`${mobileOpen ? "hidden sm:block" : "block"} w-full sm:w-[250px] sm:shrink-0 overflow-y-auto`} style={{ borderRight: "1px solid var(--line)" }}>
+        {people.length > 6 && <div className="p-3 sticky top-0 z-10" style={{ background: "var(--card)", borderBottom: "1px solid var(--tint)" }}><SearchBox value={find} onChange={setFind} placeholder={people.some((p) => p.email) ? "Name or email" : "Search a name"} /></div>}
+        {listed.length === 0 && <div className="px-5 py-4 text-[14px]" style={{ color: "var(--mut)" }}>Nobody found.</div>}
+        {listed.map((pp) => (
           <button key={pp.id} onClick={() => onSelect(pp.id)} className="w-full text-left px-5 py-4 sm:py-3.5 text-[15px] sm:text-[14px] flex items-center justify-between gap-2" style={{ background: activeId === pp.id ? "color-mix(in srgb, var(--accent) 14%, var(--card))" : "transparent", fontWeight: pp.strong || activeId === pp.id ? 700 : 500, borderBottom: "1px solid var(--tint)" }}>
             <span className="min-w-0 truncate">{pp.name}</span>
             {pp.unread > 0 && <span className="f-code text-[10px] rounded-full px-2 py-0.5 shrink-0" style={{ background: "var(--fill)", color: "#FAF6EC" }}>{pp.unread}</span>}
