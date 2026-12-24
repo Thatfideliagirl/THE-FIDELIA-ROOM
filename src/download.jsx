@@ -7,11 +7,12 @@ import { showPhone, waNumber } from "./lib/phone.js";
 const WaIcon = ({ size = 17 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.600 15.100L2 22l5-1.300A10 10 0 1 0 12 2zm0 18.200a8.200 8.200 0 0 1-4.200-1.200l-.3-.2-3 .8.8-2.900-.2-.3A8.200 8.200 0 1 1 12 20.200zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.8-.8 1-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.300-.4.700-1.300a.5.500 0 0 0 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300 3 3 0 0 0-.9 2.200 5.200 5.200 0 0 0 1.100 2.700 11.800 11.800 0 0 0 4.500 4c1.700.7 2.300.8 3.100.7a2.700 2.700 0 0 0 1.800-1.300 2.200 2.200 0 0 0 .1-1.300c0-.1-.2-.2-.5-.3z" /></svg>;
 
 // The person's phone number as a button: opens a WhatsApp chat with them.
-export function WhatsAppButton({ phone, name }) {
+// `text` writes the message for her; `label` replaces the number on the button.
+export function WhatsAppButton({ phone, name, text = "", label = "" }) {
   if (!String(phone || "").trim()) return null;
   const n = waNumber(phone); const first = String(name || "them").trim().split(/\s+/)[0];
   if (!n) return <span className="text-[13.5px] inline-flex items-center px-1" style={{ minHeight: 44, color: "var(--mut)" }}>Phone: {phone} (add the country code to open WhatsApp)</span>;
-  return <a href={`https://wa.me/${n}`} target="_blank" rel="noreferrer" title={`Open a WhatsApp chat with ${first}`} className="btn-soft rounded-lg px-4 text-[14px] inline-flex items-center gap-2" style={{ minHeight: 44, fontWeight: 600, color: "var(--good)", background: "var(--good-bg)" }}><WaIcon /> {showPhone(phone)}</a>;
+  return <a href={`https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}`} target="_blank" rel="noreferrer" title={`Open a WhatsApp chat with ${first}`} className="btn-soft rounded-lg px-4 text-[14px] inline-flex items-center gap-2" style={{ minHeight: 44, fontWeight: 600, color: "var(--good)", background: "var(--good-bg)" }}><WaIcon /> {label || showPhone(phone)}</a>;
 }
 
 // Choose who and which columns, see the first rows, then download.

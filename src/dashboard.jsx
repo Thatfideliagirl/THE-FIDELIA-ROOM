@@ -1,3 +1,4 @@
+import { CodeTag, codeNotUsed } from "./codeTag.jsx";
 import { enrolCohort, inCohort } from "./lib/cohort.js";
 import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, LayoutGrid, CalendarDays, Columns3, Table2 } from "lucide-react";
@@ -57,12 +58,12 @@ function Calendar({ events, go }) {
   );
 }
 
-function Board({ applicants, titleOf, openApplicant, go }) {
+function Board({ applicants, titleOf, openApplicant, go, unused }) {
   const [all, setAll] = useState({});
   return (
     <section aria-label="Board" className="dsh-board hm-up" tabIndex={0}>{STAGES.map(([k, t]) => { const l = applicants.filter((a) => a.status === k).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))); const show = all[k] ? l : l.slice(0, 8); return (
       <div key={k}><h2>{t} <span>{l.length}</span></h2>
-        {show.map((a) => <button key={a.id} onClick={() => k === "accepted" ? go("students") : openApplicant(a.id)}><b>{trim(a.name)}</b><span>{titleOf(a.courseId)}</span><span>Applied {short(a.createdAt)}</span></button>)}
+        {show.map((a) => <button key={a.id} onClick={() => k === "accepted" ? go("students") : openApplicant(a.id)}><b>{trim(a.name)}</b><span>{titleOf(a.courseId)}</span><span>Applied {short(a.createdAt)}</span>{k === "accepted" && unused.has(`${String(a.email || "").toLowerCase()}|${a.courseId}`) && <span className="mt-1.5"><CodeTag /></span>}</button>)}
         {l.length === 0 && <p>Nobody here right now.</p>}
         {l.length > 8 && <button className="see" onClick={() => setAll((x) => ({ ...x, [k]: !x[k] }))}>{all[k] ? "Show fewer" : `Show all ${l.length}`}</button>}
       </div>); })}</section>
@@ -113,7 +114,7 @@ export function OverviewTab({ courses, students, applicants, tasks, cohorts, set
   const nums = [["New applicants", n("pending"), "applicants"], ["Receipts to check", n("receipt"), "applicants"], ["Students learning", new Set(enrol.filter((x) => x.e.status === "active").map((x) => x.email)).size, "students"], ["Tasks to review", review.length, "submissions"]];
   const recent = [...apps.filter((a) => a.status === "pending" || a.status === "receipt").sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 6).map((a) => ({ id: a.id, a: trim(a.name), b: `${a.status === "receipt" ? "Uploaded a receipt for" : "Applied for"} ${titleOf(a.courseId)}`, c: short(a.createdAt), go: () => openApplicant(a.id) })), ...review.slice(0, 4).map((x) => ({ id: x.t.id + x.sid, a: trim(students.find((s) => s.id === x.sid)?.name), b: `Handed in "${x.t.title}"`, c: short(x.v.lastActivityAt), go: () => setTab("submissions") }))].slice(0, 8);
   const rows = [...apps.filter((a) => a.status !== "accepted").map((a) => ({ id: a.id, aid: a.id, name: trim(a.name), email: a.email || "", course: titleOf(a.courseId), kind: a.status, stage: { pending: "New", reviewed: "Reviewed", receipt: "Receipt uploaded", declined: "Declined" }[a.status] || a.status, pct: -1, at: new Date(a.createdAt || 0).getTime() })),
-    ...enrol.map((x) => ({ id: x.id, name: x.name, email: x.email, course: x.course, kind: "student", stage: x.e.status === "awaiting-code" ? "Accepted, code not used" : x.pct >= 100 ? "Finished" : "Learning", pct: x.e.status === "awaiting-code" ? -1 : x.pct, at: Number(String(x.e.id).replace(/\D/g, "")) > 1e12 ? Number(String(x.e.id).replace(/\D/g, "")) : 0 }))];
+    ...enrol.map((x) => ({ id: x.id, name: x.name, email: x.email, course: x.course, kind: codeNotUsed(x.e) ? "unused" : "student", stage: codeNotUsed(x.e) ? "Code not used" : x.pct >= 100 ? "Finished" : "Learning", pct: x.e.status === "awaiting-code" ? -1 : x.pct, at: Number(String(x.e.id).replace(/\D/g, "")) > 1e12 ? Number(String(x.e.id).replace(/\D/g, "")) : 0 }))];
   return (
     <>
       <div className="flex items-end justify-between gap-4 flex-wrap mb-5"><h1 className="f-display text-[32px]">Your dashboard</h1>
@@ -122,7 +123,7 @@ export function OverviewTab({ courses, students, applicants, tasks, cohorts, set
       <div className="dsh-nums">{nums.map(([t, v, go]) => <button key={t} onClick={() => setTab(go)}><b>{v}</b><span>{t}</span></button>)}</div>
       <div key={view}>
         {view === "calendar" && <Calendar events={calendarEvents({ courses, tasks, cohorts, applicants: apps, courseId, cohortId })} go={setTab} />}
-        {view === "board" && <Board applicants={apps} titleOf={titleOf} openApplicant={openApplicant} go={setTab} />}
+        {view === "board" && <Board unused={new Set(enrol.filter((x) => codeNotUsed(x.e)).map((x) => `${x.email.toLowerCase()}|${x.e.courseId}`))} applicants={apps} titleOf={titleOf} openApplicant={openApplicant} go={setTab} />}
         {view === "table" && <People rows={rows} open={(r) => r.aid && r.kind !== "declined" ? openApplicant(r.aid) : setTab(r.aid ? "applicants" : "students")} />}
         {view === "overview" && <div className="dsh-two hm-up"><Progress rows={enrol.filter((x) => x.e.status !== "awaiting-code")} />
           <section className="card rounded-2xl p-5 sm:p-6"><h2 className="text-[18px] mb-2" style={{ fontWeight: 500 }}>Waiting for you</h2>{recent.length === 0 ? <p style={{ color: "var(--mut)" }}>You're all caught up.</p> : recent.map((r) => <button key={r.id} className="dsh-row" onClick={r.go}><span className="min-w-0"><span className="block" style={{ fontWeight: 500 }}>{r.a}</span><span className="block text-[14px]" style={{ color: "var(--mut)" }}>{r.b}</span></span><span className="text-[13px] shrink-0" style={{ color: "var(--mut)" }}>{r.c}</span></button>)}
