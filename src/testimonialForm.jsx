@@ -43,7 +43,14 @@ export default function TestimonialFormPage({ formId, courses = [], preview = nu
     try { localStorage.removeItem(draftKey(formId)); } catch { /* private window */ }
     setAlready(out.already); setState("sent"); window.scrollTo(0, 0); setTimeout(() => top.current?.focus(), 50);
   }
-  const link = safeUrl(form?.buttonUrl); const live = form?.showCourses ? courses.filter((c) => c.status === "live") : [];
+  const link = safeUrl(form?.buttonUrl);
+  // After sending, the thank you shows for a few seconds and then her other work opens by itself.
+  // It waits for them if the photo failed (there is something to read) or if they press "Stay here".
+  const [left, setLeft] = useState(null);
+  useEffect(() => { if (state === "sent" && form?.autoGo && link && !preview && !noPhoto) setLeft(6); }, [state]);
+  useEffect(() => { if (left === null) return; if (left <= 0) { window.location.assign(link); return; } const t = setTimeout(() => setLeft((n) => (n === null ? null : n - 1)), 1000); return () => clearTimeout(t); }, [left]);
+  // Coming back from her page with the Back button must not send them away again.
+  useEffect(() => { const back = (e) => { if (e.persisted) setLeft(null); }; window.addEventListener("pageshow", back); return () => window.removeEventListener("pageshow", back); }, []); const live = form?.showCourses ? courses.filter((c) => c.status === "live") : [];
   const side = (h, p) => <aside><img src={LOGO_SRC} alt="FJ Room" /><h1>{h}</h1>{p && <p>{p}</p>}{form?.credit && <div className="cr">{link ? <a href={link} target="_blank" rel="noreferrer">{form.credit}</a> : form.credit}</div>}</aside>;
   if (state === "loading") return <div className="tf">{side("One moment", "Opening the form.")}<main /></div>;
   if (state === "offline") return <div className="tf">{side("The form didn't open")}<main><div className="end"><p>Your internet may have dropped.</p><button className="go" onClick={load}>Try again</button></div></main></div>;
@@ -52,7 +59,7 @@ export default function TestimonialFormPage({ formId, courses = [], preview = nu
     <div className="tf">{side(form.title)}<main><div className="end up">
       <div><h2 ref={top} tabIndex={-1} style={{ outline: "none" }}>{already ? "You already sent one" : `Thank you, ${v.name.trim().split(/\s+/)[0] || "friend"}`}</h2><p style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>{already ? "We have your words from this email address, so there is nothing more to do." : form.thanks}</p>{noPhoto && !already && <p className="note" style={{ marginTop: 16 }}>Your words are safe with us, but the photo didn't upload. You can send it by message instead.</p>}</div>
       {live.length > 0 && <div><h3>What people are learning now</h3><p style={{ color: "#5B5575", marginBottom: 12 }}>For you, or a friend who would enjoy it.</p><div className="cs">{live.map((c) => <a key={c.id} href={`/?course=${c.id}`}>{c.image ? <img src={c.image} alt="" /> : <i />}<span><b>{c.title}</b>{c.tagline}</span></a>)}</div></div>}
-      {(link || form.credit) && <div>{form.credit && <h3 style={{ marginBottom: 14 }}>{form.credit}</h3>}{link && <a className="go" href={link} target="_blank" rel="noreferrer">{form.buttonLabel || "See more"}</a>}</div>}
+      {(link || form.credit) && <div>{form.credit && <h3 style={{ marginBottom: 14 }}>{form.credit}</h3>}{link && <a className="go" href={link} onClick={() => setLeft(null)} {...(form.autoGo ? {} : { target: "_blank", rel: "noreferrer" })}>{form.buttonLabel || "See more"}</a>}{left !== null && <p style={{ marginTop: 14, color: "#5B5575" }}><span aria-hidden="true">Opening in {Math.max(left, 1)} {left > 1 ? "seconds" : "second"}. </span><button className="ln" onClick={() => setLeft(null)}>Stay here</button></p>}</div>}
     </div></main></div>);
   const row = (id, label, child, need) => <div className={`q ${errs[id] ? "bad" : ""}`}><label htmlFor={`tf-${id}`}>{label}{!need && <span className="opt"> (optional)</span>}</label>{child}{errs[id] && <div className="er" id={`tf-${id}-e`}>{errs[id]}</div>}</div>;
   const aria = (id) => ({ id: `tf-${id}`, "aria-invalid": !!errs[id], "aria-describedby": errs[id] ? `tf-${id}-e` : undefined });
@@ -70,7 +77,7 @@ export default function TestimonialFormPage({ formId, courses = [], preview = nu
         {form.askPhoto && <div className="q"><label htmlFor="tf-photo">A photo of you<span className="opt"> (optional)</span></label><div className="ph">{photo ? <img src={photo.url} alt="Your photo" /> : <span className="no"><Camera size={28} /></span>}<span className="pick">{photo ? "Change photo" : "Choose a photo"}<input id="tf-photo" type="file" accept="image/*" onChange={pickPhoto} /></span>{photo && <button type="button" className="ln" onClick={() => setPhoto(null)}>Remove</button>}</div>{errs.photo && <div className="er">{errs.photo}</div>}</div>}
         <label className="ch"><input type="checkbox" checked={v.allow} onChange={(e) => set("allow", e.target.checked)} /><span>You can share my words, name and photo on the website and social media.</span></label>
         {problem && <div className="er" role="alert" style={{ margin: 0 }}>{problem}</div>}
-        <button className="go" type="submit" disabled={!!busy}>{busy || "Send my testimonial"}</button>
+        <button className="go" type="submit" disabled={!!busy}>{busy || form.submitLabel || "Send my testimonial"}</button>
       </form></main>
     </div>
   );
