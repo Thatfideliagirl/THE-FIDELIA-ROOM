@@ -91,6 +91,9 @@ export function sendTaskAssignedEmail({ email, name, taskTitle, courseName, logi
 // own address, never wherever the caller happens to point them. Deliberately
 // no submission content either -- a quick nudge back into the app, not a
 // substitute for actually opening it to review.
+export function sendTestimonialReceivedEmail({ studentName, courseName }) {
+  return send("testimonial-received", { studentName, courseName });
+}
 export function notifyAdminTaskSubmitted({ studentName, taskTitle, courseName }) {
   return send("task-submitted", { studentName, taskTitle, courseName });
 }

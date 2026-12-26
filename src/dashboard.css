@@ -19,3 +19,4 @@
 @media(max-width:480px){.dsh-views svg{display:none}.dsh-views button{padding:0 6px}}
 /* students list on a phone: one tidy card per person instead of a wide table */
 @media(max-width:767px){.rst-head{display:none}.rst-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:16px !important}.rst-row>*{grid-column:1}.rst-row>:nth-child(1),.rst-row>.rst-st.ok{display:none}.rst-row>:nth-child(6){grid-column:2;grid-row:1;align-self:start}.rst-row>.rst-st{justify-self:start}}
+.dsh-views.tm{min-width:min(100%,380px)}.dsh-views.tm button{flex:1;justify-content:center;white-space:nowrap}

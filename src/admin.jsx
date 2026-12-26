@@ -1,3 +1,4 @@
+import { TestimonialForms } from "./testimonialForms.jsx";
 import { Found, SearchBox, finds } from "./search.jsx";
 import { CodeTag, acceptedAgo, acceptedAt, codeNotUsed, reminderText } from "./codeTag.jsx";
 import { cohortIdsOf, cohortName, cohortNames, courseCohort, enrolCohort, inCohort, likelyCohort, moveCourses } from "./lib/cohort.js";
@@ -2498,6 +2499,7 @@ export function TestimonialsTab({ testimonials, setTestimonials, students, cohor
   const [editingTemplate, setEditingTemplate] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [view, setView] = useState("site"); const [replies, setReplies] = useState(null);
   const template = brand.testimonialTemplate;
   function saveTemplate(t) { setBrand((b) => ({ ...b, testimonialTemplate: t })); setEditingTemplate(false); }
   function add(data) { setTestimonials((prev) => [...prev, { id: "te" + Date.now(), published: true, ...data }]); setShowAdd(false); }
@@ -2508,6 +2510,9 @@ export function TestimonialsTab({ testimonials, setTestimonials, students, cohor
   return (
     <>
       <SectionHeader eyebrow="Landing page" title="Testimonials" />
+      <div className="dsh-views tm mb-6" role="tablist" aria-label="Testimonials" style={{ width: "fit-content" }}>{[["site", "My website"], ["forms", "Forms"], ["replies", `Replies${replies ? ` (${replies})` : ""}`]].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}>{l}</button>)}</div>
+      {view !== "site" && <TestimonialForms view={view} onView={setView} onCount={setReplies} students={students} cohorts={cohorts} courses={courses} testimonials={testimonials} onAdd={(x) => setTestimonials((prev) => [...prev, x])} />}
+      {view === "site" && <>
       <div className="card rounded-2xl p-8 max-w-[560px] mb-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div><div className="f-label text-[12px] mb-1" style={{ color: "var(--mut)" }}>Testimonial card</div><div className="text-[13px]" style={{ color: "var(--mut)" }}>{template ? "Template set — testimonials show as styled cards on the landing page." : "No template yet — testimonials show as plain text until one's uploaded."}</div></div>
@@ -2542,6 +2547,7 @@ export function TestimonialsTab({ testimonials, setTestimonials, students, cohor
           </div>
         </div>
       ))}</div>
+      </>}
     </>
   );
 }

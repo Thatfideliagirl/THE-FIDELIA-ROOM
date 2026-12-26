@@ -22,6 +22,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   { key: "task-rejected", label: "Task sent back", to: "student", vars: ["name", "taskTitle", "courseName"] },
   { key: "quickcheck-approved", label: "Quick check approved", to: "student", vars: ["name", "moduleTitle", "courseName"] },
   { key: "quickcheck-rejected", label: "Quick check sent back", to: "student", vars: ["name", "moduleTitle", "courseName"] },
+  { key: "testimonial-received", label: "Testimonial received — notifies you", to: "you", vars: ["studentName", "courseName"] },
   { key: "message-to-admin", label: "Message received — notifies you", to: "you", vars: ["studentName"] },
   { key: "message-to-student", label: "Message received", to: "student", vars: ["name"] },
   { key: "community-tagged", label: "Tagged in community", to: "student", vars: ["name", "fromName"] },
@@ -84,6 +85,7 @@ export const EMAIL_STARTERS = {
   "task-rejected": { subject: "{{taskTitle}} needs another look", body: "<h1>One more pass, {{name}}.</h1><p><strong>{{taskTitle}}</strong> in <strong>{{courseName}}</strong> has been sent back for another look.</p>" },
   "quickcheck-approved": { subject: "You passed: {{moduleTitle}}", body: "<h1>Nicely done, {{name}}.</h1><p><strong>{{moduleTitle}}</strong> has been approved in <strong>{{courseName}}</strong>.</p>" },
   "quickcheck-rejected": { subject: "{{moduleTitle}} needs another look", body: "<h1>One more pass, {{name}}.</h1><p><strong>{{moduleTitle}}</strong> in <strong>{{courseName}}</strong> has been sent back for another look.</p>" },
+  "testimonial-received": { subject: "{{studentName}} sent you a testimonial", body: "<h1>You have a new testimonial.</h1><p><strong>{{studentName}}</strong> filled in your form for <strong>{{courseName}}</strong>. Only you can see it. Open Testimonials, then Replies, to read it.</p>" },
   "message-to-admin": { subject: "New message from {{studentName}}", body: "<h1>New message.</h1><p><strong>{{studentName}}</strong> sent you a message on FJ Room.</p>" },
   "message-to-student": { subject: "You have a new message on FJ Room", body: "<h1>New message, {{name}}.</h1><p>You've got a new message waiting for you on FJ Room.</p>" },
   "community-tagged": { subject: "{{fromName}} tagged you on FJ Room", body: "<h1>You were tagged, {{name}}.</h1><p><strong>{{fromName}}</strong> tagged you in the community on FJ Room.</p>" },
@@ -158,6 +160,10 @@ export const EMAIL_DEFAULTS = {
   "quickcheck-rejected": {
     subject: (v) => `${v.moduleTitle} needs another look`,
     body: (v) => `<h1>One more pass, ${firstName(v.name)}.</h1><p><strong>${v.moduleTitle}</strong> in <strong>${v.courseName || "FJ Room"}</strong> has been sent back for another look.</p>`,
+  },
+  "testimonial-received": {
+    subject: (v) => `${v.studentName || "Someone"} sent you a testimonial`,
+    body: (v) => `<h1>You have a new testimonial.</h1><p><strong>${v.studentName || "Someone"}</strong> filled in your form for <strong>${v.courseName || "testimonials"}</strong>. Only you can see it. Open Testimonials, then Replies, to read it.</p>`,
   },
   "message-to-admin": {
     subject: (v) => `New message from ${v.studentName}`,

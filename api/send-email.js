@@ -141,6 +141,7 @@ function extra(templateKey, vars) {
   if (templateKey === "task-submitted" || templateKey === "quickcheck-submitted") return button("Review it", SITE_URL);
   if (templateKey === "task-approved" || templateKey === "quickcheck-approved") return button("Continue", vars.loginUrl || SITE_URL);
   if (templateKey === "task-rejected" || templateKey === "quickcheck-rejected") return button("Revise it", vars.loginUrl || SITE_URL);
+  if (templateKey === "testimonial-received") return button("Read it", SITE_URL);
   if (templateKey === "message-to-admin") return button("Open chat", SITE_URL);
   if (templateKey === "message-to-student") return button("View message", vars.loginUrl || SITE_URL);
   if (templateKey === "community-tagged") return button("View it", vars.loginUrl || SITE_URL);
@@ -167,7 +168,7 @@ export async function sendTemplatedEmail({ kind, email, name, courseName, access
   // email -- there's no student-chosen address to trust here anyway, and
   // routing them this way means a caller can never accidentally send an
   // admin alert to a student.
-  const notifiesAdmin = kind === "task-submitted" || kind === "quickcheck-submitted" || kind === "message-to-admin" || kind === "quickcheck-attempts-requested";
+  const notifiesAdmin = kind === "task-submitted" || kind === "quickcheck-submitted" || kind === "message-to-admin" || kind === "testimonial-received" || kind === "quickcheck-attempts-requested";
   const to = notifiesAdmin ? ADMIN_EMAIL : email;
   if (!to) return { error: "Missing email", status: 400 };
 

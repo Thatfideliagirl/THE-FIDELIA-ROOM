@@ -12,6 +12,7 @@ import {
 // marketing site or applying never needs either. Splitting them into their
 // own chunks means that visitor's first load only pays for components.jsx.
 const MyCourses = React.lazy(() => import("./student.jsx").then((m) => ({ default: m.MyCourses })));
+const TestimonialFormPage = React.lazy(() => import("./testimonialForm.jsx"));
 const AdminDashboard = React.lazy(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
 import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
@@ -20,6 +21,7 @@ import { fetchFreeResourceEmails } from "./lib/leads.js";
 import { PaymentPage } from "./payment.jsx";
 import { WaitlistPage, WaitlistBanner } from "./waitlist.jsx";
 import { fetchWaitlists, fetchWaitlistEntries } from "./lib/waitlist.js";
+import { isTestimonialForm } from "./lib/testimonialForms.js";
 import { LoadRing } from "./studentHome.jsx";
 import { Landing } from "./landing.jsx";
 import { brandAccent } from "./lib/theme.js";
@@ -48,6 +50,7 @@ const isTeamSignupLink = typeof window !== "undefined" && new URLSearchParams(wi
 // can be posted anywhere without pointing at any one person's own copied
 // link for a single resource (that's what ?r=<id> is for -- this is the
 // whole library page instead).
+const testimonialLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("testimonial") : null;
 const waitlistLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("waitlist") : null;
 const courseLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("course") : null;
 const applyLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("apply") : null;
@@ -65,7 +68,7 @@ function LazyLoadingScreen() {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : waitlistLinkId ? "waitlist" : courseLinkId ? "courseDetail" : applyLinkId ? "signup" : isLibraryLink ? "resources" : "landing"));
+  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : testimonialLinkId ? "testimonialForm" : waitlistLinkId ? "waitlist" : courseLinkId ? "courseDetail" : applyLinkId ? "signup" : isLibraryLink ? "resources" : "landing"));
   // Waitlist forms that are switched on (the public sees only open ones). A direct link
   // (?waitlist=…) opens that form; the home page banner opens one too.
   const [waitlists, setWaitlists] = useState([]); const [waitlistsLoaded, setWaitlistsLoaded] = useState(false);
@@ -428,6 +431,7 @@ export default function App() {
   // must never move them off the page they are on.
   const openedForRef = useRef(null);
   const pageRef = useRef(page); pageRef.current = page;
+  const onFormLink = () => (testimonialLinkId && pageRef.current === "testimonialForm") || (waitlistLinkId && pageRef.current === "waitlist");
   async function refreshQuietly(session) {
     try {
       const [studs, apps] = await Promise.all([fetchStudents(), fetchApplicants()]);
@@ -512,6 +516,8 @@ export default function App() {
     // normally opens to instead of letting them set a new password.
     if (!isRecoveryLink) {
       supabase?.auth.getSession().then(({ data }) => {
+        // Someone already signed in who opens a form link must see the form, not their dashboard.
+        if (onFormLink()) return;
         // The team link opened in a browser that is already signed in: say so, rather than
         // letting a second person's sign-up replace whoever is signed in.
         if (isTeamSignupLink && data.session) { setSignedInAs(data.session.user.email); if (!isAdminEmail(data.session.user.email)) loadForSession(data.session); return; }
@@ -535,7 +541,7 @@ export default function App() {
       // and could momentarily land a freshly-signed-up applicant on
       // "account not found" before their own submit flow's insert had a
       // chance to land.
-      if (isRecoveryLink || event === "INITIAL_SESSION") return;
+      if (isRecoveryLink || event === "INITIAL_SESSION" || onFormLink()) return;
       loadForSession(session, event === "SIGNED_IN");
     }) || { data: null };
     return () => listener?.subscription.unsubscribe();
@@ -749,7 +755,7 @@ export default function App() {
     // Someone new took a free resource (an email that has joined the list in
     // the last week) -- the list is re-read every minute while she has the
     // dashboard open.
-    ...waitlistEntries.filter((e) => Date.now() - new Date(e.created_at).getTime() < 7 * 86400000).map((e) => ({ id: `wl-${e.id}`, t: `${e.name || e.email} joined the waitlist "${adminWaitlists.find((w) => w.id === e.waitlist_id)?.title || "waitlist"}"`, at: new Date(e.created_at).getTime() })),
+    ...waitlistEntries.filter((e) => Date.now() - new Date(e.created_at).getTime() < 7 * 86400000).map((e) => ({ id: `wl-${e.id}`, t: isTestimonialForm(adminWaitlists.find((w) => w.id === e.waitlist_id)) ? `${e.name || e.email} sent you a testimonial` : `${e.name || e.email} joined the waitlist "${adminWaitlists.find((w) => w.id === e.waitlist_id)?.title || "waitlist"}"`, at: new Date(e.created_at).getTime() })),
     ...leadRows.filter((l) => l.first_seen && Date.now() - new Date(l.first_seen).getTime() < 7 * 86400000).map((l) => ({ id: `lead-${l.email}`, t: `New on your email list: ${l.email}${l.last_resource ? ` (took "${l.last_resource}")` : ""}`, at: new Date(l.first_seen).getTime() })),
     ...applicants.filter((a) => a.status === "pending").map((a) => ({ id: `ap-${a.id}`, t: `${a.name} applied for a course`, at: a.createdAt })),
     // A student handed in a payment receipt (or confirmed a free enrolment with a 100% coupon).
@@ -860,7 +866,8 @@ export default function App() {
         />
       )}
       {page === "landing" && <Landing waitlistBanner={<WaitlistBanner waitlists={waitlists} courses={courses} onJoin={(id) => { setActiveWaitlistId(id); setPage("waitlist"); }} />} courses={courses} resources={resources} testimonials={testimonials} faqs={faqs} brand={brand} onSignIn={() => setPage("login")} onSignUp={(courseId) => { setPresetCourseId(typeof courseId === "string" ? courseId : null); setApplyingAsExisting(null); setPage("signup"); }} onViewCourses={() => setPage("courses")} onViewResources={() => setPage("resources")} onViewCourseDetail={(id) => { setViewCourseId(id); setPage("courseDetail"); }} onViewTestimonials={() => setPage("testimonials")} />}
-      {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active)} courses={courses} onBack={() => { window.history.replaceState({}, "", window.location.pathname); setPage("landing"); }} />)}
+      {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active && !isTestimonialForm(w))} courses={courses} onBack={() => { if (waitlistLinkId) { window.location.href = window.location.pathname; return; } setPage("landing"); }} />)}
+      {page === "testimonialForm" && <React.Suspense fallback={<div style={{ minHeight: "100vh", background: "#fff" }} />}><TestimonialFormPage formId={testimonialLinkId} courses={courses} /></React.Suspense>}
       {page === "courses" && <CoursesIndex courses={courses} onBack={() => setPage("landing")} onOpen={(id) => { setViewCourseId(id); setPage("courseDetail"); }} />}
       {page === "courseDetail" && !viewCourse && !coursesLoaded && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}
       {page === "courseDetail" && viewCourse && <CourseDetail course={viewCourse} testimonials={testimonials} brand={brand} onBack={() => setPage("courses")} onApply={(id) => { setPresetCourseId(id); setApplyingAsExisting(null); setPage("signup"); }} onViewTestimonials={() => setPage("testimonials")} />}
