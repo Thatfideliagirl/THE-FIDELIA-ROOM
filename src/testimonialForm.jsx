@@ -47,7 +47,7 @@ export default function TestimonialFormPage({ formId, courses = [], preview = nu
   // After sending, the thank you shows for a few seconds and then her other work opens by itself.
   // It waits for them if the photo failed (there is something to read) or if they press "Stay here".
   const [left, setLeft] = useState(null);
-  useEffect(() => { if (state === "sent" && form?.autoGo && link && !preview && !noPhoto) setLeft(6); }, [state]);
+  useEffect(() => { if (state === "sent" && form?.autoGo && link && !preview && !noPhoto) setLeft(3); }, [state]);
   useEffect(() => { if (left === null) return; if (left <= 0) { window.location.assign(link); return; } const t = setTimeout(() => setLeft((n) => (n === null ? null : n - 1)), 1000); return () => clearTimeout(t); }, [left]);
   // Coming back from her page with the Back button must not send them away again.
   useEffect(() => { const back = (e) => { if (e.persisted) setLeft(null); }; window.addEventListener("pageshow", back); return () => window.removeEventListener("pageshow", back); }, []); const live = form?.showCourses ? courses.filter((c) => c.status === "live") : [];

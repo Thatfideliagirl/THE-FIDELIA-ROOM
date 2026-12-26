@@ -20,9 +20,14 @@ export async function deleteWaitlist(id) {
   if (error) throw error;
 }
 export async function fetchWaitlistEntries() {
-  const { data, error } = await supabase.from("waitlist_entries").select("*").order("created_at", { ascending: false });
-  if (error) throw error;
-  return data || [];
+  // The database hands over at most 1,000 rows at a time, so keep asking until they have all come.
+  const all = new Map();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("waitlist_entries").select("*").order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, from + 999);
+    if (error) throw error;
+    for (const row of data || []) all.set(row.id, row);
+    if ((data || []).length < 1000) return [...all.values()];
+  }
 }
 export async function deleteWaitlistEntry(id) {
   const { error } = await supabase.from("waitlist_entries").delete().eq("id", id);
