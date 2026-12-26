@@ -627,7 +627,7 @@ export function DashboardShell({ sidebar, children, maxWidth = 1040 }) {
         {sidebar}
         <button onClick={(e) => { e.stopPropagation(); const next = mode === "dark" ? "light" : "dark"; setMode(next); setModeState(next); }} className="flex items-center gap-2 px-4 py-2.5 text-[14px] rounded-lg" style={{ color: "var(--mut2)", fontWeight: 600 }}>{mode === "dark" ? <Sun size={16} /> : <Moon size={16} />} {mode === "dark" ? "Light mode" : "Dark mode"}</button>
       </div>
-      <main className="flex-1 px-4 md:px-10 lg:px-16 py-6 md:py-12 w-full" style={{ maxWidth }}>
+      <main className="flex-1 min-w-0 px-4 md:px-10 lg:px-16 py-6 md:py-12 w-full" style={{ maxWidth }}>
         {children}
       </main>
     </div>

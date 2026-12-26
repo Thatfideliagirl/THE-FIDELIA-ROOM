@@ -44,10 +44,12 @@ export async function markPresent(linkId, session, no) {
 // ---- Fidelia's side
 export const bookId = (cohortId, courseId) => `book--${cohortId}--${courseId}`;
 export const fetchBook = (cohortId, courseId) => getRow(bookId(cohortId, courseId));
-export async function fetchMarks(linkId) {
+// `since` = only the newest marks, so a long course with many classes stays as quick as the first week.
+export async function fetchMarks(linkId, since = "") {
   const all = new Map();
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from("waitlist_entries").select("id,name,answers,created_at").eq("waitlist_id", linkId).order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, from + 999);
+    let ask = supabase.from("waitlist_entries").select("id,name,answers,created_at").eq("waitlist_id", linkId); if (since) ask = ask.gte("created_at", since);
+    const { data, error } = await ask.order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, from + 999);
     if (error) throw error; for (const e of data || []) all.set(e.id, e); if ((data || []).length < 1000) return [...all.values()];
   }
 }
