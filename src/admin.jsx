@@ -12,8 +12,7 @@ import {
   ChevronDown, Sparkles, Plus, Check, Send, X, Heart, MessageSquare,
   FileText, Download, GraduationCap, Mail, Phone, Award,
   UserCircle, FolderPlus, Folder, UploadCloud, ClipboardCheck, HelpCircle as HelpIcon,
-  Clock, Inbox, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Home, UserCog, Repeat, RotateCcw, IdCard, Tag, ClipboardList
-} from "lucide-react";
+  Clock, Inbox, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Home, UserCog, Repeat, RotateCcw, IdCard, Tag, ClipboardList, CalendarCheck } from "lucide-react";
 import { OverviewTab } from "./dashboard.jsx";
 import { genCode, pairKey, noticeReaches, noticeHtml, noticePlain, ADMIN_EMAIL, TEAM_PERMISSION_TABS, LINK_TYPES, STUDENT_ACCESS_TABS, linkShare, deriveSubmissionStatus, sumLinkScores, capstoneStatus, courseEligibility, formatDateTime, formatRelativeTime, AUTO_APPROVE_THRESHOLD, normalizeQuestions } from "./lib/data.js";
 import { renderCertificate, formatIssueDate } from "./lib/certificate.js";
@@ -35,6 +34,8 @@ import { composeLink, composeManyLink, MAX_BCC_LINK } from "./lib/emailLink.js";
 import { manualEmail, openLinks } from "./lib/manualEmail.js";
 import { couponProblem, formatLikePrice, couponFromAnswers, fetchCoupons, routeOf, ROUTE_COUPON, ROUTE_PAYMENT, FIXCODE_PREFIX, interpretCode, isCouponApplicant } from "./lib/payments.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges, AnswerValue } from "./submissions.jsx";
+// Loaded only when she opens it, so it never slows the other pages.
+const AttendanceTab = React.lazy(() => import("./attendance.jsx"));
 
 // One applicant row, shared by the "pending" and "awaiting payment" queues
 // below -- same expand-to-see-answers shape either way, only which action
@@ -3187,7 +3188,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
     { id: "overview", icon: Sparkles, label: "Overview" }, { id: "profile", icon: UserCircle, label: "My Profile" }, { id: "applicants", icon: ClipboardCheck, label: "Applicants" },
     { id: "cohorts", icon: Layers, label: "Cohorts" }, { id: "courses", icon: BookOpen, label: "Courses" },
     { id: "meetings", icon: PlayCircle, label: "Virtual Meetings" },
-    { id: "students", icon: Users, label: "Students" }, { id: "gradebook", icon: FileText, label: "Gradebook" },
+    { id: "students", icon: Users, label: "Students" }, { id: "attendance", icon: CalendarCheck, label: "Attendance" }, { id: "gradebook", icon: FileText, label: "Gradebook" },
     { id: "submissions", icon: Inbox, label: "Submissions" }, { id: "tasks", icon: ListChecks, label: "Tasks" }, { id: "library", icon: Library, label: "Library" }, { id: "emaillist", icon: Mail, label: "Your Email List" }, { id: "coupons", icon: Tag, label: "Coupons" }, { id: "waitlist", icon: ClipboardList, label: "Waitlists" }, { id: "photocleanup", icon: Sparkles, label: "Photo Cleanup" },
     { id: "certificates", icon: Award, label: "Certificates" }, { id: "testimonials", icon: Star, label: "Testimonials" },
     { id: "faq", icon: HelpIcon, label: "FAQ" }, { id: "chat", icon: MessageCircle, label: "Chat" },
@@ -3237,6 +3238,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
         {tab === "courses" && <CoursesTab courses={courses} setCourses={setCourses} testimonials={testimonials} students={students} setStudents={setStudents} />}
         {tab === "meetings" && <AdminMeetingsTab courses={courses} setCourses={setCourses} cohorts={cohorts} students={students} />}
         {tab === "students" && <StudentsTab startSelected={openStudentId} students={students} setStudents={setStudents} onRemove={onRemoveStudent} applicants={applicants} courses={courses} cohorts={cohorts} tasks={tasks} />}
+        {tab === "attendance" && !teamAccess && <React.Suspense fallback={<p style={{ color: "var(--mut)" }}>Opening the sheet…</p>}><AttendanceTab students={students} courses={courses} cohorts={cohorts} /></React.Suspense>}
         {tab === "gradebook" && <GradebookTab students={students} courses={courses} cohorts={cohorts} tasks={tasks} />}
         {tab === "emaillist" && <EmailListTab />}
         {tab === "waitlist" && <WaitlistTab courses={courses} />}

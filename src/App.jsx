@@ -13,6 +13,7 @@ import {
 // own chunks means that visitor's first load only pays for components.jsx.
 const MyCourses = React.lazy(() => import("./student.jsx").then((m) => ({ default: m.MyCourses })));
 const TestimonialFormPage = React.lazy(() => import("./testimonialForm.jsx"));
+const ClassPage = React.lazy(() => import("./classPage.jsx"));
 const AdminDashboard = React.lazy(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
 import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
@@ -50,6 +51,7 @@ const isTeamSignupLink = typeof window !== "undefined" && new URLSearchParams(wi
 // can be posted anywhere without pointing at any one person's own copied
 // link for a single resource (that's what ?r=<id> is for -- this is the
 // whole library page instead).
+const classLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("class") : null;
 const testimonialLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("testimonial") : null;
 const waitlistLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("waitlist") : null;
 const courseLinkId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("course") : null;
@@ -68,7 +70,7 @@ function LazyLoadingScreen() {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : testimonialLinkId ? "testimonialForm" : waitlistLinkId ? "waitlist" : courseLinkId ? "courseDetail" : applyLinkId ? "signup" : isLibraryLink ? "resources" : "landing"));
+  const [page, setPage] = useState(() => (isRecoveryLink ? "resetPassword" : isExpiredAuthLink ? "linkExpired" : isTeamSignupLink ? "teamSignup" : classLinkId ? "classPage" : testimonialLinkId ? "testimonialForm" : waitlistLinkId ? "waitlist" : courseLinkId ? "courseDetail" : applyLinkId ? "signup" : isLibraryLink ? "resources" : "landing"));
   // Waitlist forms that are switched on (the public sees only open ones). A direct link
   // (?waitlist=…) opens that form; the home page banner opens one too.
   const [waitlists, setWaitlists] = useState([]); const [waitlistsLoaded, setWaitlistsLoaded] = useState(false);
@@ -369,7 +371,7 @@ export default function App() {
     let live = true;
     const load = () => {
       fetchFreeResourceEmails().then((rows) => { if (live) setLeadRows(rows); }).catch(() => {});
-      fetchWaitlistEntries().then((rows) => { if (live) setWaitlistEntries(rows); }).catch(() => {});
+      fetchWaitlistEntries({ days: 7 }).then((rows) => { if (live) setWaitlistEntries(rows); }).catch(() => {});
       fetchWaitlists().then((rows) => { if (live) setAdminWaitlists(rows); }).catch(() => {});
     };
     load();
@@ -431,7 +433,7 @@ export default function App() {
   // must never move them off the page they are on.
   const openedForRef = useRef(null);
   const pageRef = useRef(page); pageRef.current = page;
-  const onFormLink = () => (testimonialLinkId && pageRef.current === "testimonialForm") || (waitlistLinkId && pageRef.current === "waitlist");
+  const onFormLink = () => (classLinkId && pageRef.current === "classPage") || (testimonialLinkId && pageRef.current === "testimonialForm") || (waitlistLinkId && pageRef.current === "waitlist");
   async function refreshQuietly(session) {
     try {
       const [studs, apps] = await Promise.all([fetchStudents(), fetchApplicants()]);
@@ -866,7 +868,8 @@ export default function App() {
         />
       )}
       {page === "landing" && <Landing waitlistBanner={<WaitlistBanner waitlists={waitlists} courses={courses} onJoin={(id) => { setActiveWaitlistId(id); setPage("waitlist"); }} />} courses={courses} resources={resources} testimonials={testimonials} faqs={faqs} brand={brand} onSignIn={() => setPage("login")} onSignUp={(courseId) => { setPresetCourseId(typeof courseId === "string" ? courseId : null); setApplyingAsExisting(null); setPage("signup"); }} onViewCourses={() => setPage("courses")} onViewResources={() => setPage("resources")} onViewCourseDetail={(id) => { setViewCourseId(id); setPage("courseDetail"); }} onViewTestimonials={() => setPage("testimonials")} />}
-      {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active && !isTestimonialForm(w))} courses={courses} onBack={() => { if (waitlistLinkId) { window.location.href = window.location.pathname; return; } setPage("landing"); }} />)}
+      {page === "waitlist" && (!waitlistsLoaded ? <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div> : <WaitlistPage waitlist={waitlists.find((w) => w.id === activeWaitlistId && w.active && !w.kind)} courses={courses} onBack={() => { if (waitlistLinkId) { window.location.href = window.location.pathname; return; } setPage("landing"); }} />)}
+      {page === "classPage" && <React.Suspense fallback={<div style={{ minHeight: "100vh", background: "#fff" }} />}><ClassPage linkId={classLinkId} /></React.Suspense>}
       {page === "testimonialForm" && <React.Suspense fallback={<div style={{ minHeight: "100vh", background: "#fff" }} />}><TestimonialFormPage formId={testimonialLinkId} courses={courses} /></React.Suspense>}
       {page === "courses" && <CoursesIndex courses={courses} onBack={() => setPage("landing")} onOpen={(id) => { setViewCourseId(id); setPage("courseDetail"); }} />}
       {page === "courseDetail" && !viewCourse && !coursesLoaded && <div className="min-h-screen flex items-center justify-center text-[14px]" style={{ color: "var(--mut2)" }}>Loading…</div>}

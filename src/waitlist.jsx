@@ -1,5 +1,4 @@
 import { SearchBox, finds } from "./search.jsx";
-import { isTestimonialForm } from "./lib/testimonialForms.js";
 import { sent } from "./lib/words.js";
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, ArrowLeft, ArrowUp, ArrowDown, Copy, Eye, Download, CheckCircle2, X } from "lucide-react";
@@ -110,7 +109,7 @@ export function WaitlistPage({ waitlist, courses, onBack, preview = false }) {
 // Home page strip: any waitlist she has switched on AND chosen to show.
 // -------------------------------------------------------------------------
 export function WaitlistBanner({ waitlists, courses, onJoin }) {
-  const list = (waitlists || []).filter((w) => w.active && w.showOnLanding && !isTestimonialForm(w));
+  const list = (waitlists || []).filter((w) => w.active && w.showOnLanding && !w.kind);
   if (list.length === 0) return null;
   return (
     <section className="max-w-[1500px] mx-auto px-8 md:px-16 pt-14">
@@ -147,7 +146,7 @@ export function WaitlistTab({ courses }) {
   async function load() {
     try {
       const [l, e] = await Promise.all([fetchWaitlists(), fetchWaitlistEntries()]);
-      setLists(l.filter((w) => !isTestimonialForm(w))); setEntries(e); setError("");
+      setLists(l.filter((w) => !w.kind)); setEntries(e); setError("");
     } catch (err) { console.error("waitlist load failed", err); setError("Waitlists aren't set up yet. Run the setup file I sent you in Supabase, then reload this page."); }
   }
   useEffect(() => { load(); }, []);

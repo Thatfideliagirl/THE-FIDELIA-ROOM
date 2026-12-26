@@ -19,11 +19,13 @@ export async function deleteWaitlist(id) {
   const { error } = await supabase.from("waitlists").delete().eq("id", id);
   if (error) throw error;
 }
-export async function fetchWaitlistEntries() {
+// Attendance marks share the same store but are read by the Attendance page only; `days` = just the recent ones (for the bell).
+export async function fetchWaitlistEntries({ days = 0 } = {}) {
   // The database hands over at most 1,000 rows at a time, so keep asking until they have all come.
   const all = new Map();
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from("waitlist_entries").select("*").order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, from + 999);
+    let ask = supabase.from("waitlist_entries").select("*").not("waitlist_id", "like", "class--%"); if (days) ask = ask.gte("created_at", new Date(Date.now() - days * 86400000).toISOString());
+    const { data, error } = await ask.order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, from + 999);
     if (error) throw error;
     for (const row of data || []) all.set(row.id, row);
     if ((data || []).length < 1000) return [...all.values()];
