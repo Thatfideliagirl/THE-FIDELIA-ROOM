@@ -1,6 +1,8 @@
+import { copyText } from "./lib/copy.js";
 import { TestimonialForms } from "./testimonialForms.jsx";
 import { Found, SearchBox, finds } from "./search.jsx";
 import { CodeTag, acceptedAgo, acceptedAt, codeNotUsed, reminderText } from "./codeTag.jsx";
+import { lazyPage } from "./safe.jsx";
 import { ALL, StudentFilter } from "./studentFilter.jsx";
 import { learningIn, waitingIn, cohortIdsOf, cohortName, cohortNames, courseCohort, enrolCohort, inCohort, likelyCohort, moveCourses } from "./lib/cohort.js";
 import { DownloadButton, WhatsAppButton } from "./download.jsx";
@@ -36,7 +38,7 @@ import { manualEmail, openLinks } from "./lib/manualEmail.js";
 import { couponProblem, formatLikePrice, couponFromAnswers, fetchCoupons, routeOf, ROUTE_COUPON, ROUTE_PAYMENT, FIXCODE_PREFIX, interpretCode, isCouponApplicant } from "./lib/payments.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges, AnswerValue } from "./submissions.jsx";
 // Loaded only when she opens it, so it never slows the other pages.
-const AttendanceTab = React.lazy(() => import("./attendance.jsx"));
+const AttendanceTab = lazyPage(() => import("./attendance.jsx"));
 
 // One applicant row, shared by the "pending" and "awaiting payment" queues
 // below -- same expand-to-see-answers shape either way, only which action
@@ -859,7 +861,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
 function CourseLinks({ course }) {
   const [copied, setCopied] = useState("");
   const link = (kind) => `${window.location.origin}/?${kind}=${encodeURIComponent(course.id)}`;
-  function copy(kind) { navigator.clipboard?.writeText(link(kind)).catch(() => {}); setCopied(kind); setTimeout(() => setCopied(""), 2000); }
+  function copy(kind) { copyText(link(kind)).then((ok) => { if (!ok) return; setCopied(kind); setTimeout(() => setCopied(""), 2000); }); }
   return (
     <div className="mt-3 flex items-center gap-2 flex-wrap">
       <button onClick={() => copy("course")} className="btn-soft rounded-full px-4 py-2 text-[12.5px]" style={{ fontWeight: 600 }}>{copied === "course" ? "Course link copied ✓" : "Copy course link"}</button>
@@ -1450,7 +1452,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
   const open = openId ? everything.find((i) => i.id === openId) : null;
   useEffect(() => { setRemarkDraft(open?.q?.remark || ""); setRemarkSaved(false); }, [openId]);
   if (open) {
-    const cohortName = cohortName(cohorts, courseCohort(open.student, open.courseId));
+    const inCohortNamed = cohortName(cohorts, courseCohort(open.student, open.courseId));
     const decide = (approve) => { decideQuickCheck({ student: open.student, enrollmentId: open.enrollmentId, approve, courses, setStudents, remark: remarkDraft }); setOpenId(null); };
     const saveRemark = () => { saveQuickCheckRemark({ student: open.student, enrollmentId: open.enrollmentId, q: open.q, remark: remarkDraft, setStudents }); setRemarkSaved(true); setTimeout(() => setRemarkSaved(false), 2500); };
     return (
@@ -1460,7 +1462,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
           <div className="flex items-center gap-2 flex-wrap mb-2"><SubmissionBadges it={open} /></div>
           <div className="f-display text-[24px]" style={{ fontWeight: 600 }}>{open.student.name}</div>
           <div className="text-[15px] mt-1" style={{ fontWeight: 600 }}>{open.title}</div>
-          <div className="text-[12.5px] mt-1 mb-5" style={{ color: "var(--mut)" }}>{[open.course, cohortName, open.at ? formatDateTime(open.at) : null].filter(Boolean).join(" · ")}</div>
+          <div className="text-[12.5px] mt-1 mb-5" style={{ color: "var(--mut)" }}>{[open.course, inCohortNamed, open.at ? formatDateTime(open.at) : null].filter(Boolean).join(" · ")}</div>
           <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: submissionStatusColor(open.status), fontWeight: 600 }}>{sent((open.label || ""))}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 600 }}>{open.score}%</span>}{open.autoCheck != null && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>Auto-check: {open.autoCheck}% keyword match — a guide for you, not a grade</span>}{open.folder == null && open.kind === "quick" && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>earlier attempt</span>}</div>
           <div className="flex flex-col gap-3 mb-6"><SubmissionBody it={open} /></div>
           {open.kind === "quick" && (
@@ -2128,10 +2130,10 @@ export function LibraryTab({ resources, onAdd, onEdit, onRemove, courses, cohort
   const folders = [...new Set(resources.map((r) => r.folder))];
   const visibleFolders = activeFolder === "all" ? folders : folders.filter((f) => f === activeFolder);
   function copyLink(id) {
-    navigator.clipboard?.writeText(`${window.location.origin}/?r=${id}`).then(() => { setCopiedId(id); setTimeout(() => setCopiedId(null), 2000); });
+    copyText(`${window.location.origin}/?r=${id}`).then((ok) => { if (!ok) return; setCopiedId(id); setTimeout(() => setCopiedId(null), 2000); });
   }
   function copyLibraryLink() {
-    navigator.clipboard?.writeText(`${window.location.origin}/?library=1`).then(() => { setCopiedId("library"); setTimeout(() => setCopiedId(null), 2000); });
+    copyText(`${window.location.origin}/?library=1`).then((ok) => { if (!ok) return; setCopiedId("library"); setTimeout(() => setCopiedId(null), 2000); });
   }
   // A folder is just a label on each resource, not its own row anywhere --
   // "deleting" one means removing every resource still carrying that label.
@@ -2951,7 +2953,7 @@ export function AdminProfileTab({ adminProfile, setAdminProfile }) {
   async function onPhotoPick(e) { const f = e.target.files?.[0]; if (!f) return; dirty.current = true; setPhotoBusy(true); try { setPhoto(await prepareImage(f, { maxDim: 800 })); } finally { setPhotoBusy(false); } }
   function save() { setAdminProfile((p) => ({ ...p, name, photo, bio })); dirty.current = false; setSaved(true); setTimeout(() => setSaved(false), 2000); }
   function copySignupLink() {
-    navigator.clipboard?.writeText(window.location.origin).then(() => { setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); });
+    copyText(window.location.origin).then((ok) => { if (!ok) return; setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); });
   }
   return (
     <>
@@ -3034,7 +3036,7 @@ export function TeamTab() {
   useEffect(() => { fetchTeamMembers().then(setMembers).catch((e) => { console.error("fetchTeamMembers failed", e); setMembers([]); }); }, []);
 
   function copySignupLink() {
-    navigator.clipboard?.writeText(`${window.location.origin}/?team=1`).then(() => { setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); });
+    copyText(`${window.location.origin}/?team=1`).then((ok) => { if (!ok) return; setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); });
   }
   async function submitAdd() {
     const roleLabel = newRole === "__custom__" ? newRoleCustom.trim() : newRole;
@@ -3228,7 +3230,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
     onUpdateTeamAccess?.({ seenTour: true });
   }
   return (
-    <DashboardShell sidebar={sidebar}>
+    <DashboardShell page={tab} sidebar={sidebar}>
         {teamAccess && !teamAccess.seenTour && <WelcomeTour steps={TEAM_TOUR_STEPS} onDone={dismissTeamTour} />}
         {tab === "overview" && <OverviewTab courses={courses} students={students} applicants={applicants} tasks={tasks} cohorts={cohorts} setTab={(t) => { if (navItems.some((n) => n.id === t)) { setTab(t); window.scrollTo(0, 0); } }} openStudent={(id) => { if (navItems.some((n) => n.id === "students")) { setOpenStudentId(id); setTab("students"); window.scrollTo(0, 0); } }} openApplicant={(id) => { if (navItems.some((n) => n.id === "applicants")) { setOpenApplicantId(id); setTab("applicants"); window.scrollTo(0, 0); } }} />}
         {tab === "profile" && <AdminProfileTab adminProfile={adminProfile} setAdminProfile={setAdminProfile} />}

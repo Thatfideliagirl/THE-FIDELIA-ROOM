@@ -1,3 +1,4 @@
+import { copyText } from "./lib/copy.js";
 import { SearchBox, finds } from "./search.jsx";
 import { sent } from "./lib/words.js";
 import React, { useState, useEffect } from "react";
@@ -181,8 +182,7 @@ export function WaitlistTab({ courses }) {
     setConfirmDelete(null);
   }
   function copy(w) {
-    navigator.clipboard?.writeText(waitlistLink(w.id)).catch(() => {});
-    setCopied(w.id); setTimeout(() => setCopied((c) => c === w.id ? null : c), 2000);
+    copyText(waitlistLink(w.id)).then((ok) => { if (!ok) return; setCopied(w.id); setTimeout(() => setCopied((c) => c === w.id ? null : c), 2000); });
   }
   async function removeEntry(id) {
     try { await deleteWaitlistEntry(id); setEntries((p) => p.filter((e) => e.id !== id)); } catch (e) { console.error(e); }

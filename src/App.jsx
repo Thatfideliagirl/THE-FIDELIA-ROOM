@@ -11,10 +11,11 @@ import {
 // heaviest code in the app, and a first-time visitor just landing on the
 // marketing site or applying never needs either. Splitting them into their
 // own chunks means that visitor's first load only pays for components.jsx.
-const MyCourses = React.lazy(() => import("./student.jsx").then((m) => ({ default: m.MyCourses })));
-const TestimonialFormPage = React.lazy(() => import("./testimonialForm.jsx"));
-const ClassPage = React.lazy(() => import("./classPage.jsx"));
-const AdminDashboard = React.lazy(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
+const MyCourses = lazyPage(() => import("./student.jsx").then((m) => ({ default: m.MyCourses })));
+const TestimonialFormPage = lazyPage(() => import("./testimonialForm.jsx"));
+const ClassPage = lazyPage(() => import("./classPage.jsx"));
+const AdminDashboard = lazyPage(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
+import { lazyPage } from "./safe.jsx";
 import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
 import { recordLearning, fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";

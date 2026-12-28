@@ -1,3 +1,4 @@
+import { copyText } from "./lib/copy.js";
 import React, { useState, useEffect } from "react";
 import { CheckCircle2, ArrowLeft, UploadCloud, FileText, X, Ticket, Landmark, Copy, Mail, ShieldCheck, Check } from "lucide-react";
 import { LogoMark } from "./components.jsx";
@@ -96,8 +97,7 @@ export function PaymentPage({ applicant, course, brand, onPaid, onExit, exitLabe
 
   const [copied, setCopied] = useState(false);
   function copyDetails() {
-    navigator.clipboard?.writeText((brand?.paymentDetails || "").trim()).catch(() => {});
-    setCopied(true); setTimeout(() => setCopied(false), 2000);
+    copyText((brand?.paymentDetails || "").trim()).then((ok) => { if (!ok) return; setCopied(true); setTimeout(() => setCopied(false), 2000); });
   }
   const step = view === "received" ? 3 : view === "pay" ? 2 : 1;
 

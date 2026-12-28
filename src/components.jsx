@@ -1,6 +1,8 @@
+import { copyText } from "./lib/copy.js";
 import { SearchBox, finds } from "./search.jsx";
 import { getMode, setMode } from "./lib/mode.js";
 import { sent, tidyCase } from "./lib/words.js";
+import { Safe } from "./safe.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -9,7 +11,7 @@ import {
   ChevronDown, Sparkles, Plus, Check, Send, X, Heart, MessageSquare,
   FileText, Download, GraduationCap, Mail, Phone, Award,
   UserCircle, FolderPlus, Folder, UploadCloud, ClipboardCheck, HelpCircle as HelpIcon,
-  Clock, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Menu, Moon, Sun,
+  Clock, Trash2, Eye, EyeOff, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Menu, Moon, Sun,
 } from "lucide-react";
 import { LOGO_SRC, HERO_SRC } from "./assets/brandImages.js";
 import { ReviewCard } from "./reviews.jsx";
@@ -68,7 +70,15 @@ export function CourseImage({ src, ratio = "16/9", radius = 20, icon: Icon = Gra
     </div>
   );
 }
-export function Field({ label, ...props }) { return <label className="block">{label && <div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>{label}</div>}<input className="input-field rounded-lg px-3.5 py-2.5" {...props} /></label>; }
+// Every password box has a Show / Hide button, so people can check what they typed.
+function PasswordField({ label, ...props }) {
+  const id = React.useId(); const [seen, setSeen] = useState(false);
+  return (
+    <div>{label && <label htmlFor={id} className="f-label block text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>{label}</label>}
+      <div className="relative"><input id={id} className="input-field rounded-lg px-3.5 py-2.5" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...props} type={seen ? "text" : "password"} style={{ paddingRight: 92 }} />
+        <button type="button" aria-pressed={seen} aria-controls={id} onMouseDown={(e) => e.preventDefault()} onClick={() => setSeen((v) => !v)} className="absolute inline-flex items-center gap-1.5 text-[14px] rounded-lg px-3" style={{ right: 1, top: 1, bottom: 1, minHeight: 44, color: "var(--accent)", fontWeight: 500 }}>{seen ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}{seen ? "Hide" : "Show"}</button></div></div>);
+}
+export function Field({ label, ...props }) { if (props.type === "password") return <PasswordField label={label} {...props} />; return <label className="block">{label && <div className="f-label text-[12px] mb-1.5" style={{ color: "var(--mut)" }}>{label}</div>}<input className="input-field rounded-lg px-3.5 py-2.5" {...props} /></label>; }
 
 // Real WYSIWYG editing for lecture notes/briefs: select text and press the
 // toolbar buttons (or the browser's native Ctrl+B / Ctrl+I, which just work
@@ -611,7 +621,7 @@ export function ImgField({ label, value, onChange }) {
 // built JSX (unchanged from each screen) so nothing about the existing
 // nav items, active-tab logic, or WelcomeTour's data-tour targeting has to
 // change -- only how it's positioned/hidden does.
-export function DashboardShell({ sidebar, children, maxWidth = 1040 }) {
+export function DashboardShell({ page, sidebar, children, maxWidth = 1040 }) {
   const [mobileOpen, setMobileOpen] = useState(false); const [mode, setModeState] = useState(getMode);
   return (
     <div className="app-ui min-h-screen md:flex">
@@ -628,7 +638,7 @@ export function DashboardShell({ sidebar, children, maxWidth = 1040 }) {
         <button onClick={(e) => { e.stopPropagation(); const next = mode === "dark" ? "light" : "dark"; setMode(next); setModeState(next); }} className="flex items-center gap-2 px-4 py-2.5 text-[14px] rounded-lg" style={{ color: "var(--mut2)", fontWeight: 600 }}>{mode === "dark" ? <Sun size={16} /> : <Moon size={16} />} {mode === "dark" ? "Light mode" : "Dark mode"}</button>
       </div>
       <main className="flex-1 min-w-0 px-4 md:px-10 lg:px-16 py-6 md:py-12 w-full" style={{ maxWidth }}>
-        {children}
+        <Safe page={page}>{children}</Safe>
       </main>
     </div>
   );
@@ -848,7 +858,7 @@ function InteractivePageViewer({ resource, onClose, onBrowseMore }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   function copyLink() {
-    navigator.clipboard?.writeText(`${window.location.origin}/?r=${resource.id}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
+    copyText(`${window.location.origin}/?r=${resource.id}`).then((ok) => { if (!ok) return; setCopied(true); setTimeout(() => setCopied(false), 2000); });
   }
   return (
     <div className="fixed inset-0 flex flex-col" style={{ background: "var(--panel)", zIndex: 999 }}>
@@ -907,7 +917,7 @@ export function ResourceDetail({ resource, onClose, onBrowseMore }) {
   if (isPage && pageOpen) return <InteractivePageViewer resource={resource} onClose={() => setPageOpen(false)} onBrowseMore={onBrowseMore} />;
   function copyLink() {
     const link = `${window.location.origin}/?r=${resource.id}`;
-    navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+    copyText(link).then((ok) => { if (!ok) return; setCopied(true); setTimeout(() => setCopied(false), 2000); });
   }
   return (
     <div className="fixed inset-0 flex items-center justify-center p-6" style={{ background: "rgba(38,32,25,.5)", zIndex: 999 }} onClick={onClose}>

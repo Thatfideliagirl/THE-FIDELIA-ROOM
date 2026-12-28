@@ -3,7 +3,7 @@ import { supabase } from "./supabaseClient.js";
 // Attendance lives in the same private "forms" store as waitlists and testimonials (so no database change):
 //  - the LINK row (kind "attendance") is what a student's phone reads, and only while attendance is open.
 //    It holds the course, the cohort, today's class and the student numbers. Never names. `wait` are the
-//    numbers of people who haven't used their access code: their marks are kept, and count once they do.
+//    numbers of people who haven't used their access code: they are asked to use it before they can mark.
 //    `wait` are the numbers of people who haven't used their access code: they can mark, and their
 //    marks are kept, but their names join the sheet only after the code is used.
 //  - the BOOK row (kind "attendance-book") is always private to Fidelia: every class date and her own corrections.
@@ -33,6 +33,11 @@ export function matchNumber(typed, ids) {
 
 // ---- what a student's phone does
 export async function fetchOpenClass(id) { const w = await getRow(id); return w?.kind === "attendance" && w.active ? w : null; }
+// The link says who is still to use their code, but it may be a little behind. Someone signed in on this
+// phone can read their own record, so a code used a minute ago counts straight away. Nobody can read anyone else's.
+export async function justUsedCode(w, no) {
+  try { const { data } = await supabase.from("students").select("student_code,enrollments").eq("student_code", no).maybeSingle(); return data?.student_code === no && (data.enrollments || []).some((e) => e.courseId === w.courseId && e.status !== "awaiting-code"); } catch { return false; }
+}
 export const isOver = (c, now = Date.now()) => !!c?.session?.closeAt && now > new Date(c.session.closeAt).getTime();
 const keyFor = (session, no) => `${session}.${bare(no).toLowerCase()}@attendance.fjroom.com`;
 export async function markPresent(linkId, session, no) {
@@ -63,7 +68,7 @@ export function changeBook(seed, fn) {
   queue = job.catch(() => {}); return job;
 }
 export const freshBook = (cohort, course) => ({ id: bookId(cohort.id, course.id), kind: "attendance-book", active: false, cohortId: cohort.id, courseId: course.id, linkId: newLinkId(cohort.name, course.title), sessions: [], fixes: {}, closeAfter: 60 });
-export const publishLink = (book, { cohort, course, ids, wait = [], open }) => { const s = book.sessions.at(-1); return putRow({ id: book.linkId, kind: "attendance", active: !!open, showOnLanding: false, title: course.title, cohort: cohort.name, session: open && s ? { id: s.id, at: s.at, closeAt: s.windows.at(-1)?.to || null } : null, ids: open ? ids : [], wait: open ? wait : [] }); };
+export const publishLink = (book, { cohort, course, ids, wait = [], open }) => { const s = book.sessions.at(-1); return putRow({ id: book.linkId, kind: "attendance", active: !!open, showOnLanding: false, title: course.title, courseId: course.id, cohort: cohort.name, session: open && s ? { id: s.id, at: s.at, closeAt: s.windows.at(-1)?.to || null } : null, ids: open ? ids : [], wait: open ? wait : [] }); };
 
 const dayOf = (t) => new Date(t).toDateString();
 export const openWindow = (s, now = Date.now()) => { const w = s?.windows?.at(-1); return !!w && (!w.to || new Date(w.to).getTime() > now); };

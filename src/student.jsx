@@ -22,7 +22,7 @@ import { PaymentPage } from "./payment.jsx";
 import { TimedCheck } from "./timedcheck.jsx";
 import { GOLD_ON_DARK, HERO } from "./lib/theme.js";
 import { notifyAdminTaskSubmitted, notifyAdminQuickCheckSubmitted, notifyAdminAttemptsRequested, sendCommunityTaggedEmail } from "./lib/email.js";
-import { SectionHeader, NotifBell, ChatLayout, WelcomeTour, SidebarLink, LogoMark, Spine, TextArea, ProgressBar, ResourceDetail, Field, ChangePasswordCard, RichText, RichTextEditor, DashboardShell, TaskFileList } from "./components.jsx";
+import { SectionHeader, NotifBell, ChatLayout, WelcomeTour, SidebarLink, LogoMark, Spine, TextArea, ProgressBar, ResourceDetail, Field, ChangePasswordCard, RichText, RichTextEditor, DashboardShell, TaskFileList, SelectF } from "./components.jsx";
 
 // List markers (•, ‣, etc.) are sometimes present as literal characters
 // in the text itself, not just a CSS bullet -- left in, the speech engine
@@ -605,13 +605,13 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
     </DashboardShell>
   );
   return (
-    <DashboardShell sidebar={sidebar} maxWidth={1200}>
+    <DashboardShell page={`${tab}${openModuleId}${openTaskId}`} sidebar={sidebar} maxWidth={1200}>
         <div className="flex justify-end mb-4"><NotifBell items={notifItems} seen={notifSeen} onMarkSeen={onMarkSeen} cleared={notifCleared} onClear={onClearNotif} /></div>
 
         {tab === "path" && openModuleId === null && (
           <>
-            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{sent(course.title)}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "All modules complete." : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
-            <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Done" : "Continue"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>
+            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{sent(course.title)}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{!course.modules.length ? "Lessons are being added." : enrollment.completedModuleIds.length >= course.modules.length ? "All modules complete." : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
+            {course.modules.length > 0 && <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Done" : "Continue"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>}
             <div className="card rounded-2xl p-8"><div className="f-label text-[12px] mb-6" style={{ color: "var(--mut)" }}>Your path</div><Spine course={course} enrollment={enrollment} onOpen={(id) => setOpenModuleId(id)} /></div>
           </>
         )}
@@ -874,7 +874,7 @@ function StudentIdTab({ course, cohort, student, setStudents, template }) {
   const cacheKey = template ? JSON.stringify([template.file.dataUrl, template.photoBox, template.namePos, template.idPos, template.programmePos, template.cohortPos, template.fontSizePct, student.photo?.dataUrl, student.name, student.studentId, course.title, cohort?.name]) : null;
   const [finalUrl, setFinalUrl] = useState(() => (cacheKey && idCardCache.get(cacheKey)) || null);
   const [error, setError] = useState("");
-  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoUploading, setPhotoUploading] = useState(false); const [again, setAgain] = useState(0);
   // Uploads to real Storage and saves a real URL, same fix as every other
   // upload in the app (course images, slide decks, rich-text images) --
   // a phone photo straight off the camera can be several MB, and this used
@@ -910,9 +910,9 @@ function StudentIdTab({ course, cohort, student, setStudents, template }) {
       if (cancelled) { URL.revokeObjectURL(url); return; }
       idCardCache.set(cacheKey, url);
       setFinalUrl(url);
-    }).catch((e) => { console.error("renderIdCard failed", e); setError("Couldn't build your ID card preview — try a different photo."); });
+    }).catch((e) => { console.error("renderIdCard failed", e); if (!cancelled) { setFinalUrl(null); setError("Your card didn't finish loading. Check your internet and try again. If it still happens, change the photo."); } });
     return () => { cancelled = true; };
-  }, [cacheKey]);
+  }, [cacheKey, again]);
 
   if (!template) {
     return (
@@ -928,10 +928,10 @@ function StudentIdTab({ course, cohort, student, setStudents, template }) {
         <img src={finalUrl || template.file.dataUrl} alt="" style={{ display: "block", width: "100%" }} />
       </div>
       {!student.photo && <div className="text-[13px] mb-4 text-center" style={{ color: "var(--mut2)" }}>Add a photo below to finish your card.</div>}
-      {error && <div className="text-[13px] mb-4 text-center" style={{ color: "var(--bad)" }}>{error}</div>}
+      {error && <div className="text-[14px] mb-4 text-center" role="alert" style={{ color: "var(--bad)" }}>{error} {!finalUrl && <button onClick={() => { setError(""); setAgain((n) => n + 1); }} className="underline underline-offset-4 px-2" style={{ minHeight: 44, fontWeight: 600 }}>Try again</button>}</div>}
       <div className="flex items-center gap-3 flex-wrap justify-center">
         <label className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600, cursor: photoUploading ? "default" : "pointer", opacity: photoUploading ? 0.7 : 1 }}>{photoUploading ? "Uploading…" : student.photo ? "Change photo" : "Upload your photo"}<input type="file" accept="image/*" onChange={onPhotoPick} style={{ display: "none" }} disabled={photoUploading} /></label>
-        <a href={finalUrl || "#"} download={`${student.name} - FJ Room ID.png`} className="btn-primary rounded-full px-6 py-2.5 text-[14px]" style={{ opacity: finalUrl && student.photo ? 1 : 0.5, pointerEvents: finalUrl && student.photo ? "auto" : "none" }}>{finalUrl ? "Download ID card" : "Preparing…"}</a>
+        <a href={finalUrl || "#"} download={`${student.name} - FJ Room ID.png`} className="btn-primary rounded-full px-6 py-2.5 text-[14px]" style={{ opacity: finalUrl && student.photo ? 1 : 0.5, pointerEvents: finalUrl && student.photo ? "auto" : "none" }}>{finalUrl || error ? "Download ID card" : "Preparing…"}</a>
       </div>
     </div>
   );
@@ -1197,7 +1197,7 @@ export function CommunityPost({ post, onLike, onComment }) {
 const MAX_COURSES_PER_COHORT = 2;
 export function MyCourses({ student, setStudents, courses, cohorts, applicants, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onExit, onViewSite, onApplyMore, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, onSwitchToTeamAdmin, onApplicantPaid, onLearned }) {
   const [payForId, setPayForId] = useState(null);
-  const [tab, setTab] = useState("courses"); // "courses" | "explore" | "profile"
+  const [tab, setTab] = useState("courses"); // "courses" | "studentId" | "explore" | "profile"
   const [openEnrollmentId, setOpenEnrollmentId] = useState(null);
   const [openAt, setOpenAt] = useState({}); // which tab or lesson to land on when a course opens
   const [redeemEnrollmentId, setRedeemEnrollmentId] = useState(null);
@@ -1213,6 +1213,10 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   const cohortFor = (c) => likelyCohort(cohorts, [c.id]);
   const atCapFor = (c) => { const co = cohortFor(c); return student.enrollments.filter((e) => enrolCohort(student, e) === co?.id).length + pendingApplications.filter((a) => cohortFor({ id: a.courseId })?.id === co?.id).length >= MAX_COURSES_PER_COHORT; };
   const explore = courses.filter((c) => c.status === "live" && cohortFor(c) && !student.enrollments.some((e) => e.courseId === c.id) && !pendingApplications.some((a) => a.courseId === c.id));
+
+  // The ID card is here in the main menu too, so nobody has to open a course to find it.
+  const idCourses = student.enrollments.filter((e) => e.status !== "awaiting-code" && !(e.restrictedTabs || []).includes("studentId")).map((e) => ({ e, c: courses.find((c) => c.id === e.courseId) })).filter((x) => x.c);
+  const [idFor, setIdFor] = useState(null); const idShown = idCourses.find((x) => x.e.id === idFor) || idCourses.at(-1);
 
   function dismissTour() { setShowTour(false); setStudents((prev) => prev.map((s) => s.id === student.id ? { ...s, seenTour: true } : s)); }
   function confirmRedeem() {
@@ -1238,6 +1242,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
       <div className="flex items-center justify-between mb-8 px-2"><LogoMark height={40} /><button onClick={onExit} title="Sign out"><LogOut size={17} color="var(--mut2)" /></button></div>
       <div className="flex flex-col gap-1 flex-1">
         <div data-tour="nav-courses"><SidebarLink icon={BookOpen} label="My courses" active={tab === "courses"} onClick={() => setTab("courses")} /></div>
+        {idCourses.length > 0 && <SidebarLink icon={IdCardIcon} label="Student ID" active={tab === "studentId"} onClick={() => setTab("studentId")} />}
         <div data-tour="nav-explore"><SidebarLink icon={Compass} label="Explore More Courses" active={tab === "explore"} onClick={() => setTab("explore")} /></div>
         <div data-tour="nav-profile"><SidebarLink icon={UserCircle} label="Profile" active={tab === "profile"} onClick={() => setTab("profile")} /></div>
       </div>
@@ -1249,7 +1254,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   return (
     <>
       {showTour && <WelcomeTour onDone={dismissTour} />}
-      <DashboardShell sidebar={sidebar} maxWidth={1080}>
+      <DashboardShell page={tab} sidebar={sidebar} maxWidth={1080}>
         <div className="flex justify-end mb-4" data-tour="notif-bell"><NotifBell items={notifItems} seen={notifSeen} onMarkSeen={onMarkSeen} cleared={notifCleared} onClear={onClearNotif} /></div>
         {tab === "courses" && <StudentHome student={student} courses={courses} cohorts={cohorts} tasks={tasks} onRedeem={setRedeemEnrollmentId} onOpen={(id, go) => { setOpenAt(go || {}); setOpenEnrollmentId(id); window.scrollTo(0, 0); }} banner={<div className="mt-5">
             {pendingApplications.filter((a) => a.status === "reviewed" || a.status === "receipt").map((a) => (
@@ -1289,6 +1294,9 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
             </div>
           </>
         )}
+        {tab === "studentId" && idShown && <><SectionHeader title="Student ID" />
+          {idCourses.length > 1 && <div className="max-w-[460px] mx-auto mb-5"><SelectF label="Which course?" value={idShown.e.id} onChange={(e) => setIdFor(e.target.value)} options={idCourses.map((x) => ({ value: x.e.id, label: x.c.title }))} /></div>}
+          <StudentIdTab key={idShown.e.id} course={idShown.c} cohort={cohorts?.find((c) => c.id === enrolCohort(student, idShown.e))} student={student} setStudents={setStudents} template={brand?.idCardTemplate} /></>}
         {tab === "profile" && <ProfilePage student={student} setStudents={setStudents} cohort={{ name: cohortNames(cohorts, student) }} />}
       </DashboardShell>
     </>
