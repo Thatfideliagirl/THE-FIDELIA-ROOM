@@ -35,7 +35,7 @@ const keyFor = (session, no) => `${session}.${bare(no).toLowerCase()}@attendance
 export async function markPresent(linkId, session, no) {
   for (let i = 0; ; i++) {
     const { data, error } = await supabase.rpc("submit_waitlist", { p_waitlist_id: linkId, p_name: no, p_email: keyFor(session, no), p_answers: { kind: "attendance", session, no } });
-    if (!error) return data?.ok ? { ok: true, already: !!data.already } : { ok: false, closed: data?.reason === "closed" };
+    if (!error) return data?.ok ? { ok: true, already: !!data.already, retried: i > 0 } : { ok: false, closed: data?.reason === "closed" };
     if (i >= 2) { console.error("attendance", error); return { ok: false }; } // marking twice is harmless, so a dropped connection is simply tried again
     await new Promise((r) => setTimeout(r, 900 * (i + 1)));
   }
