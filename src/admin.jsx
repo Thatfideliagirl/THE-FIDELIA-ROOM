@@ -1,7 +1,8 @@
 import { TestimonialForms } from "./testimonialForms.jsx";
 import { Found, SearchBox, finds } from "./search.jsx";
 import { CodeTag, acceptedAgo, acceptedAt, codeNotUsed, reminderText } from "./codeTag.jsx";
-import { cohortIdsOf, cohortName, cohortNames, courseCohort, enrolCohort, inCohort, likelyCohort, moveCourses } from "./lib/cohort.js";
+import { ALL, StudentFilter } from "./studentFilter.jsx";
+import { learningIn, waitingIn, cohortIdsOf, cohortName, cohortNames, courseCohort, enrolCohort, inCohort, likelyCohort, moveCourses } from "./lib/cohort.js";
 import { DownloadButton, WhatsAppButton } from "./download.jsx";
 import { applicantPhone, showPhone, studentPhone } from "./lib/phone.js";
 import { sent } from "./lib/words.js";
@@ -429,7 +430,7 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
           <span className="min-w-0"><span className="block text-[16px]" style={{ fontWeight: 600 }}>{activeFolder.label} <span style={{ color: "var(--mut)", fontWeight: 500 }}>({activeFolder.list.length})</span></span><span className="block text-[13px]" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{courseFilter === "all" ? "All courses" : course(courseFilter)?.title}</span></span>
           <ChevronDown size={18} color="var(--mut)" style={{ flexShrink: 0, transform: picking ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
         </button>}
-        <div className="flex items-center gap-2 flex-wrap">{openList.length > 0 && <button onClick={() => { setSelecting((v) => !v); setSelected(new Set()); }} className="btn-soft rounded-lg px-5 text-[14px]" style={{ minHeight: 46, fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button>}
+        <div className="flex items-center gap-2 flex-wrap">{openList.length + closedList.length > 0 && <button onClick={() => { setSelecting((v) => !v); setSelected(new Set()); }} className="btn-soft rounded-lg px-5 text-[14px]" style={{ minHeight: 46, fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button>}
         <DownloadButton title="Download applicants" file="applicants" columns={applicantColumns} presets={applicantPresets} scopes={[...(searching ? [{ label: "Search results", rows: found }] : []), ...(selected.size ? [{ label: "People I selected", rows: applicants.filter((a) => selected.has(a.id)) }] : []), { label: activeFolder.label, rows: activeFolder.list }, ...(unusedList.length ? [{ label: "Code not used", rows: unusedList }] : []), { label: courseFilter === "all" ? "All applicants" : `All for ${course(courseFilter)?.title}`, rows: inCourse }]} />
         </div>
       </div>
@@ -444,10 +445,10 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
         </div>
       )}
       {dialogs}
-      {selecting && openList.length > 0 && (
+      {selecting && openList.length + closedList.length > 0 && (
         <div className="modal-in rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
           <span style={{ fontWeight: 600 }}>{selected.size > 0 ? `${selected.size} selected` : "Choose people below"}</span>
-          <button onClick={() => setSelected(new Set(openList.map((a) => a.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Select everyone here</button>
+          <button onClick={() => setSelected(new Set([...openList, ...closedList].map((a) => a.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Select everyone here</button>
           {canCoupon && [["With a working coupon", (a) => !!couponInfoOf(a)?.valid], ["Without a coupon", (a) => !couponInfoOf(a)?.valid]].map(([label, test]) => { const l = openList.filter((a) => a.status === "pending" && test(a)); return l.length > 0 && <button key={label} onClick={() => setSelected(new Set(l.map((a) => a.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>{label} ({l.length})</button>; })}
           {selected.size > 0 && <><EmailMany people={applicants.filter((a) => selected.has(a.id))} />{selectedPeople().length > 0 && <button onClick={() => { const l = selectedPeople(); setMailer({ people: l, start: l.every((a) => a.status !== "pending") ? "code" : l.some((a) => couponInfoOf(a)?.valid) ? "coupon" : "payment" }); }} className="btn-primary rounded-lg px-4 text-[14px]" style={{ minHeight: 44 }}>Send an email to {selectedPeople().length}</button>}<button onClick={() => setSelected(new Set())} className="px-2 text-[13px]" style={{ color: "var(--mut)", minHeight: 40 }}>Clear</button></>}
         </div>
@@ -476,10 +477,12 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
           <span style={{ color: "var(--bad)" }}><strong>{unusedList.length} accepted {unusedList.length === 1 ? "person hasn't" : "people haven't"} used their access code yet.</strong> They are marked in red below.</span>
           <button onClick={() => showQueue(unusedList.map((a) => codeItem(a, enrolmentOf(a).code)))} className="btn-primary rounded-lg px-4 text-[14px]" style={{ minHeight: 44 }}>Write their access code {unusedList.length === 1 ? "email" : "emails"}</button>
         </div>)}
-      {!searching && activeFolder.key === "decided" && resolved.length > 0 && <div className="flex gap-2 flex-wrap mb-4" role="group" aria-label="Show">{[["all", "Everyone", resolved], ["unused", "Code not used", unusedList], ["used", "Code used", resolved.filter((a) => codeState(a) === "used")], ["declined", "Declined", resolved.filter((a) => a.status === "declined")]].filter(([k, , l]) => k === "all" || l.length > 0).map(([k, t, l]) => <button key={k} aria-pressed={decidedShow === k} onClick={() => setDecidedView(k)} className="rounded-full px-4 text-[14px]" style={{ minHeight: 44, fontWeight: 500, background: decidedShow === k ? "var(--fill)" : "var(--tint)", color: decidedShow === k ? "#FAF6EC" : "var(--ink2)" }}>{t} ({l.length})</button>)}</div>}
+      {!searching && activeFolder.key === "decided" && resolved.length > 0 && <div className="flex gap-2 flex-wrap mb-4" role="group" aria-label="Show">{[["all", "Everyone", resolved], ["unused", "Code not used", unusedList], ["used", "Code used", resolved.filter((a) => codeState(a) === "used")], ["declined", "Declined", resolved.filter((a) => a.status === "declined")]].filter(([k, , l]) => k === "all" || l.length > 0).map(([k, t, l]) => <button key={k} aria-pressed={decidedShow === k} onClick={() => { setDecidedView(k); setSelected(new Set()); }} className="rounded-full px-4 text-[14px]" style={{ minHeight: 44, fontWeight: 500, background: decidedShow === k ? "var(--fill)" : "var(--tint)", color: decidedShow === k ? "#FAF6EC" : "var(--ink2)" }}>{t} ({l.length})</button>)}</div>}
       {!searching && activeFolder.key === "decided" && resolved.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>{activeFolder.empty}</div>}
       {closedList.length > 0 && <div className="flex flex-col gap-2">{closedList.map((a) => { const st = codeState(a), e = enrolmentOf(a), title = course(a.courseId)?.title || "your course"; return (
-        <div key={a.id} className="flex items-center justify-between gap-x-4 gap-y-2 flex-wrap px-5 py-3 rounded-xl text-[14px]" style={{ background: st === "unused" ? "var(--card)" : "var(--tint)", border: `1.5px solid ${st === "unused" ? "var(--bad)" : "transparent"}` }}>
+        <div key={a.id} className="flex items-center gap-3">
+        {selecting && <input type="checkbox" aria-label={`Tick ${String(a.name).trim()}`} checked={selected.has(a.id)} onChange={() => toggleSel(a.id)} style={{ width: 20, height: 20, flexShrink: 0 }} />}
+        <div className="flex items-center justify-between gap-x-4 gap-y-2 flex-wrap px-5 py-3 rounded-xl text-[14px]" style={{ flex: 1, minWidth: 0, background: st === "unused" ? "var(--card)" : "var(--tint)", border: `1.5px solid ${st === "unused" ? "var(--bad)" : "transparent"}` }}>
           <div className="min-w-0" style={{ flex: "1 1 230px" }}>
             <div className="flex items-center gap-2 flex-wrap"><span className="text-[15px]" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{String(a.name).trim()}</span>{(st === "used" || st === "unused") && <CodeTag used={st === "used"} />}{a.status === "declined" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Declined</span>}{st === "gone" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Accepted, but not in Students any more</span>}{st === "earlier" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Earlier application</span>}{a.couponCode && <span className="text-[13px] px-3 py-1 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Coupon {a.couponCode} · {a.discountPercent}% off</span>}</div>
             <div className="text-[14px] mt-0.5" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{a.email}</div>
@@ -494,6 +497,7 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
               <button aria-label={`Delete ${String(a.name).trim()}'s application`} onClick={() => setConfirmDeleteId(a.id)} style={{ width: 44, height: 44, display: "grid", placeItems: "center" }}><Trash2 size={16} color="var(--bad)" /></button>
             )}
           </div>
+        </div>
         </div>
       ); })}</div>}
     </>
@@ -560,12 +564,12 @@ export function CohortsTab({ cohorts, setCohorts, courses, students, setStudents
       )}
       <div className="flex flex-col gap-4">{!searching && cohorts.map((co) => {
         const members = students.flatMap((s) => s.enrollments.length === 0 && s.cohortId === co.id ? [{ s, e: null }] : s.enrollments.filter((e) => enrolCohort(s, e) === co.id).map((e) => ({ s, e })));
-        const people = new Set(members.map((m) => m.s.id)).size;
+        const joined = members.filter((m) => !codeNotUsed(m.e)), waiting = members.filter((m) => codeNotUsed(m.e)); const people = new Set(joined.map((m) => m.s.id)).size;
         const isEditing = editingId === co.id;
         return (
           <div key={co.id} className="card rounded-2xl p-6">
             <button className="w-full flex items-center justify-between" onClick={() => setOpenId(openId === co.id ? null : co.id)}>
-              <div className="text-left"><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{co.name}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{people} {people === 1 ? "student" : "students"} · {co.courseIds.length} {co.courseIds.length === 1 ? "course" : "courses"} · {co.startDate} to {co.endDate}</div></div>
+              <div className="text-left"><div className="f-display text-[19px]" style={{ fontWeight: 600 }}>{co.name}</div><div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{people} {people === 1 ? "student" : "students"}{waiting.length > 0 ? ` and ${waiting.length} who ${waiting.length === 1 ? "hasn't" : "haven't"} used their code` : ""} · {co.courseIds.length} {co.courseIds.length === 1 ? "course" : "courses"} · {co.startDate} to {co.endDate}</div></div>
               <div className="flex items-center gap-3"><span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sent(co.status)}</span><ChevronDown size={18} color="var(--mut2)" style={{ transform: openId === co.id ? "rotate(180deg)" : "none" }} /></div>
             </button>
             {openId === co.id && !isEditing && (
@@ -573,7 +577,8 @@ export function CohortsTab({ cohorts, setCohorts, courses, students, setStudents
                 <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Courses — click to lock/unlock lectures</div>
                 <div className="flex flex-wrap gap-2 mb-6">{co.courseIds.map((cid) => { const unlocked = (co.unlockedCourseIds || []).includes(cid); return <button key={cid} onClick={() => toggleUnlock(co.id, cid)} className="f-label text-[11px] px-3 py-1.5 rounded-full flex items-center gap-1.5" style={{ background: unlocked ? "var(--fill)" : "var(--tint)", color: unlocked ? "#FAF6EC" : "var(--mut)" }}>{unlocked ? <Eye size={11} /> : <Lock size={11} />} {courses.find((c) => c.id === cid)?.title}</button>; })}</div>
                 <div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Who is in {co.name}</div>
-                <div className="flex flex-col gap-2 mb-4">{members.map(({ s, e }) => memberRow(s, e, false))}{members.length === 0 && <div className="text-[13px]" style={{ color: "var(--mut2)" }}>No members yet.</div>}</div>
+                <div className="flex flex-col gap-2 mb-4">{joined.map(({ s, e }) => memberRow(s, e, false))}{joined.length === 0 && <div className="text-[13px]" style={{ color: "var(--mut2)" }}>{waiting.length ? "Nobody has used their access code yet." : "No members yet."}</div>}</div>
+                {waiting.length > 0 && <><div className="f-label text-[11px] mb-3 mt-6" style={{ color: "var(--mut)" }}>Accepted, but code not used</div><div className="flex flex-col gap-2 mb-4">{waiting.map(({ s, e }) => memberRow(s, e, false))}</div></>}
                 <div className="flex items-center gap-4"><button onClick={() => startEdit(co)} className="text-[12px] accent-text flex items-center gap-1.5" style={{ fontWeight: 600 }}><Pencil size={12} /> Edit cohort</button><button onClick={() => remove(co.id)} className="text-[12px]" style={{ color: "var(--bad)" }}>Delete cohort</button></div>
               </div>
             )}
@@ -1653,10 +1658,7 @@ export function StudentDetail({ phone, student, applicant, setStudents, courses,
 }
 export function StudentsTab({ startSelected = null, students, setStudents, onRemove, applicants, courses, cohorts, tasks }) {
   const [selected, setSelected] = useState(startSelected);
-  const [cohortFilter, setCohortFilter] = useState("all");
-  const [graduatedOnly, setGraduatedOnly] = useState(false); const [unusedOnly, setUnusedOnly] = useState(false);
-  // In one cohort, only that cohort's course counts.
-  const waitingOn = (s) => s.enrollments.filter((e) => codeNotUsed(e) && (cohortFilter === "all" || enrolCohort(s, e) === cohortFilter));
+  const [scope, setScope] = useState(ALL); const { view, cohortId: cohortFilter, courseId: courseFilter } = scope;
   const [selecting, setSelecting] = useState(false);
   const [ticked, setTicked] = useState(() => new Set()); const [moving, setMoving] = useState(false); const [movedNote, setMovedNote] = useState("");
   const toggleTick = (id) => setTicked((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -1675,14 +1677,15 @@ export function StudentsTab({ startSelected = null, students, setStudents, onRem
   // same courseEligibility check the Gradebook and Certificates tab use
   // (100% course progress, a passing capstone, and not held back) -- one
   // shared definition of "graduated" everywhere it shows up.
-  function isGraduated(s) { return s.enrollments.some((e) => { const c = courses.find((x) => x.id === e.courseId); return c && courseEligibility(tasks, c, e, s.id).eligible; }); }
+  function isGraduated(s, co = "all", cr = "all") { return s.enrollments.some((e) => { if ((cr !== "all" && e.courseId !== cr) || (co !== "all" && enrolCohort(s, e) !== co)) return false; const c = courses.find((x) => x.id === e.courseId); return c && courseEligibility(tasks, c, e, s.id).eligible; }); }
+  // Only people who have used their access code are listed as students. Everyone else waits under "Code not used".
+  const peopleIn = ({ view: v, cohortId: co, courseId: cr }) => students.filter((s) => v === "unused" ? waitingIn(s, co, cr) : v === "graduated" ? isGraduated(s, co, cr) : learningIn(s, co, cr) || (!s.enrollments.length && cr === "all" && (co === "all" || s.cohortId === co)));
+  const coursesIn = (co) => co === "all" ? courses : courses.filter((c) => (cohorts.find((x) => x.id === co)?.courseIds || []).includes(c.id) || students.some((s) => inCohort(s, co, c.id)));
   const [find, setFind] = useState(""); const searching = !!find.trim();
   // Searching looks through every student, whatever cohort or filter is chosen.
-  const scopedStudents = searching ? students.filter((s) => finds(find, [s.name, s.email, s.studentId], studentPhone(s, applicants, courses))) : students
-    .filter((s) => cohortFilter === "all" || inCohort(s, cohortFilter))
-    .filter((s) => !graduatedOnly || isGraduated(s))
-    .filter((s) => !unusedOnly || waitingOn(s).length > 0);
-  const unusedCount = students.filter((s) => (cohortFilter === "all" || inCohort(s, cohortFilter)) && waitingOn(s).length > 0).length;
+  const scopedStudents = searching ? students.filter((s) => finds(find, [s.name, s.email, s.studentId], studentPhone(s, applicants, courses))) : peopleIn(scope);
+  const tickedHere = scopedStudents.filter((s) => ticked.has(s.id)); const waitingHere = view === "students" ? peopleIn({ ...scope, view: "unused" }).length : 0;
+  const place = [cohorts.find((c) => c.id === cohortFilter)?.name, titleOf(courseFilter)].filter(Boolean).join(", ");
   const selectedStudent = students.find((s) => s.id === selected);
   const selectedApplicant = selectedStudent ? applicants.filter((a) => a.email === selectedStudent.email).slice(-1)[0] : null;
   // A clean page swap -- not an inline panel the roster table stays
@@ -1690,21 +1693,18 @@ export function StudentsTab({ startSelected = null, students, setStudents, onRem
   if (selectedStudent) return <StudentDetail phone={studentPhone(selectedStudent, applicants, courses)} student={selectedStudent} applicant={selectedApplicant} setStudents={setStudents} courses={courses} cohorts={cohorts} tasks={tasks} onClose={() => setSelected(null)} onDelete={() => { onRemove(selectedStudent.id); setSelected(null); }} />;
   return (
     <>
-      <SectionHeader eyebrow="Roster" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><DownloadButton title="Download students" file="students" columns={studentColumns} presets={studentPresets} scopes={[...(ticked.size ? [{ label: "People I selected", rows: students.filter((s) => ticked.has(s.id)) }] : []), { label: searching ? "Search results" : cohortFilter === "all" && !graduatedOnly && !unusedOnly ? "All students" : "Shown now", rows: scopedStudents }, ...(!searching && cohortFilter === "all" && !graduatedOnly && !unusedOnly ? [] : [{ label: "All students", rows: students }])]} /></div>} />
+      <SectionHeader eyebrow="Roster" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><DownloadButton title="Download students" file="students" columns={studentColumns} presets={studentPresets} scopes={[...(tickedHere.length ? [{ label: "People I selected", rows: tickedHere }] : []), { label: searching ? "Search results" : "Shown now", rows: scopedStudents }, { label: "All students, code used or not", rows: students }]} /></div>} />
       <SearchBox className="mb-4" value={find} onChange={setFind} placeholder="Search a name or email" />
-      {searching ? <Found q={find} n={scopedStudents.length} what={["student", "students"]} where=" in all cohorts" /> : <div className="flex items-center gap-2 mb-6 flex-wrap">
-        <button onClick={() => setCohortFilter("all")} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === "all" ? "var(--fill)" : "var(--tint)", color: cohortFilter === "all" ? "#FAF6EC" : "var(--mut)" }}>All cohorts</button>
-        {cohorts.map((co) => <button key={co.id} onClick={() => setCohortFilter(co.id)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: cohortFilter === co.id ? "var(--fill)" : "var(--tint)", color: cohortFilter === co.id ? "#FAF6EC" : "var(--mut)" }}>{co.name}</button>)}
-        <button onClick={() => setGraduatedOnly((g) => !g)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: graduatedOnly ? "var(--fill)" : "var(--tint)", color: graduatedOnly ? "#FAF6EC" : "var(--mut)" }}>Graduated students</button>
-        {(unusedCount > 0 || unusedOnly) && <button aria-pressed={unusedOnly} onClick={() => setUnusedOnly((g) => !g)} className="f-label text-[11px] px-3.5 py-1.5 rounded-full" style={{ background: unusedOnly ? "var(--bad-fill)" : "var(--bad-bg)", color: unusedOnly ? "#fff" : "var(--bad)" }}>Code not used ({unusedCount})</button>}
-      </div>}
+      {searching ? <Found q={find} n={scopedStudents.length} what={["student", "students"]} where=" in all cohorts" /> : <>
+        <StudentFilter value={scope} onChange={(v) => { setScope(v); setTicked(new Set()); }} cohorts={cohorts} coursesIn={coursesIn} count={(v) => peopleIn(v).length} />
+        <p role="status" className="text-[15px] mb-4" style={{ color: "var(--mut)" }}>{scopedStudents.length} {view === "unused" ? `${scopedStudents.length === 1 ? "person hasn't" : "people haven't"} used their access code` : `${view === "graduated" ? "graduated " : ""}${scopedStudents.length === 1 ? "student" : "students"}`}{place ? ` in ${place}` : ""}.{waitingHere > 0 ? ` ${waitingHere} more ${waitingHere === 1 ? "hasn't" : "haven't"} used their access code, so ${waitingHere === 1 ? "they are" : "they are all"} under "Code not used".` : ""}</p></>}
       {movedNote && <div role="status" className="rounded-xl px-5 py-3 mb-4 text-[14px]" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>{movedNote}</div>}
-      {moving && <MoveDialog students={students.filter((s) => ticked.has(s.id))} from={cohortFilter} courses={courses} cohorts={cohorts} setStudents={setStudents} onClose={() => setMoving(false)} onDone={(n, name) => { setMovedNote(`Moved ${n} ${n === 1 ? "person" : "people"} to ${name}.`); setTicked(new Set()); setSelecting(false); }} />}
+      {moving && <MoveDialog students={tickedHere} from={cohortFilter} courses={courses} cohorts={cohorts} setStudents={setStudents} onClose={() => setMoving(false)} onDone={(n, name) => { setMovedNote(`Moved ${n} ${n === 1 ? "person" : "people"} to ${name}.`); setTicked(new Set()); setSelecting(false); }} />}
       {selecting && scopedStudents.length > 0 && <div className="modal-in rounded-xl px-4 py-3 mb-4 flex items-center gap-3 flex-wrap text-[13.5px]" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
-        <span style={{ fontWeight: 600 }}>{scopedStudents.some((s) => ticked.has(s.id)) ? `${scopedStudents.filter((s) => ticked.has(s.id)).length} selected` : "Choose students below"}</span>
+        <span style={{ fontWeight: 600 }}>{tickedHere.length ? `${tickedHere.length} selected` : "Choose students below"}</span>
         <button onClick={() => setTicked(new Set(scopedStudents.map((s) => s.id)))} className="btn-soft rounded-lg px-4 text-[13px]" style={{ minHeight: 40 }}>Select everyone here</button>
-        {scopedStudents.some((s) => ticked.has(s.id)) && <button onClick={() => setMoving(true)} className="btn-primary rounded-lg px-4 text-[14px]" style={{ minHeight: 44 }}>Move to a cohort</button>}
-        <EmailMany people={scopedStudents.filter((s) => ticked.has(s.id))} />
+        {tickedHere.length > 0 && <button onClick={() => setMoving(true)} className="btn-primary rounded-lg px-4 text-[14px]" style={{ minHeight: 44 }}>Move to a cohort</button>}
+        <EmailMany people={tickedHere} />
         {ticked.size > 0 && <button onClick={() => setTicked(new Set())} className="px-2 text-[13px]" style={{ color: "var(--mut)", minHeight: 40 }}>Clear</button>}
       </div>}
       <div className="card rounded-2xl overflow-hidden">
@@ -2982,7 +2982,7 @@ export function GradebookTab({ students, courses, cohorts, tasks }) {
   // Same courseEligibility the Certificates tab uses -- so a student held
   // back there (certificateHeld) never shows as eligible here either; the
   // two screens always agree on who's actually cleared to get a certificate.
-  const rows = scopedStudents.filter((s) => finds(find, [s.name, s.email, s.studentId])).flatMap((s) => s.enrollments.filter((e) => (courseFilter === "all" || e.courseId === courseFilter) && (cohortFilter === "all" || enrolCohort(s, e) === cohortFilter)).map((e) => {
+  const rows = scopedStudents.filter((s) => finds(find, [s.name, s.email, s.studentId])).flatMap((s) => s.enrollments.filter((e) => !codeNotUsed(e) && (courseFilter === "all" || e.courseId === courseFilter) && (cohortFilter === "all" || enrolCohort(s, e) === cohortFilter)).map((e) => {
     const c = courses.find((x) => x.id === e.courseId);
     const elig = c ? courseEligibility(tasks, c, e, s.id) : { eligible: false, coursePct: 0, capstone: capstoneStatus(tasks, e.courseId, s.id) };
     return { email: s.email, studentId: s.studentId, cohort: cohortName(cohorts, enrolCohort(s, e)), score: (() => { const v = tasks.filter((t) => t.courseId === e.courseId).map((t) => t.submissions?.[s.id]).filter((x) => x && x.score != null).map((x) => Number(x.score)); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : ""; })(), student: s.name, course: c?.title, coursePct: elig.coursePct, capstone: elig.capstone, eligible: elig.eligible };
@@ -3011,7 +3011,7 @@ export function GradebookTab({ students, courses, cohorts, tasks }) {
             {rows.map((r, i) => <div key={i} className="grid grid-cols-5 px-6 py-4 items-center text-[14px]" style={{ borderTop: "1px solid var(--tint)" }}><div style={{ fontWeight: 600 }}>{r.student}</div><div>{r.course}</div><div>{r.coursePct}%</div><div>{r.capstone.label}</div><div>{r.eligible ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Eligible</span> : <span className="f-code text-[10px] px-2.5 py-1 rounded-full" style={{ background: "var(--bad-bg)", color: "var(--bad)", fontWeight: 600 }}>Ineligible</span>}</div></div>)}
           </div>
         </div>
-        {rows.length === 0 && <div className="px-6 py-8 text-[13px]" style={{ color: "var(--mut2)" }}>{find.trim() ? `Nobody found for "${find.trim()}".` : "No enrollments in this cohort yet."}</div>}
+        {rows.length === 0 && <div className="px-6 py-8 text-[13px]" style={{ color: "var(--mut2)" }}>{find.trim() ? `Nobody found for "${find.trim()}".` : "Nobody here has used their access code yet."}</div>}
       </div>
     </>
   );

@@ -12,6 +12,11 @@ export function inCohort(student, cohortId, courseId = "all") {
   if (!courseId || courseId === "all") return cohortIdsOf(student).includes(cohortId);
   return (student?.enrollments || []).some((e) => e.courseId === courseId && enrolCohort(student, e) === cohortId);
 }
+// Someone who was accepted but hasn't used their access code is only waiting. They become a student in the
+// lists, the gradebook and the attendance sheet once the code is used.
+const taking = (student, cohortId, courseId, waiting) => (student?.enrollments || []).some((e) => (e.status === "awaiting-code") === waiting && (courseId === "all" || e.courseId === courseId) && (cohortId === "all" || enrolCohort(student, e) === cohortId));
+export const learningIn = (student, cohortId = "all", courseId = "all") => taking(student, cohortId, courseId, false);
+export const waitingIn = (student, cohortId = "all", courseId = "all") => taking(student, cohortId, courseId, true);
 export const cohortName = (cohorts, id) => (cohorts || []).find((c) => c.id === id)?.name || "";
 export const cohortNames = (cohorts, student) => cohortIdsOf(student).map((id) => cohortName(cohorts, id)).filter(Boolean).join(", ");
 // Moves chosen courses to another cohort. Every other course first gets its own cohort written

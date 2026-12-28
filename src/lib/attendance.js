@@ -2,7 +2,10 @@ import { supabase } from "./supabaseClient.js";
 
 // Attendance lives in the same private "forms" store as waitlists and testimonials (so no database change):
 //  - the LINK row (kind "attendance") is what a student's phone reads, and only while attendance is open.
-//    It holds the course, the cohort, today's class and the student numbers. Never names.
+//    It holds the course, the cohort, today's class and the student numbers. Never names. `wait` are the
+//    numbers of people who haven't used their access code: their marks are kept, and count once they do.
+//    `wait` are the numbers of people who haven't used their access code: they can mark, and their
+//    marks are kept, but their names join the sheet only after the code is used.
 //  - the BOOK row (kind "attendance-book") is always private to Fidelia: every class date and her own corrections.
 //  - each student who marks is one entry on the link row, one per class.
 export const LINK_PREFIX = "class--";
@@ -60,7 +63,7 @@ export function changeBook(seed, fn) {
   queue = job.catch(() => {}); return job;
 }
 export const freshBook = (cohort, course) => ({ id: bookId(cohort.id, course.id), kind: "attendance-book", active: false, cohortId: cohort.id, courseId: course.id, linkId: newLinkId(cohort.name, course.title), sessions: [], fixes: {}, closeAfter: 60 });
-export const publishLink = (book, { cohort, course, ids, open }) => { const s = book.sessions.at(-1); return putRow({ id: book.linkId, kind: "attendance", active: !!open, showOnLanding: false, title: course.title, cohort: cohort.name, session: open && s ? { id: s.id, at: s.at, closeAt: s.windows.at(-1)?.to || null } : null, ids: open ? ids : [] }); };
+export const publishLink = (book, { cohort, course, ids, wait = [], open }) => { const s = book.sessions.at(-1); return putRow({ id: book.linkId, kind: "attendance", active: !!open, showOnLanding: false, title: course.title, cohort: cohort.name, session: open && s ? { id: s.id, at: s.at, closeAt: s.windows.at(-1)?.to || null } : null, ids: open ? ids : [], wait: open ? wait : [] }); };
 
 const dayOf = (t) => new Date(t).toDateString();
 export const openWindow = (s, now = Date.now()) => { const w = s?.windows?.at(-1); return !!w && (!w.to || new Date(w.to).getTime() > now); };
