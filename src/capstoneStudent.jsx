@@ -65,18 +65,18 @@ export default function CapstonePage({ info, student, course, taskStore, onBack,
   const title = { passed: `You passed with ${cap.pct}%`, back: "Your capstone was sent back", low: `You scored ${cap.pct}%`, in: just ? "You've handed it in. Well done." : "Your capstone is with Fidelia", open: "One step left: your capstone", lock: "Your capstone", shut: "Your capstone" }[step];
   const top = { passed: cert === "ready" ? "Your certificate is ready." : cert === "wait" ? "Your certificate is being prepared. Check back soon." : `Finish your last ${left === 1 ? "module" : `${left} modules`} and your certificate opens.`, back: "Fidelia has left you notes below. Fix those parts and hand them in again. Everything already approved stays approved.", low: `You need ${PASS}% to pass. Fidelia will tell you what to improve.`, in: "Fidelia has been told. You'll get an email and a notification when it has been scored.", open: `Pass this with ${PASS}% or more and your certificate opens. ${when(due)}`, shut: "You can read it here, but handing in is closed for now. Message Fidelia if you still need to hand it in.", lock: `This opens when you finish ${left === 1 ? "your last module" : `your last ${left} modules`}. ${when(due)}` }[step];
   return (
-    <div className="cap" style={{ maxWidth: 760 }}>
+    <div className="cap cap-page">
       <button onClick={onBack} className="cap-l inline-flex items-center gap-1.5" style={{ textDecoration: "none" }}><ArrowLeft size={16} /> Back to your path</button>
       <h1 ref={head} tabIndex={-1} className="f-display text-[32px] mt-2" style={{ fontWeight: 500, lineHeight: 1.15, outline: "none" }}>{title}</h1>
-      <p className="mt-2 text-[17px]" style={{ color: "var(--ink2)", maxWidth: "62ch" }}>{top}</p>
+      <p className="mt-2 text-[17px]" style={{ color: "var(--ink2)", textWrap: "pretty" }}>{top}</p>
       {step === "passed" && onCertificate && <button className="cap-b mt-5" onClick={onCertificate}><Award size={18} /> Go to my certificate</button>}
       {sub?.comment && !["in"].includes(step) && <div className="cap-note mt-5"><strong style={{ fontWeight: 500 }}>Fidelia said:</strong> {sub.comment}</div>}
       {step !== "lock" && <form onSubmit={handIn} noValidate>
         {partsOf(task).map((p, n) => <section className="sec" key={p.id || "first"}>
-          <h2>{p.title}</h2>
-          {p.description && <RichText html={p.description} className="rich-content text-[16px]" style={{ color: "var(--ink2)", overflowWrap: "anywhere" }} />}
+          <div className="cap-read"><h2>{p.title}</h2>
+          {p.description && <RichText html={p.description} className="rich-content text-[17px]" style={{ color: "var(--ink)", lineHeight: 1.7, overflowWrap: "anywhere" }} />}
           {p.files?.length > 0 && <div className="grid gap-2"><div className="lab">Files you need</div><TaskFileList files={p.files} /></div>}
-          {n === 0 && task.tools && <p className="hint">Tools: {task.tools}</p>}
+          {n === 0 && task.tools && <p className="hint">Tools: {task.tools}</p>}</div>
           {p.links.length > 0 && <div className="grid gap-4"><div><div className="lab">{sub ? "What you handed in" : asking ? "Hand in these links" : "Links to hand in"}</div>{!sub && asking && n === partsOf(task).findIndex((x) => x.links.length) && <p className="hint">Before you paste each one, make sure anyone with the link can view it.</p>}</div>
             {p.links.map((r) => { const i = r.i, g = sub?.linkGrades?.[i], v = val.l[i] || "", good = okay(r, url(i)), kind = LINK_TYPES.find((t) => t.key === r.type) || LINK_TYPES.at(-1);
               if (g?.late || (step === "passed" && !sub?.links?.[i])) return null;

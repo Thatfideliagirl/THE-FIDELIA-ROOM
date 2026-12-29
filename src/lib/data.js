@@ -180,6 +180,8 @@ export const FONT_STYLE = `
   .rich-content > *:first-child { margin-top:0; }
   .rich-content .rt-figure { margin:16px 0; }
   .rich-content .rt-figure img { max-width:100%; max-height:420px; border-radius:10px; display:block; }
+  .rich-content .rt-figure[style*="text-align: center"], .rich-content .rt-figure[style*="text-align: center"] img { margin-left:auto; margin-right:auto; }
+  .rich-content .rt-figure[style*="text-align: right"], .rich-content .rt-figure[style*="text-align: right"] img { margin-left:auto; }
   .rich-content .rt-figure figcaption { font-size:13px; color:var(--mut); margin-top:6px; }
   /* inside the app: clean white, with the dark side menu */
   .app-ui { --page:#FFFFFF; background:var(--page); color:var(--ink); transition:background .2s ease,color .2s ease; }

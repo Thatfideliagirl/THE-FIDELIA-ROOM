@@ -11,7 +11,7 @@ import {
   ChevronDown, Sparkles, Plus, Check, Send, X, Heart, MessageSquare,
   FileText, Download, GraduationCap, Mail, Phone, Award,
   UserCircle, FolderPlus, Folder, UploadCloud, ClipboardCheck, HelpCircle as HelpIcon,
-  Clock, Trash2, Eye, EyeOff, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Menu, Moon, Sun,
+  Clock, Trash2, Eye, EyeOff, AlignLeft, AlignCenter, AlignRight, AlignJustify, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Menu, Moon, Sun,
 } from "lucide-react";
 import { LOGO_SRC, HERO_SRC } from "./assets/brandImages.js";
 import { ReviewCard } from "./reviews.jsx";
@@ -97,11 +97,13 @@ const ALLOWED_TAGS = new Set(["B", "STRONG", "I", "EM", "U", "H1", "H2", "H3", "
 // whole attribute or, worse, let something unsafe through with it. Color
 // allows both hex and rgb() because the browser itself rewrites a picked
 // hex value to rgb() when the attribute is read back.
+const ALIGN_STYLE = /^text-align:\s*(center|right|justify)$/;
 const SAFE_STYLE_PATTERNS = [
   /^color:\s*(#[0-9a-fA-F]{3,8}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))$/,
   /^font-size:\s*\d{1,3}px$/,
   /^font-family:\s*[A-Za-z0-9 ,'"\-]{3,90}$/,
   /^width:\s*(100|[1-9]?[0-9])%$/,
+  ALIGN_STYLE,
 ];
 function sanitizeStyle(style) {
   return (style || "").split(";").map((d) => d.trim()).filter((d) => d && SAFE_STYLE_PATTERNS.some((p) => p.test(d))).join("; ");
@@ -146,7 +148,10 @@ function sanitizeHtml(html) {
           return;
         }
       } else {
+        // A paragraph or heading keeps only its alignment.
+        const align = /^(P|H1|H2|H3)$/.test(child.tagName) ? (child.getAttribute("style") || "").split(";").map((d) => d.trim()).find((d) => ALIGN_STYLE.test(d)) : null;
         [...child.attributes].forEach((a) => child.removeAttribute(a.name));
+        if (align) child.setAttribute("style", align);
       }
       clean(child);
     });
@@ -179,6 +184,20 @@ const FontSize = TiptapExtension.create({
     };
   },
 });
+// Left, middle, right, or straight on both sides, for paragraphs and headings. Left is the normal one, so nothing is stored for it.
+const TextAlign = TiptapExtension.create({
+  name: "textAlign",
+  addGlobalAttributes() {
+    return [{ types: ["paragraph", "heading"], attributes: { textAlign: {
+      default: null,
+      parseHTML: (el) => /^(center|right|justify)$/.test(el.style.textAlign) ? el.style.textAlign : null,
+      renderHTML: (attrs) => attrs.textAlign ? { style: `text-align: ${attrs.textAlign}` } : {},
+    } } }];
+  },
+  addCommands() { return { setTextAlign: (to) => ({ commands }) => ["paragraph", "heading"].map((t) => commands.updateAttributes(t, { textAlign: to })).some(Boolean) }; },
+  addKeyboardShortcuts() { const go = (to) => () => this.editor.commands.setTextAlign(to); return { "Mod-Shift-l": go(null), "Mod-Shift-e": go("center"), "Mod-Shift-r": go("right"), "Mod-Shift-j": go("justify") }; },
+});
+const ALIGNS = [[null, "Align left", AlignLeft], ["center", "Align to the middle", AlignCenter], ["right", "Align right", AlignRight], ["justify", "Straight on both sides", AlignJustify]];
 // Same idea as FontSize, for the typeface. Only offered in the email editor,
 // and only email-safe faces (ones every inbox already has).
 const FontFamily = TiptapExtension.create({
@@ -234,6 +253,7 @@ const ImageFigure = TiptapNode.create({
       alt: { default: "", renderHTML: () => ({}) },
       caption: { default: "", renderHTML: () => ({}) },
       width: { default: null, renderHTML: () => ({}) },
+      align: { default: null, renderHTML: () => ({}) },
     };
   },
   parseHTML() {
@@ -244,12 +264,13 @@ const ImageFigure = TiptapNode.create({
         alt: el.querySelector("img")?.getAttribute("alt") || "",
         caption: el.querySelector("figcaption")?.textContent || "",
         width: el.style.width || null,
+        align: /^(center|right)$/.test(el.style.textAlign) ? el.style.textAlign : null,
       }),
     }];
   },
   renderHTML({ node }) {
-    const { src, alt, caption, width } = node.attrs;
-    return ["figure", { class: "rt-figure", ...(width ? { style: `width: ${width}` } : {}) }, ["img", { src, alt: alt || "" }], ...(caption ? [["figcaption", {}, caption]] : [])];
+    const { src, alt, caption, width, align } = node.attrs; const look = [width && `width: ${width}`, align && `text-align: ${align}`].filter(Boolean).join("; ");
+    return ["figure", { class: "rt-figure", ...(look ? { style: look } : {}) }, ["img", { src, alt: alt || "" }], ...(caption ? [["figcaption", {}, caption]] : [])];
   },
   addNodeView() {
     return ReactNodeViewRenderer(ImageFigureView);
@@ -276,17 +297,18 @@ function ImageFigureView({ node, updateAttributes, deleteNode }) {
   }
   const iconBtn = { width: 26, height: 26, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(38,32,25,.75)", color: "#fff", border: "none", cursor: "pointer" };
   return (
-    <NodeViewWrapper ref={wrapRef} className="rt-figure" contentEditable={false} style={{ margin: "16px 0", width: node.attrs.width || "100%" }}>
+    <NodeViewWrapper ref={wrapRef} className="rt-figure" contentEditable={false} style={{ margin: `16px ${node.attrs.align === "right" ? "0" : node.attrs.align === "center" ? "auto" : "0"} 16px ${node.attrs.align ? "auto" : "0"}`, width: node.attrs.width || "100%" }}>
       <div style={{ position: "relative" }}>
         <img
           src={node.attrs.src} alt={node.attrs.alt || ""}
           onClick={() => setActive((a) => !a)}
-          style={{ width: "100%", maxHeight: 420, objectFit: "contain", borderRadius: 10, display: "block", outline: active ? "2px solid var(--accent)" : "none", cursor: "pointer" }}
+          style={{ width: "100%", maxHeight: 420, objectFit: "contain", objectPosition: node.attrs.align || "left", borderRadius: 10, display: "block", outline: active ? "2px solid var(--accent)" : "none", cursor: "pointer" }}
         />
         {active && (
           <>
             <button type="button" onClick={() => deleteNode()} title="Remove image" style={{ ...iconBtn, position: "absolute", top: 8, right: 8 }}>×</button>
             <div style={{ position: "absolute", bottom: 8, left: 8, display: "flex", gap: 4 }}>
+              {[[null, "Picture on the left", AlignLeft], ["center", "Picture in the middle", AlignCenter], ["right", "Picture on the right", AlignRight]].map(([to, name, Icon]) => <button key={name} type="button" title={name} aria-label={name} aria-pressed={(node.attrs.align || null) === to} onClick={() => updateAttributes({ align: to })} style={{ ...iconBtn, background: (node.attrs.align || null) === to ? "#54408F" : iconBtn.background }}><Icon size={14} /></button>)}
               <button type="button" onClick={() => resize(-1)} title="Smaller" disabled={node.attrs.width === IMAGE_WIDTHS[0]} style={{ ...iconBtn, opacity: node.attrs.width === IMAGE_WIDTHS[0] ? 0.4 : 1 }}>−</button>
               <button type="button" onClick={() => resize(1)} title="Bigger" disabled={!node.attrs.width || node.attrs.width === IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1]} style={{ ...iconBtn, opacity: (!node.attrs.width || node.attrs.width === IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1]) ? 0.4 : 1 }}>+</button>
             </div>
@@ -319,7 +341,7 @@ export function RichTextEditor({ value, onChange, minRows = 8, onEditorReady, fo
   const [imageUploading, setImageUploading] = useState(false);
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }), TextStyle, Color, FontSize, FontFamily, ImageFigure,
+      StarterKit.configure({ heading: { levels: [1, 2, 3] } }), TextStyle, Color, FontSize, FontFamily, TextAlign, ImageFigure,
       Link.configure({ openOnClick: false, autolink: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" } }),
     ],
     content: value || "",
@@ -434,6 +456,7 @@ export function RichTextEditor({ value, onChange, minRows = 8, onEditorReady, fo
         <button type="button" onClick={() => editor.chain().focus().toggleOrderedList().run()} className={btn} style={btnStyle(editor.isActive("orderedList"))}>1. List</button>
         <button type="button" onClick={() => editor.chain().focus().toggleBlockquote().run()} className={btn} style={btnStyle(editor.isActive("blockquote"))}>" Quote</button>
         <button type="button" onClick={() => editor.chain().focus().setParagraph().run()} className={btn} style={btnStyle(editor.isActive("paragraph") && !editor.isActive("bulletList") && !editor.isActive("orderedList"))}>Normal</button>
+        <div className="flex items-center gap-0.5" role="group" aria-label="Alignment">{ALIGNS.map(([to, name, Icon]) => { const on = to ? editor.isActive({ textAlign: to }) : !["center", "right", "justify"].some((x) => editor.isActive({ textAlign: x })); return <button key={name} type="button" title={name} aria-label={name} aria-pressed={on} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().setTextAlign(to).run()} className={`${btn} inline-flex items-center`} style={{ ...btnStyle(on), minHeight: 31 }}><Icon size={16} aria-hidden="true" /></button>; })}</div>
         <label className={btn} style={{ ...btnStyle(!!editor.getAttributes("textStyle").color), display: "flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
           Color
           <input type="color" value={editor.getAttributes("textStyle").color || "#262019"} onChange={(e) => editor.chain().focus().setColor(e.target.value).run()} style={{ width: 16, height: 16, padding: 0, border: "none", background: "none", cursor: "pointer" }} />
