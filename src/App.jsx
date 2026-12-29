@@ -1,7 +1,7 @@
 import { enrolCohort, moveCourses } from "./lib/cohort.js";
 import React, { useState, useEffect, useRef } from "react";
 import { moveDataUrlToStorage } from "./lib/imageCompress.js";
-import { noticePlain, FONT_STYLE, genCode, nextStudentId, noticeReaches, meetingBellItems } from "./lib/data.js";
+import { noticePlain, FONT_STYLE, genCode, nextStudentId, noticeReaches, meetingBellItems, courseEligibility } from "./lib/data.js";
 import {
   CoursesIndex, CourseDetail, ResourcesPage, TestimonialsPage, ApplicationForm,
   SignInScreen, InReviewScreen, CodeRedeemScreen, LogoMark, Field, ResourceDetail,
@@ -16,9 +16,10 @@ const TestimonialFormPage = lazyPage(() => import("./testimonialForm.jsx"));
 const ClassPage = lazyPage(() => import("./classPage.jsx"));
 const AdminDashboard = lazyPage(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
 import { lazyPage } from "./safe.jsx";
+import { dueOf, onTask } from "./lib/capstone.js";
 import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
-import { recordLearning, fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";
+import { recordLearning, fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, changeTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";
 import { fetchFreeResourceEmails } from "./lib/leads.js";
 import { PaymentPage } from "./payment.jsx";
 import { WaitlistPage, WaitlistBanner } from "./waitlist.jsx";
@@ -309,7 +310,7 @@ export default function App() {
     return (updater) => {
       setState((prev) => {
         const next = typeof updater === "function" ? updater(prev) : updater;
-        next.forEach((item) => { const before = prev.find((x) => x.id === item.id); if (before !== item) upsertFn(item).catch(reportSaveError(`${label} save failed`)); });
+        next.forEach((item) => { const before = prev.find((x) => x.id === item.id); if (before !== item) upsertFn(item, before).catch(reportSaveError(`${label} save failed`)); });
         if (deleteFn) prev.forEach((item) => { if (!next.find((x) => x.id === item.id)) deleteFn(item.id).catch(reportSaveError(`${label} delete failed`)); });
         return next;
       });
@@ -324,6 +325,11 @@ export default function App() {
   const syncNotices = makeBlobSync(setNotices, upsertNotice, null, "Notice");
   useEffect(() => { fetchTasks().then(setTasks).catch((e) => console.error("fetchTasks failed", e)); }, []);
   const syncTasks = makeBlobSync(setTasks, upsertTask, deleteTask, "Task");
+  // For things that must be known to be saved before saying so (handing in, scoring, the capstone itself).
+  const taskStore = {
+    change: async (id, fn) => { const next = await changeTask(id, fn); if (next) setTasks((prev) => prev.map((t) => t.id === id ? next : t)); return next; },
+    add: async (task) => { const saved = await upsertTask(task); setTasks((prev) => [...prev.filter((t) => t.id !== saved.id), saved]); return saved; },
+  };
   useEffect(() => { fetchCommunityPosts().then(setCommunity).catch((e) => console.error("fetchCommunityPosts failed", e)); }, []);
   const syncCommunity = makeBlobSync(setCommunity, upsertCommunityPost, null, "Community post");
   // Direct messages are pure appends in every call site (sendMsg/send just
@@ -769,7 +775,7 @@ export default function App() {
     // a task with required links -- the round number keeps the id fresh
     // each time, so a resubmission can't get silently swallowed by the
     // "seen" flag the first submission already earned.
-    ...tasks.flatMap((t) => Object.entries(t.submissions).filter(([, v]) => v.status === "in review" || v.status === "needs review").map(([sid, v]) => ({ id: `sub-${t.id}-${sid}-${v.round || 0}`, t: `New submission for "${t.title}"`, at: v.lastActivityAt }))),
+    ...tasks.flatMap((t) => Object.entries(t.submissions).filter(([, v]) => v.status === "in review" || v.status === "needs review").map(([sid, v]) => ({ id: `sub-${t.id}-${sid}-${v.round || 0}`, t: t.isCapstone ? `${students.find((s) => s.id === sid)?.name || "A student"} handed in the capstone "${t.title}"` : `New submission for "${t.title}"`, at: v.lastActivityAt }))),
     // Same reasoning as the task "round" above -- an enrollment covers the
     // whole course, so a bare `mod-${e.id}` reused the same id for every
     // module's review request and every resubmission in that enrollment.
@@ -793,12 +799,12 @@ export default function App() {
     }),
   ];
   const studentNotifItems = liveStudent ? [
-    ...tasks.filter((t) => t.assigned.includes(liveStudent.id) && !t.submissions[liveStudent.id]).map((t) => ({ id: `assigned-${t.id}`, t: `You've been assigned a new task: "${t.title}"` })),
+    ...tasks.filter((t) => onTask(t, liveStudent) && !t.submissions[liveStudent.id]).map((t) => ({ id: `assigned-${t.id}`, t: t.isCapstone ? `Your capstone has been assigned to you: "${t.title}"` : `You've been assigned a new task: "${t.title}"` })),
     // Computed fresh on every load from the task's own deadline, not a
     // stored notification -- so there's nothing to clean up, and it simply
     // stops appearing the moment they submit or the deadline passes.
-    ...tasks.filter((t) => t.assigned.includes(liveStudent.id) && !t.submissions[liveStudent.id] && t.deadlineAt).flatMap((t) => {
-      const daysLeft = (new Date(t.deadlineAt).getTime() - Date.now()) / 86400000;
+    ...tasks.filter((t) => onTask(t, liveStudent) && !t.submissions[liveStudent.id] && dueOf(t, liveStudent)).flatMap((t) => {
+      const daysLeft = (new Date(dueOf(t, liveStudent)).getTime() - Date.now()) / 86400000;
       return daysLeft > 0 && daysLeft <= 2 ? [{ id: `deadline-${t.id}`, t: `"${t.title}" closes ${daysLeft < 1 ? "today" : "soon"} — you haven't submitted it yet` }] : [];
     }),
     ...community.filter((p) => p.mentionedIds?.includes(liveStudent.id)).map((p) => ({ id: `mention-${p.id}`, t: `${p.author} tagged you in the community`, at: p.id })),
@@ -818,8 +824,8 @@ export default function App() {
     // (no notify) still updates status and score right away, it just
     // never moves notifiedRound up, so no notification goes out until she
     // explicitly asks for one with "Save & notify".
-    ...tasks.filter((t) => t.assigned.includes(liveStudent.id)).flatMap((t) => { const sub = t.submissions[liveStudent.id]; return sub && sub.status === "approved" && sub.notifiedRound === sub.round ? [{ id: `grade-${t.id}-${sub.round || 0}`, t: `Your task "${t.title}" was reviewed — ${sub.score}%`, at: sub.lastActivityAt }] : []; }),
-    ...tasks.filter((t) => t.assigned.includes(liveStudent.id)).flatMap((t) => { const sub = t.submissions[liveStudent.id]; return sub && sub.status === "waiting on student" && sub.notifiedRound === sub.round ? [{ id: `resubmit-${t.id}-${sub.round || 0}`, t: `Your task "${t.title}" has feedback — one or more links need a resubmission`, at: sub.lastActivityAt }] : []; }),
+    ...tasks.filter((t) => onTask(t, liveStudent)).flatMap((t) => { const sub = t.submissions[liveStudent.id]; return sub && sub.status === "approved" && sub.notifiedRound === sub.round ? [{ id: `grade-${t.id}-${sub.round || 0}`, t: `Your task "${t.title}" was reviewed — ${sub.score}%`, at: sub.lastActivityAt }] : []; }),
+    ...tasks.filter((t) => onTask(t, liveStudent)).flatMap((t) => { const sub = t.submissions[liveStudent.id]; return sub && sub.status === "waiting on student" && sub.notifiedRound === sub.round ? [{ id: `resubmit-${t.id}-${sub.round || 0}`, t: `Your task "${t.title}" has feedback — one or more links need a resubmission`, at: sub.lastActivityAt }] : []; }),
     // A written/file-upload/milestone submission reviewed by an admin never
     // gave the student any feedback at all -- unlike an auto-graded quick
     // check, which shows "well done" the instant it passes, this happened in
@@ -842,6 +848,7 @@ export default function App() {
     // A remark Fidelia left on a quick check (any outcome, including ones that passed by themselves).
     ...liveStudent.enrollments.flatMap((e) => (e.quickChecks || []).filter((q) => q.remark && q.remarkAt).map((q) => ({ id: `qcremark-${e.id}-${q.id}-${q.remarkAt}`, t: `Fidelia left a remark on "${courses.find((c) => c.id === e.courseId)?.modules.find((m) => m.id === q.moduleId)?.title || "your quick check"}"`, at: q.remarkAt }))),
     ...liveStudent.enrollments.filter((e) => e.certificateReady).map((e) => ({ id: `cert-${e.id}`, t: "Your certificate is ready to download" })),
+    ...liveStudent.enrollments.filter((e) => { const c = courses.find((x) => x.id === e.courseId); return !e.certificateReady && c?.certificateTemplate && courseEligibility(tasks, c, e, liveStudent.id).eligible; }).map((e) => ({ id: `certopen-${e.id}`, t: `Your certificate for ${courses.find((c) => c.id === e.courseId).title} is ready` })),
     // Only notices posted since notices started carrying a time (older ones
     // have none), and only until the student has marked it seen on the board.
     ...notices.filter((n) => n.postedAt && noticeReaches(n, liveStudent) && !(n.seenBy || []).includes(liveStudent.id)).map((n) => ({ id: `notice-${n.id}`, t: `New notice: ${noticePlain(n.text).length > 70 ? noticePlain(n.text).slice(0, 70) + "…" : noticePlain(n.text)}`, at: n.postedAt })),
@@ -994,17 +1001,17 @@ export default function App() {
       {page === "studentDash" && liveStudent && pendingEnrollment && <CodeRedeemScreen student={liveStudent} enrollment={pendingEnrollment} onRedeem={() => redeemCode(pendingEnrollment.id)} onExit={handleSignOut} />}
       {page === "studentDash" && liveStudent && !pendingEnrollment && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <MyCourses onLearned={noteLearning} onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} />
+          <MyCourses taskStore={taskStore} onLearned={noteLearning} onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} />
         </React.Suspense>
       )}
       {page === "adminDash" && teamAccess && teamViewMode === "student" && liveStudent && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <MyCourses onLearned={noteLearning} onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} onSwitchToTeamAdmin={() => setTeamViewMode("admin")} />
+          <MyCourses taskStore={taskStore} onLearned={noteLearning} onApplicantPaid={applicantPaid} student={liveStudent} setStudents={syncStudents} courses={courses} cohorts={cohorts} applicants={applicants} tasks={tasks} setTasks={syncTasks} resources={resources} community={community} setCommunity={syncCommunity} notices={notices.filter((n) => noticeReaches(n, liveStudent))} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} allStudents={students} brand={brand} onExit={handleSignOut} onViewSite={() => setPage("landing")} onApplyMore={(courseId) => { setApplyingAsExisting(liveStudent); setPresetCourseId(courseId || null); setPage("signup"); }} notifItems={studentNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} onSwitchToTeamAdmin={() => setTeamViewMode("admin")} />
         </React.Suspense>
       )}
       {page === "adminDash" && !(teamAccess && teamViewMode === "student") && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <AdminDashboard courses={courses} setCourses={syncCourses} students={students} setStudents={syncStudents} onRemoveStudent={removeStudent} applicants={applicants} setApplicants={syncApplicants} onRemoveApplicant={removeApplicant} onAcceptApplicant={acceptApplicant} cohorts={cohorts} setCohorts={syncCohorts} tasks={tasks} setTasks={syncTasks} resources={resources} onAddResource={addResource} onEditResource={editResource} onRemoveResource={removeResource} community={community} setCommunity={syncCommunity} notices={notices} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} testimonials={testimonials} setTestimonials={syncTestimonials} faqs={faqs} setFaqs={syncFaqs} brand={brand} setBrand={syncBrand} adminProfile={adminProfile} setAdminProfile={syncAdminProfile} onExit={handleSignOut} onViewSite={() => setPage("landing")} notifItems={adminNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} teamAccess={teamAccess} onSwitchToStudent={teamAccess ? () => {
+          <AdminDashboard taskStore={taskStore} courses={courses} setCourses={syncCourses} students={students} setStudents={syncStudents} onRemoveStudent={removeStudent} applicants={applicants} setApplicants={syncApplicants} onRemoveApplicant={removeApplicant} onAcceptApplicant={acceptApplicant} cohorts={cohorts} setCohorts={syncCohorts} tasks={tasks} setTasks={syncTasks} resources={resources} onAddResource={addResource} onEditResource={editResource} onRemoveResource={removeResource} community={community} setCommunity={syncCommunity} notices={notices} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} testimonials={testimonials} setTestimonials={syncTestimonials} faqs={faqs} setFaqs={syncFaqs} brand={brand} setBrand={syncBrand} adminProfile={adminProfile} setAdminProfile={syncAdminProfile} onExit={handleSignOut} onViewSite={() => setPage("landing")} notifItems={adminNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} teamAccess={teamAccess} onSwitchToStudent={teamAccess ? () => {
             if (liveStudent) { setTeamViewMode("student"); return; }
             // Not enrolled anywhere yet -- same "apply" flow any brand-new
             // visitor uses, skipping straight to picking a course since

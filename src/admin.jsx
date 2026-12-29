@@ -3,6 +3,8 @@ import { TestimonialForms } from "./testimonialForms.jsx";
 import { Found, SearchBox, finds } from "./search.jsx";
 import { CodeTag, acceptedAgo, acceptedAt, codeNotUsed, reminderText } from "./codeTag.jsx";
 import { lazyPage } from "./safe.jsx";
+import CapstoneEditor, { CapstoneLine } from "./capstoneEdit.jsx";
+import { PASS, courseCapstone, dayName, dueOf, onTask, partsOf } from "./lib/capstone.js";
 import { ALL, StudentFilter } from "./studentFilter.jsx";
 import { learningIn, waitingIn, cohortIdsOf, cohortName, cohortNames, courseCohort, enrolCohort, inCohort, likelyCohort, moveCourses } from "./lib/cohort.js";
 import { DownloadButton, WhatsAppButton } from "./download.jsx";
@@ -870,7 +872,8 @@ function CourseLinks({ course }) {
     </div>
   );
 }
-export function CourseManager({ course, testimonials, setCourses, onBack, students = [], setStudents }) {
+export function CourseManager({ course, testimonials, setCourses, onBack, students = [], setStudents, tasks = [], taskStore, cohorts = [] }) {
+  const capstone = courseCapstone(tasks, course.id); const [capOpen, setCapOpen] = useState(false);
   const [editingDetails, setEditingDetails] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editingQuestions, setEditingQuestions] = useState(false);
@@ -904,12 +907,13 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
   function toggleTestimonial(id) { setTestimonialIds((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); }
   const openModule = openModuleId ? course.modules.find((m) => m.id === openModuleId) : null;
   if (openModule) return <ModuleEditor course={course} module={openModule} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenModuleId(null)} />;
+  if (capOpen) return <CapstoneEditor course={course} task={capstone} taskStore={taskStore} students={students} cohorts={cohorts} onBack={() => { setCapOpen(false); window.scrollTo(0, 0); }} />;
   return (
     <div>
       <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to courses</button>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div><h1 className="f-display text-[30px]" style={{ fontWeight: 600 }}>{course.title}</h1><CourseLinks course={course} /></div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button onClick={togglePublish} className="f-label text-[11px] px-4 py-2 rounded-full tint-badge">{course.status === "live" ? "Published" : "Unpublished"}</button>
           {confirmingDelete ? (
             <div className="flex items-center gap-2 text-[12px]"><span style={{ color: "var(--bad)" }}>Delete this course?</span><button onClick={deleteCourseNow} className="f-label" style={{ color: "var(--bad)", fontWeight: 600 }}>Yes, delete</button><button onClick={() => setConfirmingDelete(false)} style={{ color: "var(--mut2)" }}>Cancel</button></div>
@@ -980,7 +984,8 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
           )}
         </div>
       ))}</div>
-      {addingModule ? <div className="flex items-center gap-3"><input className="input-field rounded-lg px-3.5 py-2" placeholder="New module title" value={newModTitle} onChange={(e) => setNewModTitle(e.target.value)} /><button onClick={addModule} className="btn-primary rounded-lg px-4 py-2 text-[13px] shrink-0">Add</button><button onClick={() => setAddingModule(false)}><X size={16} color="var(--mut2)" /></button></div> : <button onClick={() => setAddingModule(true)} className="btn-soft rounded-full px-5 py-2.5 text-[13px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Plus size={15} /> Add module</button>}
+      {capstone && <CapstoneLine course={course} task={capstone} cohorts={cohorts} students={students} onOpen={() => { setCapOpen(true); window.scrollTo(0, 0); }} />}
+      {addingModule ? <div className="flex items-center gap-3"><input className="input-field rounded-lg px-3.5 py-2" placeholder="New module title" value={newModTitle} onChange={(e) => setNewModTitle(e.target.value)} /><button onClick={addModule} className="btn-primary rounded-lg px-4 py-2 text-[13px] shrink-0">Add</button><button onClick={() => setAddingModule(false)}><X size={16} color="var(--mut2)" /></button></div> : <div className="flex items-center gap-3 flex-wrap"><button onClick={() => setAddingModule(true)} className="btn-soft rounded-full px-5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600, minHeight: 46 }}><Plus size={16} /> Add module</button>{!capstone && taskStore && <button onClick={() => { setCapOpen(true); window.scrollTo(0, 0); }} className="btn-primary rounded-full px-5 text-[14px] flex items-center gap-1.5" style={{ fontWeight: 600, minHeight: 46 }}><Plus size={16} /> Add capstone</button>}{!capstone && taskStore && <span className="text-[14px]" style={{ color: "var(--mut)" }}>Certificates for this course stay locked until it has a capstone.</span>}</div>}
     </div>
   );
 }
@@ -1299,11 +1304,11 @@ function IdCardTemplateEditor({ template, onSave, onClose }) {
     </div>
   );
 }
-export function CoursesTab({ courses, setCourses, testimonials, students = [], setStudents }) {
+export function CoursesTab({ courses, setCourses, testimonials, students = [], setStudents, tasks, taskStore, cohorts }) {
   const [showAdd, setShowAdd] = useState(false); const [openCourseId, setOpenCourseId] = useState(null);
   function addCourse(data) { setCourses((prev) => [...prev, { id: "c" + Date.now(), status: "draft", modules: [], ...data }]); }
   const openCourse = openCourseId ? courses.find((c) => c.id === openCourseId) : null;
-  if (openCourse) return <CourseManager course={openCourse} testimonials={testimonials} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenCourseId(null)} />;
+  if (openCourse) return <CourseManager tasks={tasks} taskStore={taskStore} cohorts={cohorts} course={openCourse} testimonials={testimonials} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenCourseId(null)} />;
   return (
     <>
       <SectionHeader eyebrow="Manage" title="Courses" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> Add course</button>} />
@@ -1411,7 +1416,7 @@ function StudentSubmissions({ student, tasks, courses }) {
 // from one folder to another on its own. Clicking a row opens that one
 // submission as its own page (with a Back button) rather than dropping down
 // inside the list.
-export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts = [], onOpenTask }) {
+export function SubmissionsTab({ setTasks, taskStore, students, setStudents, tasks, courses, cohorts = [], onOpenTask }) {
   const [folder, setFolder] = useState("awaiting");
   const [openId, setOpenId] = useState(null);
   const [q, setQ] = useState("");
@@ -1464,7 +1469,7 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
           <div className="text-[15px] mt-1" style={{ fontWeight: 600 }}>{open.title}</div>
           <div className="text-[12.5px] mt-1 mb-5" style={{ color: "var(--mut)" }}>{[open.course, inCohortNamed, open.at ? formatDateTime(open.at) : null].filter(Boolean).join(" · ")}</div>
           <div className="flex items-center gap-2 mb-5"><span className="f-code text-[11px] px-2.5 py-1 rounded-full" style={{ background: "var(--tint)", color: submissionStatusColor(open.status), fontWeight: 600 }}>{sent((open.label || ""))}</span>{open.score != null && <span className="f-code text-[12px]" style={{ fontWeight: 600 }}>{open.score}%</span>}{open.autoCheck != null && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>Auto-check: {open.autoCheck}% keyword match — a guide for you, not a grade</span>}{open.folder == null && open.kind === "quick" && <span className="text-[12px]" style={{ color: "var(--mut2)" }}>earlier attempt</span>}</div>
-          <div className="flex flex-col gap-3 mb-6"><SubmissionBody it={open} /></div>
+          {!open.task?.isCapstone && <div className="flex flex-col gap-3 mb-6"><SubmissionBody it={open} /></div>}
           {open.kind === "quick" && (
             <div className="mb-6">
               <div className="f-label text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>Remark for {(open.student.name || "").split(" ")[0]} (optional — they'll see it in their Submissions)</div>
@@ -1476,7 +1481,8 @@ export function SubmissionsTab({ students, setStudents, tasks, courses, cohorts 
             <div className="flex items-center gap-3 pt-5" style={{ borderTop: "1px solid var(--tint)" }}><button onClick={() => decide(true)} className="btn-primary rounded-lg px-5 py-2.5 text-[13px]">Approve — unlock next module</button><button onClick={() => decide(false)} className="text-[13px]" style={{ color: "var(--bad)" }}>Send back</button></div>
           )}
           {open.kind === "task" && (
-            <div className="pt-5" style={{ borderTop: "1px solid var(--tint)" }}><button onClick={() => onOpenTask(open.task.id)} className="btn-soft rounded-lg px-5 py-2.5 text-[13px]" style={{ fontWeight: 600 }}>{open.folder === "awaiting" ? "Open task to grade" : "Open task to review or change the grade"}</button></div>
+            open.task.isCapstone ? <CapstoneGrader key={`${open.id}-${open.sub.round || 0}`} task={open.task} student={open.student} course={courses.find((c) => c.id === open.courseId)} taskStore={taskStore} setStudents={setStudents} onDone={() => setOpenId(null)} />
+            : <div className="pt-5" style={{ borderTop: "1px solid var(--tint)" }}><button onClick={() => onOpenTask(open.task.id)} className="btn-soft rounded-lg px-5 py-2.5 text-[13px]" style={{ fontWeight: 600 }}>{open.folder === "awaiting" ? "Open task to grade" : "Open task to review or change the grade"}</button></div>
           )}
         </div>
       </div>
@@ -1904,6 +1910,52 @@ export function SubmissionDetail({ sid, student, sub, task, onGrade, onGradeLink
     )}
   </div>;
 }
+// Scoring a capstone: every link on one page, then what happens to the certificate, then one button that saves
+// and tells the student. "Finish later" keeps her marks without the student seeing anything.
+function CapstoneGrader({ task, student, course, taskStore, setStudents, onDone }) {
+  const sub = task.submissions[student.id]; const links = task.requiredLinks || []; const byLink = links.length > 0 && !!sub.links; const share = byLink ? linkShare(links.length) : 100; const first = String(student.name || "").trim().split(/\s+/)[0] || "them";
+  const seat = student.enrollments.find((e) => e.courseId === task.courseId); const left = (course?.modules || []).filter((m) => !(seat?.completedModuleIds || []).includes(m.id)).length;
+  const [marks, setMarks] = useState(() => sub.draft?.marks || Object.fromEntries(links.map((_, i) => { const g = sub.linkGrades?.[i]; return [i, { decision: g?.decision || null, score: g?.score ?? share, feedback: g?.feedback || "" }]; })));
+  const [score, setScore] = useState(sub.draft?.score ?? sub.score ?? 100); const [comment, setComment] = useState(sub.draft?.comment ?? sub.comment ?? ""); const [cert, setCert] = useState(seat?.certificateHeld ? "hold" : ""); const [busy, setBusy] = useState(""); const [err, setErr] = useState("");
+  const mark = (i, x) => { setMarks((m) => ({ ...m, [i]: { ...m[i], ...x } })); setErr(""); };
+  const list = links.map((_, i) => marks[i] || { decision: null, score: share, feedback: "" }); const clean = (i) => ({ ...(sub.linkGrades?.[i]?.late ? { late: true } : {}), decision: list[i].decision, score: list[i].decision === "approved" ? Math.min(share, Math.max(0, Number(list[i].score) || 0)) : null, feedback: list[i].feedback || "" });
+  const grades = Object.fromEntries(links.map((_, i) => [i, clean(i)])); const open = list.filter((d) => d.decision == null).length; const back = list.some((d) => d.decision === "resubmit");
+  const total = byLink ? sumLinkScores(task, { ...sub, linkGrades: grades }) : Math.max(0, Math.min(100, Number(score) || 0)); const pass = (!byLink || (!open && !back)) && total >= PASS;
+  async function write(make, note) { setBusy(note); setErr(""); try { const t = await taskStore.change(task.id, (now) => { const was = now.submissions?.[student.id]; return was ? { ...now, submissions: { ...now.submissions, [student.id]: make(was) } } : now; }); if (!t) throw new Error("gone"); return true; } catch (e) { console.error("capstone score", e); setBusy(""); setErr("That didn't save. Check your internet and press it again."); return false; } }
+  const later = async () => { if (await write((was) => ({ ...was, draft: { marks, score, comment } }), "Keeping your marks…")) onDone(); };
+  async function finish(approved) {
+    if (pass && approved && !cert) { setErr("Choose what should happen to the certificate."); return; }
+    const ok = await write((was) => { const { draft, ...x } = was; const round = (was.round || 0) + 1; return { ...x, ...(byLink ? { linkGrades: grades } : {}), status: approved ? "approved" : "waiting on student", score: approved || byLink ? total : null, comment, round, notifiedRound: round, lastActivityAt: Date.now() }; }, "Saving…");
+    if (!ok) return;
+    if (approved && cert) setStudents((prev) => prev.map((s) => s.id !== student.id ? s : { ...s, enrollments: s.enrollments.map((e) => e.id !== seat?.id ? e : { ...e, certificateHeld: cert === "hold" }) }));
+    sendTaskDecisionEmail({ email: student.email, name: student.name, taskTitle: `Capstone: ${task.title}`, courseName: course?.title, approved, loginUrl: window.location.origin });
+    onDone();
+  }
+  const tab = (on, bg) => ({ minHeight: 44, background: on ? bg : "var(--tint)", color: on ? "#fff" : "var(--ink)", fontWeight: 500 });
+  return (
+    <div className="cap">
+      {(sub.history || []).map((h, i) => <div key={i} className="cap-note mb-3"><div className="hint">Earlier answer</div><div className="whitespace-pre-wrap">{h.note}</div>{h.feedback && <div className="mt-2" style={{ color: "var(--warn)" }}>You said: {h.feedback}</div>}</div>)}
+      {byLink && open > 1 && <button className="cap-b q" onClick={() => { setMarks((m) => Object.fromEntries(links.map((_, i) => [i, m[i]?.decision ? m[i] : { score: share, feedback: "", ...m[i], decision: "approved" }]))); setErr(""); }}>Approve {open === links.length ? "every link" : `the other ${open} links`}</button>}
+      {byLink ? partsOf(task).filter((p) => p.links.length).map((p) => <section className="sec" key={p.id || "first"}><h2>{p.title}</h2>
+        {p.links.map((l) => { const i = l.i, d = list[i], url = sub.links?.[i]; return <div key={i} className="grid gap-2 pb-4"><div><b style={{ fontWeight: 500 }}>{l.label || l.type}</b><br />{url ? <a href={/^https?:/i.test(url) ? url : `https://${url}`} target="_blank" rel="noreferrer" className="accent-text text-[15px]" style={{ overflowWrap: "anywhere", textDecoration: "underline", textUnderlineOffset: 4 }}>{url}</a> : <span className="hint">{sub.linkGrades?.[i]?.late ? "Added after they passed" : "Not handed in"}</span>}</div>
+          <div className="flex items-center gap-2 flex-wrap"><button aria-pressed={d.decision === "approved"} onClick={() => mark(i, { decision: "approved" })} className="rounded-full px-4 text-[15px]" style={tab(d.decision === "approved", "var(--good-fill)")}>Approve</button><button aria-pressed={d.decision === "resubmit"} onClick={() => mark(i, { decision: "resubmit" })} className="rounded-full px-4 text-[15px]" style={tab(d.decision === "resubmit", "var(--bad-fill)")}>Send back</button>
+            {d.decision === "approved" && <label className="flex items-center gap-2 text-[15px]"><input type="number" aria-label={`Score for ${l.label}`} min={0} max={share} step="0.1" className="input-field rounded-xl px-3" style={{ width: 92 }} value={d.score} onChange={(e) => mark(i, { score: e.target.value })} /> out of {share}</label>}</div>
+          {d.decision && <textarea aria-label={`Note about ${l.label}`} className="input-field rounded-xl px-3.5 py-2.5" rows={2} placeholder={d.decision === "resubmit" ? `What should ${first} fix?` : "A note about this one (optional)"} value={d.feedback} onChange={(e) => mark(i, { feedback: e.target.value })} />}</div>; })}</section>)
+        : <section className="sec"><h2>Their answer</h2><div className="whitespace-pre-wrap text-[16px]" style={{ overflowWrap: "anywhere" }}>{sub.note || "No written answer."}</div><label className="grid gap-1.5" style={{ maxWidth: 160 }}><span className="lab">Score (%)</span><input type="number" min={0} max={100} className="input-field rounded-xl px-3.5" value={score} onChange={(e) => { setScore(e.target.value); setErr(""); }} /></label></section>}
+      <section className="sec"><label className="grid gap-1.5"><span className="lab">Your comment to {first} (optional)</span><textarea className="input-field rounded-xl px-3.5 py-2.5" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} /></label></section>
+      <section className="sec">
+        {byLink && open > 0 ? <p>Approve or send back {open === 1 ? "the last link" : `${open} more links`} to finish.</p>
+          : byLink && back ? <p>{first} will be asked to fix what you sent back. The rest stays approved.</p>
+          : <><p className="text-[26px]" style={{ fontWeight: 500, lineHeight: 1.2 }}>{total}%, {pass ? <span style={{ color: "var(--good)" }}>passed</span> : <span style={{ color: "var(--bad)" }}>not passed yet</span>}</p>
+            {!pass && <p>They need {PASS}%. {byLink ? "Raise a score, or send back a link you want them to improve." : "Send it back so they can try again."}</p>}
+            {pass && <fieldset className="grid gap-1" style={{ border: 0, padding: 0, margin: 0 }}><legend className="lab mb-1">What should happen to the certificate?</legend>{[["give", left ? `Give it to ${first}. It opens when they finish ${left === 1 ? "their last module" : `their last ${left} modules`}.` : `Give it to ${first} now`], ["hold", "Hold it back for now. You can release it later under Certificates."]].map(([k, t]) => <label key={k} className="cap-ck"><input type="radio" name="cap-cert" checked={cert === k} onChange={() => { setCert(k); setErr(""); }} /> {t}</label>)}</fieldset>}</>}
+        {err && <p role="alert" style={{ color: "var(--bad)", fontWeight: 500 }}>{err}</p>}
+        <div className="flex items-center gap-4 flex-wrap">
+          {pass ? <button className="cap-b" disabled={!!busy} onClick={() => finish(true)}>{busy || `Save and tell ${first}`}</button> : <button className="cap-b" disabled={!!busy || (byLink && (open > 0 || !back))} onClick={() => finish(false)}>{busy || `Send it back to ${first}`}</button>}
+          <button className="cap-l" disabled={!!busy} onClick={later}>Finish later</button></div>
+      </section>
+    </div>);
+}
 // Only one task per course can be the capstone -- picking a new one for a
 // course un-ticks whichever task held that spot before, same way a radio
 // button works, instead of letting eligibility silently depend on whichever
@@ -1933,9 +1985,9 @@ const SUBMISSION_FILTERS = [
   { key: "approved", label: "Approved" },
   { key: "not submitted", label: "Not submitted" },
 ];
-export function TaskDetail({ task, setTasks, students, courses, cohorts, onClose, onDelete }) {
+export function TaskDetail({ setStudents, taskStore, task, setTasks, students, courses, cohorts, onClose, onDelete }) {
   const [editing, setEditing] = useState(false); const [viewingSub, setViewingSub] = useState(null);
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("all"); const [removing, setRemoving] = useState(false);
   // For a written (no-links) task: approve with a score, or send it back
   // with a note. The round goes up each time so the student's bell treats
   // every decision as new, and notifiedRound matches because this button
@@ -1989,17 +2041,20 @@ export function TaskDetail({ task, setTasks, students, courses, cohorts, onClose
       if (s) sendTaskAssignedEmail({ email: s.email, name: s.name, taskTitle: data.title, courseName: course?.title, deadlineText: formatTaskDeadline(data) });
     });
   }
+  const itsCourse = courses.find((c) => c.id === task.courseId);
+  if (editing && task.isCapstone && itsCourse) return <CapstoneEditor course={itsCourse} task={task} taskStore={taskStore} students={students} cohorts={cohorts} onBack={() => setEditing(false)} />;
   if (editing) return <TaskForm students={students} courses={courses} cohorts={cohorts} initial={task} onSave={save} onClose={() => setEditing(false)} />;
-  const rows = task.assigned.map((sid) => {
+  const rows = [...new Set([...(task.assigned || []), ...students.filter((s) => onTask(task, s)).map((s) => s.id)])].map((sid) => {
     const s = students.find((x) => x.id === sid);
     const sub = task.submissions[sid];
-    const status = !sub ? "not submitted" : (task.requiredLinks?.length > 0 ? deriveSubmissionStatus(task, sub) : sub.status === "approved" ? "approved" : "needs review");
+    const status = !sub ? "not submitted" : task.isCapstone ? (sub.status === "in review" ? "needs review" : sub.status) : (task.requiredLinks?.length > 0 ? deriveSubmissionStatus(task, sub) : sub.status === "approved" ? "approved" : "needs review");
     return { sid, s, sub, status };
   });
   const visibleRows = filter === "all" ? rows : rows.filter((r) => r.status === filter);
   return (
     <div className="card rounded-2xl p-7 mb-6">
-      <div className="flex items-center justify-between mb-2"><button onClick={onClose} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to tasks</button><div className="flex gap-3"><button onClick={() => setEditing(true)} className="flex items-center gap-1.5 text-[13px] accent-text" style={{ fontWeight: 600 }}><Pencil size={13} /> Edit</button><button onClick={() => onDelete(task.id)} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--bad)" }}><Trash2 size={13} /> Delete</button></div></div>
+      <div className="flex items-center justify-between mb-2"><button onClick={onClose} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> Back to tasks</button><div className="flex gap-3"><button onClick={() => setEditing(true)} className="flex items-center gap-1.5 text-[13px] accent-text" style={{ fontWeight: 600 }}><Pencil size={13} /> Edit</button><button onClick={() => setRemoving(true)} className="flex items-center gap-1.5 text-[13px]" style={{ color: "var(--bad)" }}><Trash2 size={13} /> Delete</button></div></div>
+      {removing && <div role="alertdialog" aria-label="Delete this task" className="rounded-xl px-4 py-3 my-3 flex items-center justify-between gap-3 flex-wrap text-[15px]" style={{ background: "var(--bad-bg)" }}><span>Delete this task for good?{Object.keys(task.submissions || {}).length > 0 ? ` The work and scores of ${Object.keys(task.submissions).length} ${Object.keys(task.submissions).length === 1 ? "student" : "students"} go with it.` : ""}</span><span className="flex gap-3"><button onClick={() => onDelete(task.id)} style={{ color: "var(--bad)", fontWeight: 600, minHeight: 44 }}>Yes, delete</button><button onClick={() => setRemoving(false)} style={{ minHeight: 44 }}>Keep it</button></span></div>}
       <div className="f-display text-[22px] mt-3 mb-1" style={{ fontWeight: 600 }}>{task.title}</div>
       <RichText html={task.description} className="rich-content text-[15px] mb-2" style={{ color: "var(--ink2)" }} />
       {task.tools && <div className="text-[14px] mb-2" style={{ color: "var(--mut)" }}><strong>Tools:</strong> {task.tools}</div>}
@@ -2012,13 +2067,13 @@ export function TaskDetail({ task, setTasks, students, courses, cohorts, onClose
       <div className="flex flex-col gap-3">{visibleRows.map(({ sid, s, sub, status }) => (
         <div key={sid}>
           <div className="rounded-xl p-4 flex items-center justify-between" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}><div><span className="text-[14px]" style={{ fontWeight: 600 }}>{s?.name}</span>{sub && <span className="f-code text-[10px] tint-badge px-2 py-1 rounded-full ml-2">{sent(status)}{sub.score != null ? ` · ${sub.score}%` : ""}</span>}{sub?.lastActivityAt && <span className="text-[11.5px] ml-2" style={{ color: "var(--mut2)" }}>{formatDateTime(sub.lastActivityAt)}</span>}</div>{sub ? <button onClick={() => setViewingSub(viewingSub === sid ? null : sid)} className="f-label text-[11px] accent-text flex items-center gap-1"><Eye size={12} /> View</button> : <span className="f-code text-[10px]" style={{ color: "var(--line2)" }}>Not submitted</span>}</div>
-          {viewingSub === sid && <SubmissionDetail sid={sid} student={s} sub={sub} task={task} onGrade={grade} onGradeLinks={gradeLinks} onClose={() => setViewingSub(null)} />}
+          {viewingSub === sid && sub && s && task.isCapstone ? <div className="px-1 pt-2"><CapstoneGrader key={`${sid}-${sub.round || 0}`} task={task} student={s} course={itsCourse} taskStore={taskStore} setStudents={setStudents} onDone={() => setViewingSub(null)} /></div> : viewingSub === sid && <SubmissionDetail sid={sid} student={s} sub={sub} task={task} onGrade={grade} onGradeLinks={gradeLinks} onClose={() => setViewingSub(null)} />}
         </div>
       ))}</div>
     </div>
   );
 }
-export function TasksTab({ tasks, setTasks, students, courses, cohorts, openTaskId }) {
+export function TasksTab({ setStudents, taskStore, tasks, setTasks, students, courses, cohorts, openTaskId }) {
   const [showAdd, setShowAdd] = useState(false); const [selected, setSelected] = useState(openTaskId || null);
   function addTask(data) {
     const id = "t" + Date.now();
@@ -2036,7 +2091,7 @@ export function TasksTab({ tasks, setTasks, students, courses, cohorts, openTask
     <>
       <SectionHeader eyebrow="Assign & review" title="Tasks" action={<button onClick={() => setShowAdd((s) => !s)} className="btn-primary rounded-full px-5 py-2.5 text-[14px] flex items-center gap-1.5"><Plus size={16} /> New task</button>} />
       {showAdd && <TaskForm students={students} courses={courses} cohorts={cohorts} onSave={addTask} onClose={() => setShowAdd(false)} />}
-      {selectedTask ? <TaskDetail task={selectedTask} setTasks={setTasks} students={students} courses={courses} cohorts={cohorts} onClose={() => setSelected(null)} onDelete={deleteTask} /> : <div className="flex flex-col gap-4">{tasks.map((t) => <button key={t.id} onClick={() => setSelected(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px] flex items-center gap-2" style={{ fontWeight: 600 }}>{t.title}{t.isCapstone && <span className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">Capstone</span>}</div><span className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>{t.assigned.length} assigned</span></div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>)}</div>}
+      {selectedTask ? <TaskDetail setStudents={setStudents} taskStore={taskStore} task={selectedTask} setTasks={setTasks} students={students} courses={courses} cohorts={cohorts} onClose={() => setSelected(null)} onDelete={deleteTask} /> : <div className="flex flex-col gap-4">{tasks.map((t) => <button key={t.id} onClick={() => setSelected(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px] flex items-center gap-2" style={{ fontWeight: 600 }}>{t.title}{t.isCapstone && <span className="f-code text-[10px] px-2 py-0.5 rounded-full tint-badge">Capstone</span>}</div><span className="f-code text-[10px]" style={{ color: "var(--mut2)" }}>{t.isCapstone ? new Set([...(t.assigned || []), ...students.filter((s) => onTask(t, s)).map((s) => s.id)]).size : t.assigned.length} assigned</span></div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>)}</div>}
     </>
   );
 }
@@ -2290,7 +2345,7 @@ export function CertificatesTab({ students, setStudents, courses, setCourses, ta
                   ? <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>On hold</span>
                   : elig.eligible
                     ? <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)" }}>Auto-issued — eligible</span>
-                    : <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)" }}>Not yet eligible · {elig.coursePct}% course, capstone {elig.capstone.label}</span>
+                    : <span className="f-code text-[11px] px-3 py-1.5 rounded-full" style={{ background: "var(--tint)", color: "var(--mut)" }}>Not yet. {elig.coursePct}% of the course, {elig.capstone.hasCapstone ? `capstone ${elig.capstone.label.toLowerCase()}` : "no capstone added yet"}</span>
               ) : (
                 <div className="flex items-center gap-2"><label className="btn-soft rounded-full px-4 py-2 text-[13px] cursor-pointer flex items-center gap-1.5" style={{ fontWeight: 600 }}><UploadCloud size={14} /> {e.certificateFile ? "Replace file" : "Upload certificate"}<input type="file" onChange={(ev) => upload(s.id, e.id, ev)} style={{ display: "none" }} /></label><button disabled={!e.certificateFile} onClick={() => toggle(s.id, e.id)} className={e.certificateReady ? "btn-soft" : "btn-primary"} style={{ borderRadius: 999, padding: "9px 18px", fontSize: 13, fontWeight: 600, opacity: !e.certificateFile ? 0.4 : 1 }}>{e.certificateReady ? "Ready — Revoke" : "Mark ready & assign"}</button></div>
               )}
@@ -3185,7 +3240,7 @@ export function TeamAccountTab({ teamAccess, onUpdate }) {
 function handleFrom(v) {
   return String(v || "").trim().replace(/^https?:\/\/(www\.)?(instagram\.com|twitter\.com|x\.com)\//i, "").replace(/[/?#].*$/, "").replace(/^@/, "");
 }
-export function AdminDashboard({ courses, setCourses, students, setStudents, onRemoveStudent, applicants, setApplicants, onRemoveApplicant, onAcceptApplicant, cohorts, setCohorts, tasks, setTasks, resources, onAddResource, onEditResource, onRemoveResource, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, testimonials, setTestimonials, faqs, setFaqs, brand, setBrand, adminProfile, setAdminProfile, onExit, onViewSite, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, teamAccess, onSwitchToStudent, onUpdateTeamAccess }) {
+export function AdminDashboard({ taskStore, courses, setCourses, students, setStudents, onRemoveStudent, applicants, setApplicants, onRemoveApplicant, onAcceptApplicant, cohorts, setCohorts, tasks, setTasks, resources, onAddResource, onEditResource, onRemoveResource, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, testimonials, setTestimonials, faqs, setFaqs, brand, setBrand, adminProfile, setAdminProfile, onExit, onViewSite, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, teamAccess, onSwitchToStudent, onUpdateTeamAccess }) {
   const allNavItems = [
     { id: "overview", icon: Sparkles, label: "Overview" }, { id: "profile", icon: UserCircle, label: "My Profile" }, { id: "applicants", icon: ClipboardCheck, label: "Applicants" },
     { id: "cohorts", icon: Layers, label: "Cohorts" }, { id: "courses", icon: BookOpen, label: "Courses" },
@@ -3237,7 +3292,7 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
         {tab === "account" && teamAccess && <TeamAccountTab teamAccess={teamAccess} onUpdate={onUpdateTeamAccess} />}
         {tab === "applicants" && <ApplicantsTab startOpenId={openApplicantId} applicants={applicants} setApplicants={setApplicants} onRemove={onRemoveApplicant} students={students} setStudents={setStudents} courses={courses} cohorts={cohorts} onAccept={onAcceptApplicant} brand={brand} />}
         {tab === "cohorts" && <CohortsTab cohorts={cohorts} setCohorts={setCohorts} courses={courses} students={students} setStudents={setStudents} />}
-        {tab === "courses" && <CoursesTab courses={courses} setCourses={setCourses} testimonials={testimonials} students={students} setStudents={setStudents} />}
+        {tab === "courses" && <CoursesTab tasks={tasks} taskStore={taskStore} cohorts={cohorts} courses={courses} setCourses={setCourses} testimonials={testimonials} students={students} setStudents={setStudents} />}
         {tab === "meetings" && <AdminMeetingsTab courses={courses} setCourses={setCourses} cohorts={cohorts} students={students} />}
         {tab === "students" && <StudentsTab startSelected={openStudentId} students={students} setStudents={setStudents} onRemove={onRemoveStudent} applicants={applicants} courses={courses} cohorts={cohorts} tasks={tasks} />}
         {tab === "attendance" && !teamAccess && <React.Suspense fallback={<p style={{ color: "var(--mut)" }}>Opening the sheet…</p>}><AttendanceTab students={students} courses={courses} cohorts={cohorts} /></React.Suspense>}
@@ -3246,8 +3301,8 @@ export function AdminDashboard({ courses, setCourses, students, setStudents, onR
         {tab === "waitlist" && <WaitlistTab courses={courses} />}
         {tab === "coupons" && <CouponsTab students={students} courses={courses} applicants={applicants} />}
         {tab === "photocleanup" && <PhotoCleanupTab courses={courses} setCourses={setCourses} students={students} setStudents={setStudents} testimonials={testimonials} setTestimonials={setTestimonials} brand={brand} setBrand={setBrand} adminProfile={adminProfile} setAdminProfile={setAdminProfile} resources={resources} onEditResource={onEditResource} community={community} setCommunity={setCommunity} tasks={tasks} setTasks={setTasks} />}
-        {tab === "submissions" && <SubmissionsTab students={students} setStudents={setStudents} tasks={tasks} courses={courses} cohorts={cohorts} onOpenTask={(id) => { setOpenTaskId(id); setTab("tasks"); }} />}
-        {tab === "tasks" && <TasksTab tasks={tasks} setTasks={setTasks} students={students} courses={courses} cohorts={cohorts} openTaskId={openTaskId} />}
+        {tab === "submissions" && <SubmissionsTab setTasks={setTasks} taskStore={taskStore} students={students} setStudents={setStudents} tasks={tasks} courses={courses} cohorts={cohorts} onOpenTask={(id) => { setOpenTaskId(id); setTab("tasks"); }} />}
+        {tab === "tasks" && <TasksTab setStudents={setStudents} taskStore={taskStore} tasks={tasks} setTasks={setTasks} students={students} courses={courses} cohorts={cohorts} openTaskId={openTaskId} />}
         {tab === "library" && <LibraryTab resources={resources} onAdd={onAddResource} onEdit={onEditResource} onRemove={onRemoveResource} courses={courses} cohorts={cohorts} />}
         {tab === "certificates" && <CertificatesTab students={students} setStudents={setStudents} courses={courses} setCourses={setCourses} tasks={tasks} />}
         {tab === "testimonials" && <TestimonialsTab testimonials={testimonials} setTestimonials={setTestimonials} students={students} cohorts={cohorts} courses={courses} brand={brand} setBrand={setBrand} />}

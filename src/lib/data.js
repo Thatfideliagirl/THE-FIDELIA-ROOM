@@ -274,7 +274,7 @@ export const linkShare = (n) => Math.round((100 / n) * 10) / 10;
 // than storing it separately, means there's only one place that can ever
 // disagree with itself about whether something is still waiting on someone.
 export function deriveSubmissionStatus(task, sub) {
-  if (!task.requiredLinks?.length) return sub.status;
+  if (!task.requiredLinks?.length || !sub.links) return sub.status;
   let allApproved = true, anyPending = false;
   task.requiredLinks.forEach((_, i) => {
     const decision = sub.linkGrades?.[i]?.decision;
@@ -288,17 +288,17 @@ export function deriveSubmissionStatus(task, sub) {
 
 export function sumLinkScores(task, sub) {
   if (!task.requiredLinks?.length) return sub.score;
-  let total = 0;
+  let total = 0, full = true; const share = linkShare(task.requiredLinks.length);
   task.requiredLinks.forEach((_, i) => {
     const g = sub.linkGrades?.[i];
     if (g?.decision === "approved") total += Number(g.score) || 0;
+    if (g?.decision !== "approved" || Number(g.score) < share) full = false;
   });
-  return Math.round(total * 10) / 10;
+  // Shares are rounded (nine links are 11.1 each), so full marks on every link is simply 100.
+  return full ? 100 : Math.min(100, Math.round(total * 10) / 10);
 }
 
-// A course with no capstone task set has nothing to grade, so it doesn't
-// hold eligibility back -- capstone counts as "done" by default and only
-// starts actually gating once an admin marks one task as the capstone.
+// hasCapstone is false when a course has no capstone yet (courseEligibility below then keeps the certificate locked).
 // Passing the capstone means 80-100%, not a flat 100 -- a student can lose
 // one required link's share and still clear the bar, which is also why
 // "eligible" below checks this score and not whether every single link
@@ -326,12 +326,14 @@ export function capstoneStatus(tasks, courseId, studentId) {
 
 // Shared by the gradebook, the certificates screen and the student's own
 // Certificate tab, so all three always agree on who's actually eligible --
-// full course progress, plus a passing (or nonexistent) capstone.
+// full course progress, plus a passed capstone. A course with no capstone yet keeps its certificate
+// locked, except for someone whose certificate was already issued before.
 export function courseEligibility(tasks, course, enrollment, studentId) {
   const coursePct = course ? Math.round((enrollment.completedModuleIds.length / course.modules.length) * 100) : 0;
   const capstone = capstoneStatus(tasks, course?.id, studentId);
   const held = !!enrollment.certificateHeld;
-  return { eligible: coursePct >= 100 && capstone.passed && !held, coursePct, capstone, held };
+  const passed = capstone.hasCapstone ? capstone.passed : !!enrollment.certificateIssuedAt;
+  return { eligible: coursePct >= 100 && passed && !held, coursePct, capstone, held };
 }
 
 export const seedTasks = [

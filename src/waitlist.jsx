@@ -283,7 +283,7 @@ export function WaitlistTab({ courses }) {
               <button onClick={() => { setEntriesFor(w.id); setView("entries"); }} className="text-[13.5px] mt-2" style={{ color: "var(--accent)", fontWeight: 600 }}>{countFor(w.id)} {countFor(w.id) === 1 ? "person has" : "people have"} joined →</button>
               <div className="text-[12px] mt-2" style={{ color: "var(--mut2)", overflowWrap: "anywhere" }}>{waitlistLink(w.id)}</div>
             </div>
-            <div className="flex items-center gap-3 flex-wrap shrink-0">
+            <div className="flex items-center gap-3 flex-wrap min-w-0">
               <button onClick={() => copy(w)} className="btn-soft rounded-full px-4 py-2 text-[12.5px] flex items-center gap-1.5" style={{ fontWeight: 600 }}><Copy size={13} /> {copied === w.id ? "Link copied ✓" : "Copy link"}</button>
               <button onClick={() => toggle(w, "active")} aria-label={w.active ? "Close waitlist" : "Open waitlist"} className="rounded-full" style={{ width: 40, height: 23, background: w.active ? "var(--good-fill)" : "var(--line)", position: "relative", transition: "background .15s" }}><span style={{ position: "absolute", top: 2, left: w.active ? 19 : 2, width: 19, height: 19, borderRadius: "50%", background: "var(--card)", transition: "left .15s" }} /></button>
               <button onClick={() => { setFormError(""); setForm({ ...w, fields: (w.fields || []).map((f) => ({ ...f, options: f.options || [] })), isNew: false }); setView("edit"); }} aria-label="Edit"><Pencil size={15} color="var(--mut)" /></button>

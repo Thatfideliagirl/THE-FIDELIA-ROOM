@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, ArrowRight } from "lucide-react";
 import { LOGO_SRC } from "./assets/brandImages.js";
 import { streakOf } from "./lib/streak.js";
+import { dueOf, onTask } from "./lib/capstone.js";
+import { lastSteps } from "./capstoneStudent.jsx";
 import "./home.css";
 
 const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -53,7 +55,7 @@ export function thisWeek({ student, courses, tasks, open, now = Date.now() }) {
     const off = new Set(e.restrictedTabs || []);
     const mine = [...(c.generalMeetings || []).filter((m) => (m.assignedStudentIds || []).includes(student.id)), ...(c.modules || []).flatMap((m) => m.meetings || []).filter((m) => !m.cohortId || m.cohortId === enrolCohort(student, e))];
     if (!off.has("meetings")) for (const m of mine) { const at = m.date ? new Date(m.date).getTime() : NaN; if (at > now - 3600000 && at < now + 7 * DAY) out.push({ id: "m" + m.id, at, title: `Live class, ${time(new Date(at))}`, text: m.label || c.title, tab: "meetings", eid: e.id }); }
-    if (!off.has("tasks")) for (const t of tasks || []) { if (t.courseId !== c.id || !(t.assigned || []).includes(student.id) || t.submissions?.[student.id]) continue; const at = t.deadlineAt ? new Date(t.deadlineAt).getTime() : NaN; if (at > now - 14 * DAY && at < now + 7 * DAY) out.push({ id: "t" + t.id, at, late: at < now, title: at < now ? "Task overdue" : "Task due", text: t.title, tab: "tasks", eid: e.id }); }
+    if (!off.has("tasks")) for (const t of tasks || []) { if (t.courseId !== c.id || !onTask(t, student) || t.submissions?.[student.id]) continue; const due = dueOf(t, student), at = due ? new Date(due).getTime() : NaN; if (at > now - 14 * DAY && at < now + 7 * DAY) out.push({ id: "t" + t.id, at, late: at < now, title: t.isCapstone ? (at < now ? "Capstone overdue" : "Capstone due") : at < now ? "Task overdue" : "Task due", text: t.title, tab: t.isCapstone ? "path" : "tasks", capstone: !!t.isCapstone, eid: e.id }); }
   }
   return out.sort((a, b) => a.at - b.at).slice(0, 6);
 }
@@ -74,21 +76,21 @@ export function StudentHome({ student, courses, cohorts, tasks, banner, onOpen, 
       <h1 className="f-display text-[32px] hm-up">Welcome back, {first}</h1>
       <p className="hm-up mt-1.5" style={{ color: "var(--mut)" }}>{week.length ? `You have ${week.length === 1 ? "one thing" : `${week.length} things`} coming up` : cohortNames(cohorts, student)}</p>
       {banner}
-      {week.length > 0 && <div className={`hm-week ${week.length === 4 || week.length === 2 ? "two" : ""}`}>{week.map((w, i) => { const d = new Date(w.at); return <button key={w.id} className="hm-up" style={{ animationDelay: `${.08 + i * .1}s` }} onClick={() => onOpen(w.eid, { tab: w.tab })}><span className={`hm-date ${w.late ? "late" : ""}`}>{d.toLocaleDateString(undefined, { weekday: "short" })}<b>{d.getDate()}</b></span><span style={{ minWidth: 0 }}><span style={{ fontWeight: 500, display: "block" }}>{w.title}</span><span style={{ color: "var(--mut)", fontSize: 15, overflowWrap: "anywhere" }}>{w.text}</span></span></button>; })}</div>}
+      {week.length > 0 && <div className={`hm-week ${week.length === 4 || week.length === 2 ? "two" : ""}`}>{week.map((w, i) => { const d = new Date(w.at); return <button key={w.id} className="hm-up" style={{ animationDelay: `${.08 + i * .1}s` }} onClick={() => onOpen(w.eid, { tab: w.tab, capstone: w.capstone })}><span className={`hm-date ${w.late ? "late" : ""}`}>{d.toLocaleDateString(undefined, { weekday: "short" })}<b>{d.getDate()}</b></span><span style={{ minWidth: 0 }}><span style={{ fontWeight: 500, display: "block" }}>{w.title}</span><span style={{ color: "var(--mut)", fontSize: 15, overflowWrap: "anywhere" }}>{w.text}</span></span></button>; })}</div>}
       <div className="hm-main">
         <div className="hm-list">
           {open.map(({ e, c }, i) => {
             const n = c.modules.length, done = Math.min(n, (e.completedModuleIds || []).length), pct = n ? Math.round((done / n) * 100) : 0;
             const last = c.modules.find((m) => m.id === e.lastModuleId && !(e.completedModuleIds || []).includes(m.id));
-            const next = last || c.modules[done]; const finished = n > 0 && done >= n; const started = done > 0 || !!e.lastModuleId;
+            const next = last || c.modules[done]; const finished = n > 0 && done >= n; const started = done > 0 || !!e.lastModuleId; const end = finished ? lastSteps({ tasks: tasks || [], course: c, enrollment: e, student }) : null; const say = end?.task && { open: ["One step left: your capstone.", "Open my capstone"], back: ["Your capstone was sent back with notes.", "See what to fix"], in: ["Your capstone is with Fidelia for scoring.", "See my capstone"], low: ["Your capstone needs more work.", "See my capstone"], passed: [end.cert === "ready" ? "You passed. Your certificate is ready." : "You passed your capstone. Well done.", end.cert === "ready" ? "Open my certificate" : "Open course"] }[end.step]; const go = !say ? {} : end.step === "passed" ? (end.cert === "ready" ? { tab: "certificate" } : {}) : { capstone: true };
             return (
               <article key={e.id} className="hm-course hm-up" style={{ animationDelay: `${.15 + i * .1}s` }}>
                 <div className="im">{c.image && <img src={c.image} alt="" />}</div>
                 <div className="tx"><h2>{c.title}</h2>{cohortOf(e) && <p style={{ margin: "-6px 0 0", fontSize: 15, color: "var(--mut)" }}>{cohortOf(e).name}</p>}
-                  <p style={{ margin: 0, color: "var(--ink2)" }}>{finished ? "You finished every module. Well done." : next ? `${started ? "Next" : "First"}: ${next.title}` : "Lessons are being added."}</p>
+                  <p style={{ margin: 0, color: "var(--ink2)" }}>{say ? say[0] : finished ? "You finished every module. Well done." : next ? `${started ? "Next" : "First"}: ${next.title}` : "Lessons are being added."}</p>
                   <div style={{ display: "flex", gap: 14, alignItems: "center" }}><div className="hm-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Course progress"><i style={{ width: `${pct}%` }} /></div><span style={{ fontWeight: 500 }}>{pct}%</span></div>
                   <div style={{ display: "flex", gap: "4px 20px", alignItems: "center", flexWrap: "wrap" }}>
-                    <button className="btn-primary rounded-full px-6" style={{ minHeight: 48, fontWeight: 500 }} onClick={() => (finished || !next ? onOpen(e.id, {}) : setLoading({ eid: e.id, title: c.title, line: started ? "Finding where you stopped" : "Getting your first lesson", line2: next.title, to: Math.max(pct, 4), go: { moduleId: next.id } }))}>{finished ? "Open course" : started ? "Continue where you stopped" : "Start learning"}</button>
+                    <button className="btn-primary rounded-full px-6" style={{ minHeight: 48, fontWeight: 500 }} onClick={() => (finished || !next ? onOpen(e.id, go) : setLoading({ eid: e.id, title: c.title, line: started ? "Finding where you stopped" : "Getting your first lesson", line2: next.title, to: Math.max(pct, 4), go: { moduleId: next.id } }))}>{say ? say[1] : finished ? "Open course" : started ? "Continue where you stopped" : "Start learning"}</button>
                     <button className="hm-lk" onClick={() => onOpen(e.id, {})}>See all lessons</button>
                     {started && !finished && done > 0 && <button className="hm-lk" onClick={() => onOpen(e.id, { moduleId: c.modules[0].id })}>Go back to the start</button>}
                   </div></div>

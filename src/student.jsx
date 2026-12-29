@@ -16,6 +16,8 @@ import { noticeHtml, pairKey, moduleStatus, scoreSubmission, scoreQuestions, nor
 import { renderCertificate, formatIssueDate } from "./lib/certificate.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges } from "./submissions.jsx";
 import { renderIdCard } from "./lib/idcard.js";
+import CapstonePage, { CapstoneSteps, lastSteps } from "./capstoneStudent.jsx";
+import { dueOf, onTask } from "./lib/capstone.js";
 import { uploadFile } from "./lib/storage.js";
 import { compressImage } from "./lib/imageCompress.js";
 import { PaymentPage } from "./payment.jsx";
@@ -548,7 +550,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
 // STUDENT: My Courses + per-enrollment dashboard
 // =========================================================
 const ENROLLMENT_TAB_ORDER = ["path", "meetings", "library", "tasks", "certificate", "studentId", "chat", "community", "notice"];
-export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStudents, course, enrollment, cohorts, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onBack, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif }) {
+export function EnrollmentDashboard({ taskStore, openAt = {}, onLearned, student, setStudents, course, enrollment, cohorts, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onBack, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif }) {
   const [tab, setTab] = useState(openAt.tab || "path");
   const restrictedTabs = new Set(enrollment.restrictedTabs || []);
   const allowedTabs = ENROLLMENT_TAB_ORDER.filter((id) => !restrictedTabs.has(id));
@@ -559,7 +561,9 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
     if (tab !== "path" || openModuleId === null) return;
     onLearned?.(student.id, enrollment.id, { day: dayKey(), moduleId: openModuleId });
   }, [tab, openModuleId]);
-  const [openTaskId, setOpenTaskId] = useState(null);
+  const [openTaskId, setOpenTaskId] = useState(null); const [capOpen, setCapOpen] = useState(!!openAt.capstone);
+  const goCapstone = () => { setTab("path"); setOpenModuleId(null); setOpenTaskId(null); setCapOpen(true); window.scrollTo(0, 0); };
+  useEffect(() => { if (tab !== "path" || openModuleId !== null) setCapOpen(false); }, [tab, openModuleId]);
   const [activePeer, setActivePeer] = useState("admin");
   const [chatOpen, setChatOpen] = useState(false);
   const [msg, setMsg] = useState(""); const [communityMsg, setCommunityMsg] = useState("");
@@ -567,7 +571,9 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
   const [meetingsFilter, setMeetingsFilter] = useState("upcoming"); // "upcoming" | "past"
   const [expandedMeetingId, setExpandedMeetingId] = useState(null);
   const [libraryFolder, setLibraryFolder] = useState("all");
-  const myTasks = tasks.filter((t) => t.courseId === course.id && t.assigned.includes(student.id));
+  const myTasks = tasks.filter((t) => t.courseId === course.id && onTask(t, student));
+  const last = lastSteps({ tasks, course, enrollment, student }); const capFirst = ["open", "back", "in", "low", "passed"].includes(last.step) && last.done && last.task;
+  const goCertificate = restrictedTabs.has("certificate") ? null : () => { setCapOpen(false); setTab("certificate"); window.scrollTo(0, 0); };
   // The cohort this person is taking THIS course in; classmates are whoever shares it.
   const myCohortId = enrolCohort(student, enrollment);
   const peers = allStudents.filter((s) => s.id !== student.id && inCohort(s, myCohortId));
@@ -586,7 +592,7 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
       <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] mb-6 px-2" style={{ color: "var(--mut)" }}><ArrowLeft size={14} /> My Courses</button>
       <div className="mb-6 px-2"><div className="f-label text-[10px] mb-1" style={{ color: "var(--mut2)" }}>Course</div><div className="f-display text-[16px]" style={{ fontWeight: 600 }}>{course.title}</div></div>
       <div className="flex flex-col gap-1 flex-1">
-        {!restrictedTabs.has("path") && <SidebarLink icon={BookOpen} label="Your path" active={tab === "path"} onClick={() => { setTab("path"); setOpenModuleId(null); }} />}
+        {!restrictedTabs.has("path") && <SidebarLink icon={BookOpen} label="Your path" active={tab === "path"} onClick={() => { setTab("path"); setOpenModuleId(null); setCapOpen(false); }} />}
         {!restrictedTabs.has("meetings") && <SidebarLink icon={PlayCircle} label="Virtual Meetings" active={tab === "meetings"} onClick={() => setTab("meetings")} />}
         {!restrictedTabs.has("library") && <SidebarLink icon={Library} label="Resource library" active={tab === "library"} onClick={() => setTab("library")} />}
         {!restrictedTabs.has("tasks") && <SidebarLink icon={ListChecks} label="Tasks" active={tab === "tasks"} onClick={() => { setTab("tasks"); setOpenTaskId(null); }} />}
@@ -605,14 +611,16 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
     </DashboardShell>
   );
   return (
-    <DashboardShell page={`${tab}${openModuleId}${openTaskId}`} sidebar={sidebar} maxWidth={1200}>
+    <DashboardShell page={`${tab}${openModuleId}${openTaskId}${capOpen}`} sidebar={sidebar} maxWidth={1200}>
         <div className="flex justify-end mb-4"><NotifBell items={notifItems} seen={notifSeen} onMarkSeen={onMarkSeen} cleared={notifCleared} onClear={onClearNotif} /></div>
 
-        {tab === "path" && openModuleId === null && (
+        {tab === "path" && openModuleId === null && capOpen && last.task && <CapstonePage key={`${last.sub?.round ?? "new"}-${last.step === "back"}`} info={last} student={student} course={course} taskStore={taskStore} onBack={() => { setCapOpen(false); window.scrollTo(0, 0); }} onCertificate={goCertificate} />}
+        {tab === "path" && openModuleId === null && !(capOpen && last.task) && (
           <>
-            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{sent(course.title)}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{!course.modules.length ? "Lessons are being added." : enrollment.completedModuleIds.length >= course.modules.length ? "All modules complete." : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
-            {course.modules.length > 0 && <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Done" : "Continue"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>}
-            <div className="card rounded-2xl p-8"><div className="f-label text-[12px] mb-6" style={{ color: "var(--mut)" }}>Your path</div><Spine course={course} enrollment={enrollment} onOpen={(id) => setOpenModuleId(id)} /></div>
+            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{sent(course.title)}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{!course.modules.length ? "Lessons are being added." : enrollment.completedModuleIds.length >= course.modules.length ? ({ open: "One step left: your capstone.", back: "Your capstone was sent back.", in: "Your capstone is with Fidelia.", low: "Your capstone needs more work.", passed: last.cert === "ready" ? "Your certificate is ready." : "You passed your capstone." }[last.step] || "All modules complete.") : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
+            {capFirst && <div className="rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)", color: "#fff" }}><div className="min-w-0" style={{ flex: "1 1 240px" }}><div className="text-[22px]" style={{ fontWeight: 600 }}>{last.step === "passed" ? (last.cert === "ready" ? "Well done. You finished the course." : "Your certificate is being prepared.") : last.task.title}</div>{last.step === "open" && last.due && <div className="text-[15px] mt-1" style={{ color: "#E4DDF7" }}>Due {new Date(last.due).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</div>}</div><button onClick={last.step === "passed" && last.cert === "ready" && goCertificate ? goCertificate : goCapstone} className="rounded-full px-6 text-[16px] flex items-center gap-2 shrink-0" style={{ background: "#fff", color: "#54408F", fontWeight: 600, minHeight: 50 }}>{last.step === "passed" && last.cert === "ready" && goCertificate ? "Go to my certificate" : last.step === "open" ? "Open my capstone" : last.step === "back" ? "See what to fix" : "See my capstone"} <ArrowRight size={17} /></button></div>}
+            {course.modules.length > 0 && !capFirst && <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Done" : "Continue"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>}
+            <div className="card rounded-2xl p-8"><div className="f-label text-[12px] mb-6" style={{ color: "var(--mut)" }}>Your path</div><Spine course={course} enrollment={enrollment} onOpen={(id) => setOpenModuleId(id)} /><CapstoneSteps info={last} onCapstone={goCapstone} onCertificate={goCertificate} /></div>
           </>
         )}
         {tab === "path" && openModuleId !== null && (() => {
@@ -731,9 +739,9 @@ export function EnrollmentDashboard({ openAt = {}, onLearned, student, setStuden
           );
         })()}
 
-        {tab === "tasks" && (openTask ? <TaskDetailStudent task={openTask} student={student} allStudents={allStudents} setTasks={setTasks} onBack={() => setOpenTaskId(null)} courseName={course.title} /> : <><SectionHeader eyebrow="Assigned to you" title="Tasks" />{myTasks.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>No tasks assigned yet.</div>}<div className="flex flex-col gap-3">{myTasks.map((t) => { const sub = t.submissions[student.id]; return <button key={t.id} onClick={() => setOpenTaskId(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px]" style={{ fontWeight: 600 }}>{t.title}</div>{sub ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sent(sub.status)}</span> : t.deadlineAt && Date.now() > new Date(t.deadlineAt).getTime() ? <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--bad)" }}><Clock size={11} /> Closed</span> : <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--mut2)" }}><Clock size={11} /> {t.deadlineAt ? new Date(t.deadlineAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : `${t.dueInDays}D LEFT`}</span>}</div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>; })}</div></>)}
+        {tab === "tasks" && (openTask ? <TaskDetailStudent task={openTask} student={student} allStudents={allStudents} setTasks={setTasks} onBack={() => setOpenTaskId(null)} courseName={course.title} /> : <><SectionHeader eyebrow="Assigned to you" title="Tasks" />{myTasks.length === 0 && <div className="text-[15px]" style={{ color: "var(--mut2)" }}>No tasks assigned yet.</div>}<div className="flex flex-col gap-3">{myTasks.map((t) => { const sub = t.submissions[student.id]; return <button key={t.id} onClick={() => t.isCapstone ? goCapstone() : setOpenTaskId(t.id)} className="card card-pop rounded-xl p-5 text-left"><div className="flex items-center justify-between mb-1.5"><div className="text-[16px]" style={{ fontWeight: 600 }}>{t.title}</div>{sub ? <span className="f-code text-[10px] px-2.5 py-1 rounded-full tint-badge">{sent(sub.status)}</span> : !t.isCapstone && t.deadlineAt && Date.now() > new Date(t.deadlineAt).getTime() ? <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--bad)" }}><Clock size={11} /> Closed</span> : <span className="f-code text-[10px] flex items-center gap-1" style={{ color: "var(--mut2)" }}><Clock size={11} /> {t.deadlineAt ? new Date(t.deadlineAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : `${t.dueInDays}D LEFT`}</span>}</div><RichText html={t.description} className="rich-content text-[14px] line-clamp-2" style={{ color: "var(--mut)" }} /></button>; })}</div></>)}
 
-        {tab === "submissions" && <MySubmissions student={student} course={course} tasks={tasks} onRedoTask={(id) => { setTab("tasks"); setOpenTaskId(id); }} onRedoQuickCheck={(moduleId) => { setTab("path"); setOpenModuleId(moduleId); }} />}
+        {tab === "submissions" && <MySubmissions student={student} course={course} tasks={tasks} onRedoTask={(id) => { if (last.task?.id === id) return goCapstone(); setTab("tasks"); setOpenTaskId(id); }} onRedoQuickCheck={(moduleId) => { setTab("path"); setOpenModuleId(moduleId); }} />}
 
         {tab === "certificate" && <><SectionHeader eyebrow="Your achievement" title="Certificate" /><CertificateTab course={course} enrollment={enrollment} student={student} tasks={tasks} setStudents={setStudents} /></>}
 
@@ -819,7 +827,7 @@ export function CertificateTab({ course, enrollment, student, tasks, setStudents
     ) : (
       <div className="card rounded-2xl p-10 text-center">
         <Award size={32} color="var(--line2)" className="mx-auto mb-3" />
-        <div className="text-[15px]" style={{ color: "var(--mut2)" }}>Not yet available — finish all modules and it will be issued here.</div>
+        <div className="text-[15px]" style={{ color: "var(--mut2)" }}>Not yet available. Finish every module and pass your capstone, and it will be issued here.</div>
       </div>
     );
   }
@@ -845,7 +853,7 @@ export function CertificateTab({ course, enrollment, student, tasks, setStudents
       ) : elig.held ? (
         <div className="f-code text-[11px] text-center" style={{ color: "var(--mut2)" }}>Your certificate is being finalized — check back soon.</div>
       ) : (
-        <div className="f-code text-[11px] text-center" style={{ color: "var(--mut2)" }}>Needs 100% course progress{elig.capstone.hasCapstone ? " and an 80%+ capstone score" : ""} to unlock.</div>
+        <div className="f-code text-[11px] text-center" style={{ color: "var(--mut2)" }}>Needs 100% course progress{" and 80% or more in your capstone to unlock."}</div>
       )}
     </div>
   );
@@ -1069,7 +1077,7 @@ export function TaskDetailStudent({ task, student, allStudents, setTasks, onBack
             ) : (
               <div className="flex items-center gap-2 flex-wrap"><span className="f-code text-[10px] tint-badge px-2.5 py-1 rounded-full">{sent(sub.status)}{sub.score != null ? ` · ${sub.score}%` : ""}</span>{sub.submittedAt && <span className="text-[11.5px]" style={{ color: "var(--mut2)" }}>Submitted {formatDateTime(sub.submittedAt)}</span>}</div>
             )}
-            {sub.links ? (
+            {sub.links && hasLinks ? (
               <div className="flex flex-col gap-2.5 mt-3">{task.requiredLinks.map((r, i) => {
                 const grade = sub.linkGrades?.[i];
                 const url = sub.links[i];
@@ -1195,7 +1203,7 @@ export function CommunityPost({ post, onLike, onComment }) {
 }
 
 const MAX_COURSES_PER_COHORT = 2;
-export function MyCourses({ student, setStudents, courses, cohorts, applicants, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onExit, onViewSite, onApplyMore, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, onSwitchToTeamAdmin, onApplicantPaid, onLearned }) {
+export function MyCourses({ taskStore, student, setStudents, courses, cohorts, applicants, tasks, setTasks, resources, community, setCommunity, notices, setNotices, directThreads, setDirectThreads, allStudents, brand, onExit, onViewSite, onApplyMore, notifItems, notifSeen, onMarkSeen, notifCleared, onClearNotif, onSwitchToTeamAdmin, onApplicantPaid, onLearned }) {
   const [payForId, setPayForId] = useState(null);
   const [tab, setTab] = useState("courses"); // "courses" | "studentId" | "explore" | "profile"
   const [openEnrollmentId, setOpenEnrollmentId] = useState(null);
@@ -1226,7 +1234,7 @@ export function MyCourses({ student, setStudents, courses, cohorts, applicants, 
   }
 
   if (payApplicant && (payApplicant.status === "reviewed" || payApplicant.status === "receipt")) return <PaymentPage key={payApplicant.id} applicant={payApplicant} course={courses.find((c) => c.id === payApplicant.courseId)} brand={brand} onPaid={onApplicantPaid} onBack={() => setPayForId(null)} onExit={onExit} />;
-  if (openEnrollment && openCourse) return <EnrollmentDashboard key={openEnrollment.id} openAt={openAt} onLearned={onLearned} student={student} setStudents={setStudents} course={openCourse} enrollment={openEnrollment} cohorts={cohorts} tasks={tasks} setTasks={setTasks} resources={resources} community={community} setCommunity={setCommunity} notices={notices} setNotices={setNotices} directThreads={directThreads} setDirectThreads={setDirectThreads} allStudents={allStudents} brand={brand} onBack={() => setOpenEnrollmentId(null)} notifItems={notifItems} notifSeen={notifSeen} onMarkSeen={onMarkSeen} notifCleared={notifCleared} onClearNotif={onClearNotif} />;
+  if (openEnrollment && openCourse) return <EnrollmentDashboard taskStore={taskStore} key={openEnrollment.id} openAt={openAt} onLearned={onLearned} student={student} setStudents={setStudents} course={openCourse} enrollment={openEnrollment} cohorts={cohorts} tasks={tasks} setTasks={setTasks} resources={resources} community={community} setCommunity={setCommunity} notices={notices} setNotices={setNotices} directThreads={directThreads} setDirectThreads={setDirectThreads} allStudents={allStudents} brand={brand} onBack={() => setOpenEnrollmentId(null)} notifItems={notifItems} notifSeen={notifSeen} onMarkSeen={onMarkSeen} notifCleared={notifCleared} onClearNotif={onClearNotif} />;
   if (redeemEnrollment && redeemCourse) return (
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
       <div className="reveal in max-w-[400px] w-full">

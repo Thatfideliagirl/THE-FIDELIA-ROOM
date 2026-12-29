@@ -14,7 +14,7 @@ export function buildSubmissionItems(student, tasks, courses) {
     if (!sub) return;
     const status = deriveSubmissionStatus(t, sub);
     const folder = status === "approved" ? "approved" : status === "waiting on student" ? "rework" : "awaiting";
-    items.push({ id: `task-${t.id}-${student.id}`, kind: "task", student, title: t.title, courseId: t.courseId, course: courses.find((c) => c.id === t.courseId)?.title, at: sub.lastActivityAt || sub.submittedAt || 0, status, label: status, score: sub.score, folder, task: t, sub, isCapstone: !!t.isCapstone, formerCapstone: !!t.formerCapstone && !t.isCapstone });
+    items.push({ id: `task-${t.id}-${student.id}`, kind: "task", student, title: t.isCapstone ? `Capstone: ${t.title}` : t.title, courseId: t.courseId, course: courses.find((c) => c.id === t.courseId)?.title, at: sub.lastActivityAt || sub.submittedAt || 0, status, label: status, score: sub.score, folder, task: t, sub, isCapstone: !!t.isCapstone, formerCapstone: !!t.formerCapstone && !t.isCapstone });
   });
   student.enrollments.forEach((e) => {
     const course = courses.find((c) => c.id === e.courseId);

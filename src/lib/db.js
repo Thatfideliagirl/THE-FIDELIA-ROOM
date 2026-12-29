@@ -1,3 +1,4 @@
+import { mergeChange } from "./merge.js";
 import { supabase } from "./supabaseClient.js";
 
 const applicantOut = (a) => ({
@@ -118,6 +119,8 @@ export async function updateStudent(id, student, before) {
     const prev = studentColumns(before);
     dbPatch = Object.fromEntries(Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(prev[k])));
     if (Object.keys(dbPatch).length === 0) return student;
+    // A phone that slept may hold an old copy of their courses: lay only the change over the newest one.
+    if (dbPatch.enrollments) { const { data: now, error: e } = await supabase.from("students").select("enrollments").eq("id", id).maybeSingle(); if (e) throw e; if (Array.isArray(now?.enrollments)) dbPatch.enrollments = mergeChange({ l: now.enrollments }, { l: prev.enrollments || [] }, { l: next.enrollments || [] }).l; }
   }
   const { data, error } = await supabase.from("students").update(dbPatch).eq("id", id).select().single();
   if (error) throw error;
@@ -198,6 +201,26 @@ async function fetchBlobs(table) {
   if (error) throw error;
   return (data || []).map(blobOut);
 }
+// Changes one saved item safely: read the newest copy, change it, and save only if nobody else saved in between
+// (otherwise do it again on the newer copy). null = it no longer exists.
+export async function changeBlob(table, id, fn) {
+  for (let i = 0, lost = 0; ; i++) {
+    let err = null;
+    try {
+      const { data: row, error } = await supabase.from(table).select("*").eq("id", String(id)).maybeSingle();
+      if (error) throw error; if (!row) return null;
+      const now = blobOut(row), next = fn(now); if (next === now) return now;
+      const { id: _id, ...rest } = next; let q = supabase.from(table).update({ data: rest, updated_at: new Date().toISOString() }).eq("id", String(id));
+      q = row.updated_at ? q.eq("updated_at", row.updated_at) : q.is("updated_at", null);
+      const { data, error: e2 } = await q.select(); if (e2) throw e2;
+      if (data?.length) return blobOut(data[0]);
+    } catch (e) { err = e; if (++lost > 2) throw e; }
+    if (i > 25) throw err || new Error("Too many people are saving at once.");
+    await new Promise((r) => setTimeout(r, err ? 900 * lost : 60 + Math.random() * 60 * Math.min(i + 2, 10)));
+  }
+}
+// Saves an edit made on a screen that may be a little behind: only what changed is written.
+const saveBlobChange = (table, item, before) => before ? changeBlob(table, item.id, (now) => mergeChange(now, before, item)) : upsertBlob(table, item);
 async function upsertBlob(table, item) {
   const { id, ...rest } = item;
   const { data, error } = await supabase.from(table).upsert({ id: String(id), data: rest, updated_at: new Date().toISOString() }).select().single();
@@ -218,14 +241,15 @@ export async function upsertFaq(f) { return upsertBlob("faqs", f); }
 export async function deleteFaq(id) { return deleteBlob("faqs", id); }
 
 export async function fetchNotices() { return fetchBlobs("notices"); }
-export async function upsertNotice(n) { return upsertBlob("notices", n); }
+export async function upsertNotice(n, before) { return saveBlobChange("notices", n, before); }
 
 export async function fetchTasks() { return fetchBlobs("tasks"); }
-export async function upsertTask(t) { return upsertBlob("tasks", t); }
+export async function upsertTask(t, before) { return saveBlobChange("tasks", t, before); }
+export const changeTask = (id, fn) => changeBlob("tasks", id, fn);
 export async function deleteTask(id) { return deleteBlob("tasks", id); }
 
 export async function fetchCommunityPosts() { return fetchBlobs("community_posts"); }
-export async function upsertCommunityPost(p) { return upsertBlob("community_posts", p); }
+export async function upsertCommunityPost(p, before) { return saveBlobChange("community_posts", p, before); }
 
 // Direct messages are the one exception to the blob shape above -- a
 // thread is an ever-growing list of individual messages, not a single
