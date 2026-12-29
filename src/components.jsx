@@ -1070,6 +1070,8 @@ export function SignInScreen({ students, applicants, onBack, onEnterStudent, onE
     const result = await onSignIn(email.trim(), pw);
     setSubmitting(false);
     if (result === "not-found") setError("We don't recognize that email or Student ID.");
+    else if (result === "no-match") setError("That Student ID and password don't match. Check both, or use your email address instead.");
+    else if (result === "too-many") setError("Too many wrong tries for this Student ID. Wait 15 minutes, or sign in with your email address.");
     else if (result === "wrong-password") setError("That password doesn't match.");
     else if (result === "network") setError("Couldn't reach the server — check your connection and try again.");
     else if (result) setError(`Something went wrong: ${result}`);

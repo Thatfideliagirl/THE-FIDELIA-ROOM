@@ -9,14 +9,16 @@ const isEmail = (v) => v.includes("@");
 // of the connection problem it actually is.
 const isFetchFailure = (message) => /fetch/i.test(message || "");
 
-// Applicants sign in by email or Student ID; Supabase only signs in by email,
-// so a Student ID gets resolved to its email first via a safe RPC lookup.
-export async function resolveLoginEmail(identifier) {
-  const trimmed = identifier.trim();
-  if (isEmail(trimmed)) return trimmed;
-  const { data, error } = await supabase.rpc("email_for_login", { identifier: trimmed });
-  if (error || !data) return null;
-  return data;
+// People sign in by email or Student ID. Supabase only signs in by email, so a Student ID is looked up
+// first, and the database gives the email only when the password is right (supabase-private-student-emails.sql).
+async function emailForNumber(number, password) {
+  const { data, error } = await supabase.rpc("login_email", { p_identifier: number, p_password: password });
+  if (!error) return data?.email ? { email: data.email } : { error: data?.reason === "wait" ? "too-many" : "no-match" };
+  if (isFetchFailure(error.message)) return { error: "network" };
+  // That file hasn't been run yet: the older lookup.
+  const old = await supabase.rpc("email_for_login", { identifier: number });
+  if (old.error && isFetchFailure(old.error.message)) return { error: "network" };
+  return old.data ? { email: old.data } : { error: "not-found" };
 }
 
 // Every function below wraps its network call in try/catch: a blocked or
@@ -26,8 +28,9 @@ export async function resolveLoginEmail(identifier) {
 // can say so, instead of hanging.
 export async function signIn(identifier, password) {
   try {
-    const email = await resolveLoginEmail(identifier);
-    if (!email) return { error: "not-found" };
+    const typed = identifier.trim(); const found = isEmail(typed) ? { email: typed } : await emailForNumber(typed, password);
+    if (found.error) return { error: found.error };
+    const email = found.email;
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     // Any other Supabase error (unconfirmed email, rate limit, etc.) is rare
     // enough that it's more useful to show the real reason than to hide it
