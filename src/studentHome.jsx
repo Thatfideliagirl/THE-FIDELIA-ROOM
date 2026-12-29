@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, ArrowRight } from "lucide-react";
 import { LOGO_SRC } from "./assets/brandImages.js";
 import { streakOf } from "./lib/streak.js";
-import { dueOf, onTask } from "./lib/capstone.js";
+import { canHandIn, dueOf } from "./lib/capstone.js";
+import { moduleMeetings, taggedMeetings } from "./lib/data.js";
 import { lastSteps } from "./capstoneStudent.jsx";
 import "./home.css";
 
@@ -53,9 +54,9 @@ export function thisWeek({ student, courses, tasks, open, now = Date.now() }) {
   const out = [];
   for (const { e, c } of open) {
     const off = new Set(e.restrictedTabs || []);
-    const mine = [...(c.generalMeetings || []).filter((m) => (m.assignedStudentIds || []).includes(student.id)), ...(c.modules || []).flatMap((m) => m.meetings || []).filter((m) => !m.cohortId || m.cohortId === enrolCohort(student, e))];
+    const mine = [...taggedMeetings(c, student.id), ...(c.modules || []).flatMap((m) => moduleMeetings(m, enrolCohort(student, e)))];
     if (!off.has("meetings")) for (const m of mine) { const at = m.date ? new Date(m.date).getTime() : NaN; if (at > now - 3600000 && at < now + 7 * DAY) out.push({ id: "m" + m.id, at, title: `Live class, ${time(new Date(at))}`, text: m.label || c.title, tab: "meetings", eid: e.id }); }
-    if (!off.has("tasks")) for (const t of tasks || []) { if (t.courseId !== c.id || !onTask(t, student) || t.submissions?.[student.id]) continue; const due = dueOf(t, student), at = due ? new Date(due).getTime() : NaN; if (at > now - 14 * DAY && at < now + 7 * DAY) out.push({ id: "t" + t.id, at, late: at < now, title: t.isCapstone ? (at < now ? "Capstone overdue" : "Capstone due") : at < now ? "Task overdue" : "Task due", text: t.title, tab: t.isCapstone ? "path" : "tasks", capstone: !!t.isCapstone, eid: e.id }); }
+    if (!off.has("tasks")) for (const t of tasks || []) { if (t.courseId !== c.id || !canHandIn(t, student) || t.submissions?.[student.id]) continue; const due = dueOf(t, student), at = due ? new Date(due).getTime() : NaN; if (at > now - 14 * DAY && at < now + 7 * DAY) out.push({ id: "t" + t.id, at, late: at < now, title: t.isCapstone ? (at < now ? "Capstone overdue" : "Capstone due") : at < now ? "Task overdue" : "Task due", text: t.title, tab: t.isCapstone ? "path" : "tasks", capstone: !!t.isCapstone, eid: e.id }); }
   }
   return out.sort((a, b) => a.at - b.at).slice(0, 6);
 }
@@ -82,7 +83,7 @@ export function StudentHome({ student, courses, cohorts, tasks, banner, onOpen, 
           {open.map(({ e, c }, i) => {
             const n = c.modules.length, done = Math.min(n, (e.completedModuleIds || []).length), pct = n ? Math.round((done / n) * 100) : 0;
             const last = c.modules.find((m) => m.id === e.lastModuleId && !(e.completedModuleIds || []).includes(m.id));
-            const next = last || c.modules[done]; const finished = n > 0 && done >= n; const started = done > 0 || !!e.lastModuleId; const end = finished ? lastSteps({ tasks: tasks || [], course: c, enrollment: e, student }) : null; const say = end?.task && { open: ["One step left: your capstone.", "Open my capstone"], back: ["Your capstone was sent back with notes.", "See what to fix"], in: ["Your capstone is with Fidelia for scoring.", "See my capstone"], low: ["Your capstone needs more work.", "See my capstone"], passed: [end.cert === "ready" ? "You passed. Your certificate is ready." : "You passed your capstone. Well done.", end.cert === "ready" ? "Open my certificate" : "Open course"] }[end.step]; const go = !say ? {} : end.step === "passed" ? (end.cert === "ready" ? { tab: "certificate" } : {}) : { capstone: true };
+            const next = last || c.modules[done]; const finished = n > 0 && done >= n; const started = done > 0 || !!e.lastModuleId; const end = finished ? lastSteps({ tasks: tasks || [], course: c, enrollment: e, student }) : null; const say = end?.task && { open: ["One step left: your capstone.", "Open my capstone"], back: ["Your capstone was sent back with notes.", "See what to fix"], in: ["Your capstone is with Fidelia for scoring.", "See my capstone"], shut: ["Handing in the capstone is closed for now.", "See my capstone"], low: ["Your capstone needs more work.", "See my capstone"], passed: [end.cert === "ready" ? "You passed. Your certificate is ready." : "You passed your capstone. Well done.", end.cert === "ready" ? "Open my certificate" : "Open course"] }[end.step]; const go = !say ? {} : end.step === "passed" ? (end.cert === "ready" ? { tab: "certificate" } : {}) : { capstone: true };
             return (
               <article key={e.id} className="hm-course hm-up" style={{ animationDelay: `${.15 + i * .1}s` }}>
                 <div className="im">{c.image && <img src={c.image} alt="" />}</div>

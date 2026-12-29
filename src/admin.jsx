@@ -602,8 +602,8 @@ export function CohortsTab({ cohorts, setCohorts, courses, students, setStudents
 }
 
 // Shared meeting add/edit/remove UI, used both inside a module's editor and the cross-course admin Virtual Meetings tab.
-function MeetingsEditor({ meetings, setMeetings }) {
-  function addMeeting() { setMeetings((m) => [...m, { id: "mt" + Date.now(), label: `Class ${m.length + 1}`, date: "", link: "", recordingLink: "", recordingFile: null }]); }
+function MeetingsEditor({ meetings, setMeetings, cohorts = [], startCohort = "" }) {
+  function addMeeting() { setMeetings((m) => [...m, { id: "mt" + Date.now(), label: `Class ${m.length + 1}`, date: "", link: "", recordingLink: "", recordingFile: null, cohortId: startCohort, createdAt: Date.now() }]); }
   function updateMeeting(i, field, value) { setMeetings((m) => m.map((item, idx) => idx !== i ? item : { ...item, [field]: value })); }
   function updateMeetingDatePart(i, part, value) {
     setMeetings((m) => m.map((item, idx) => {
@@ -623,6 +623,7 @@ function MeetingsEditor({ meetings, setMeetings }) {
       {meetings.length === 0 && <div className="text-[13px]" style={{ color: "var(--mut2)" }}>No classes scheduled for this module yet.</div>}
       {meetings.map((mt, i) => (
         <div key={mt.id} className="rounded-xl p-4 flex flex-col gap-3" style={{ background: "var(--panel)", border: "1px solid var(--line)" }}>
+          {cohorts.length > 0 && <div style={{ maxWidth: 320 }}><SelectF label="Which cohort is it for?" value={mt.cohortId || ""} onChange={(e) => updateMeeting(i, "cohortId", e.target.value)} options={[{ value: "", label: "Everyone, in every cohort" }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]} /></div>}
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_0.85fr_0.75fr_1.5fr_auto] gap-3 items-end">
             <Field label="Label" value={mt.label} onChange={(e) => updateMeeting(i, "label", e.target.value)} placeholder="e.g. Tuesday class" />
             <Field label="Date" type="date" value={mt.date ? mt.date.split("T")[0] : ""} onChange={(e) => updateMeetingDatePart(i, "date", e.target.value)} />
@@ -689,7 +690,7 @@ function ReassignPanel({ course, module, students, setStudents }) {
     </div>
   );
 }
-export function ModuleEditor({ course, module, setCourses, onBack, students = [], setStudents }) {
+export function ModuleEditor({ course, module, setCourses, onBack, students = [], setStudents, cohorts = [] }) {
   const [title, setTitle] = useState(module.title); const [brief, setBrief] = useState(module.brief || "");
   const [notes, setNotes] = useState(module.notes || ""); const [videoUrl, setVideoUrl] = useState(module.videoUrl || ""); const [slideUrl, setSlideUrl] = useState(module.slideUrl || "");
   const [slideFile, setSlideFile] = useState(module.slideFile || null);
@@ -851,7 +852,7 @@ export function ModuleEditor({ course, module, setCourses, onBack, students = []
       <ReassignPanel course={course} module={module} students={students} setStudents={setStudents} />
 
       <div className="card rounded-2xl p-7 flex flex-col gap-4 mb-6">
-        <MeetingsEditor meetings={meetings} setMeetings={setMeetings} />
+        <MeetingsEditor meetings={meetings} setMeetings={setMeetings} cohorts={cohorts.filter((c) => (c.courseIds || []).includes(course.id) || meetings.some((m) => m.cohortId === c.id))} startCohort={likelyCohort(cohorts, [course.id])?.id || ""} />
       </div>
 
       <button onClick={save} className="btn-primary rounded-lg px-6 py-3 text-[14px] self-start">Save module</button>
@@ -906,7 +907,7 @@ export function CourseManager({ course, testimonials, setCourses, onBack, studen
   function deleteCourseNow() { setCourses((prev) => prev.filter((c) => c.id !== course.id)); onBack(); }
   function toggleTestimonial(id) { setTestimonialIds((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); }
   const openModule = openModuleId ? course.modules.find((m) => m.id === openModuleId) : null;
-  if (openModule) return <ModuleEditor course={course} module={openModule} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenModuleId(null)} />;
+  if (openModule) return <ModuleEditor cohorts={cohorts} course={course} module={openModule} setCourses={setCourses} students={students} setStudents={setStudents} onBack={() => setOpenModuleId(null)} />;
   if (capOpen) return <CapstoneEditor course={course} task={capstone} taskStore={taskStore} students={students} cohorts={cohorts} onBack={() => { setCapOpen(false); window.scrollTo(0, 0); }} />;
   return (
     <div>

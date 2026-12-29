@@ -2,21 +2,34 @@ import { enrolCohort } from "./cohort.js";
 
 // A course's capstone is kept with the tasks (isCapstone), so scores, Submissions, the Gradebook and the
 // certificate all already know about it. What is extra:
-//   rollout: { [cohortId]: { on, dueAt, toldAt, told } }  which cohorts can do it, and by when
+//   rollout: { [cohortId]: { on, dueAt, only, opened, toldAt, told } }  which cohorts can hand it in, who in them, by when
 //   more:    [{ id, title, description, files }]          further tasks inside the same capstone (a post task)
 //   requiredLinks[].part                                  which of those tasks a link belongs to ("" = the first)
 // Someone Fidelia adds by name is in `assigned`, exactly like any other task.
 export const PASS = 80;
 export const courseCapstone = (tasks, courseId) => (tasks || []).find((t) => t.isCapstone && t.courseId === courseId) || null;
-const seat = (task, student) => (student?.enrollments || []).find((e) => e.courseId === task.courseId && e.status !== "awaiting-code" && task.rollout?.[enrolCohort(student, e)]?.on);
+const seatOf = (task, student) => (student?.enrollments || []).find((e) => e.courseId === task.courseId && e.status !== "awaiting-code" && task.rollout?.[enrolCohort(student, e)]);
+const roomOf = (task, student) => { const e = seatOf(task, student); return e ? task.rollout[enrolCohort(student, e)] : null; };
+// `only` is the list of people she ticked in that cohort. No list = everyone, and whoever joins later.
+const chosen = (r, student) => !!r && (!r.only || r.only.includes(student.id));
 export const byName = (task, student) => (task?.assigned || []).includes(student?.id);
-// Is this task meant for this student?
-export function onTask(task, student) {
+// Can they hand it in now? On = yes. Off = they still see it, but can't hand it in.
+// (Someone she sent it back to can always fix it and send it again.)
+export function canHandIn(task, student) {
   if (byName(task, student)) return true;
-  return !!task?.isCapstone && !!student && (!!task.submissions?.[student.id] || !!seat(task, student));
+  if (!task?.isCapstone || !student) return false;
+  const r = roomOf(task, student);
+  return (!!r?.on && chosen(r, student)) || task.submissions?.[student.id]?.status === "waiting on student";
+}
+// Is this task meant for this student? (For a capstone: do they see it, even if handing in is off?)
+export function onTask(task, student) {
+  if (canHandIn(task, student)) return true;
+  if (!task?.isCapstone || !student) return false;
+  const r = roomOf(task, student);
+  return !!task.submissions?.[student.id] || (!!r?.opened && chosen(r, student));
 }
 export function dueOf(task, student) {
-  if (task?.isCapstone && student) { const e = seat(task, student); if (e) return task.rollout[enrolCohort(student, e)].dueAt || null; }
+  if (task?.isCapstone && student) { const r = roomOf(task, student); if (r?.on && chosen(r, student)) return r.dueAt || null; }
   return task?.deadlineAt || null;
 }
 export const partsOf = (task) => [{ id: "", title: task.title, description: task.description, files: task.files }, ...(task.more || [])].map((p) => ({ ...p, links: (task.requiredLinks || []).map((r, i) => ({ ...r, i })).filter((r) => (r.part || "") === p.id) }));

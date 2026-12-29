@@ -5,7 +5,7 @@
 // yet and are within 2 days of that deadline, and reminds each one exactly
 // once per task.
 import { sendTemplatedEmail } from "./send-email.js";
-import { dueOf, onTask } from "../src/lib/capstone.js";
+import { canHandIn, dueOf } from "../src/lib/capstone.js";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 // Tasks and students are private tables, so the public key gets "permission
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
 
     for (const row2 of studentRows) {
       const sid = row2.id, who = { id: sid, cohortId: row2.cohort_id, enrollments: row2.enrollments || [] };
-      if (!onTask(t, who)) continue;
+      if (!canHandIn(t, who)) continue;
       const due = dueOf(t, who); if (!due) continue;
       const daysLeft = (new Date(due).getTime() - now) / 86400000;
       if (daysLeft <= 0 || daysLeft > REMINDER_WINDOW_DAYS) continue;

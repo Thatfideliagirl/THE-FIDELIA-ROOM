@@ -16,7 +16,7 @@ const TestimonialFormPage = lazyPage(() => import("./testimonialForm.jsx"));
 const ClassPage = lazyPage(() => import("./classPage.jsx"));
 const AdminDashboard = lazyPage(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
 import { lazyPage } from "./safe.jsx";
-import { dueOf, onTask } from "./lib/capstone.js";
+import { canHandIn, dueOf, onTask } from "./lib/capstone.js";
 import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
 import { recordLearning, fetchApplicants, insertApplicant, updateApplicant, deleteApplicant, fetchStudents, insertStudent, updateStudent, deleteStudent, fetchResources, insertResource, updateResource, deleteResource, fetchCourses, upsertCourse, deleteCourse, fetchCohorts, upsertCohort, deleteCohort, fetchSettings, updateSettings, fetchTestimonials, upsertTestimonial, deleteTestimonial, fetchFaqs, upsertFaq, deleteFaq, fetchNotices, upsertNotice, fetchTasks, upsertTask, changeTask, deleteTask, fetchCommunityPosts, upsertCommunityPost, fetchDirectMessages, insertDirectMessage, fetchNotifSeen, saveNotifSeen } from "./lib/db.js";
@@ -799,11 +799,11 @@ export default function App() {
     }),
   ];
   const studentNotifItems = liveStudent ? [
-    ...tasks.filter((t) => onTask(t, liveStudent) && !t.submissions[liveStudent.id]).map((t) => ({ id: `assigned-${t.id}`, t: t.isCapstone ? `Your capstone has been assigned to you: "${t.title}"` : `You've been assigned a new task: "${t.title}"` })),
+    ...tasks.filter((t) => canHandIn(t, liveStudent) && !t.submissions[liveStudent.id]).map((t) => ({ id: `assigned-${t.id}`, t: t.isCapstone ? `Your capstone has been assigned to you: "${t.title}"` : `You've been assigned a new task: "${t.title}"` })),
     // Computed fresh on every load from the task's own deadline, not a
     // stored notification -- so there's nothing to clean up, and it simply
     // stops appearing the moment they submit or the deadline passes.
-    ...tasks.filter((t) => onTask(t, liveStudent) && !t.submissions[liveStudent.id] && dueOf(t, liveStudent)).flatMap((t) => {
+    ...tasks.filter((t) => canHandIn(t, liveStudent) && !t.submissions[liveStudent.id] && dueOf(t, liveStudent)).flatMap((t) => {
       const daysLeft = (new Date(dueOf(t, liveStudent)).getTime() - Date.now()) / 86400000;
       return daysLeft > 0 && daysLeft <= 2 ? [{ id: `deadline-${t.id}`, t: `"${t.title}" closes ${daysLeft < 1 ? "today" : "soon"} — you haven't submitted it yet` }] : [];
     }),

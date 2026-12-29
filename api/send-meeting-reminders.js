@@ -55,7 +55,7 @@ export default async function handler(req, res) {
   const now = Date.now();
   let meetings = 0, sent = 0;
 
-  for (const { mt, course } of allMeetings(courses)) {
+  for (const { mt, course, moduleId } of allMeetings(courses)) {
     if (!mt.date || !mt.label) continue;
     const mins = (startMs(mt.date) - now) / 60000;
     if (isNaN(mins) || mins < WINDOW_MIN_FROM || mins > WINDOW_MIN_TO) continue;
@@ -65,7 +65,7 @@ export default async function handler(req, res) {
     const time = new Date(startMs(mt.date)).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: MEETING_TIMEZONE });
     let n = 0;
     for (const s of students) {
-      if (!s.email || !meetingReaches(mt, course.id, s)) continue;
+      if (!s.email || !meetingReaches(mt, course.id, s, moduleId === "other")) continue;
       if (sent >= MAX_EMAILS_PER_RUN) break;
       const result = await sendTemplatedEmail({ kind: "meeting-reminder", email: s.email, name: s.name, meetingTitle: mt.label, courseName: course.title, meetingTime: time });
       if (result.ok || result.skipped) { n++; sent++; } else console.error("meeting reminder send failed", mt.label, s.id, result.error);

@@ -28,7 +28,7 @@ export default function CapstoneEditor({ course, task, taskStore, students, coho
   // A capstone made under Tasks for a whole cohort opens here with that cohort already switched on.
   const old = task && !task.rollout && task.cohortId && task.cohortId !== "all" && cohorts.some((c) => c.id === task.cohortId) ? task.cohortId : null; const madeAt = Number(String(task?.id || "").replace(/\D/g, ""));
   const [roll, setRoll] = useState(() => old ? { [old]: { on: true, dueAt: task.deadlineAt || null, toldAt: madeAt > 1.6e12 ? new Date(madeAt).toISOString() : new Date().toISOString() } } : Object.fromEntries(Object.entries(task?.rollout || {}).map(([k, v]) => [k, { ...v }]))); const [tell, setTell] = useState({});
-  const [people, setPeople] = useState(() => (task?.assigned || []).filter((id) => { const s = students.find((x) => x.id === id); return s && !(old && learningIn(s, old, course.id)); })); const [theirDay, setTheirDay] = useState(toDay(task?.deadlineAt)); const [q, setQ] = useState(""); const [open, setOpen] = useState(null);
+  const [people, setPeople] = useState(() => (task?.assigned || []).filter((id) => { const s = students.find((x) => x.id === id); return s && !(old && learningIn(s, old, course.id)); })); const [theirDay, setTheirDay] = useState(toDay(task?.deadlineAt)); const [q, setQ] = useState(""); const [open, setOpen] = useState(null); const [who, setWho] = useState("");
   const [dirty, setDirty] = useState(false); const [leaving, setLeaving] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(""); const [done, setDone] = useState(null); const [failed, setFailed] = useState([]); const [gone, setGone] = useState(false);
   const live = useRef(true); useEffect(() => () => { live.current = false; }, []); const idRef = useRef(task?.id || rid("t")); const isNew = useRef(!task);
   useEffect(() => { if (!dirty && !busy) return; const f = (e) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", f); return () => window.removeEventListener("beforeunload", f); }, [dirty, busy]);
@@ -37,31 +37,36 @@ export default function CapstoneEditor({ course, task, taskStore, students, coho
   const setLinks = (id, fn) => { setParts((l) => l.map((p) => p.id === id ? { ...p, links: fn(p.links) } : p)); touch(); };
   const setCo = (id, x) => { setRoll((r) => ({ ...r, [id]: { ...(r[id] || {}), ...x } })); touch(); };
   const mine = cohorts.filter((c) => (c.courseIds || []).includes(course.id) || students.some((s) => inCohort(s, c.id, course.id)));
-  const inIt = (cid) => students.filter((s) => learningIn(s, cid, course.id)); const takers = students.filter((s) => learningIn(s, "all", course.id));
+  const inAll = (cid) => students.filter((s) => learningIn(s, cid, course.id)); const picked = (cid) => { const o = roll[cid]?.only; return o ? inAll(cid).filter((s) => o.includes(s.id)) : inAll(cid); }; // Ticked (or joined) after the others were emailed, so they still have to be told.
+  const newOnes = (cid) => { const r = roll[cid] || {}; return r.toldAt && r.toldIds ? picked(cid).filter((s) => !r.toldIds.includes(s.id) && !task?.submissions?.[s.id]) : []; }; const asks = (cid) => tell[cid] ?? (!roll[cid]?.toldAt || newOnes(cid).length > 0);
+  const takers = students.filter((s) => learningIn(s, "all", course.id));
   const total = parts.reduce((n, p) => n + p.links.length, 0);
 
   async function save() {
     if (!parts[0].title.trim()) { setErr("Give the capstone a title first."); return; }
     const noDay = mine.find((c) => roll[c.id]?.on && !roll[c.id].dueAt); if (noDay) { setErr(`Choose the day ${noDay.name} should hand it in.`); return; }
+    const none = mine.find((c) => roll[c.id]?.on && picked(c.id).length === 0 && roll[c.id].only); if (none) { setErr(`Tick at least one person in ${none.name}, or switch it off.`); return; }
     const bare = parts.find((p) => p.id && !p.title.trim()); if (bare) { setErr("Give the second task a title, or remove it."); return; }
     setBusy("Saving…"); setErr("");
     const rows = parts.flatMap((p) => p.links.map((l) => ({ from: l.from, type: l.type, label: l.label.trim() || LINK_TYPES.find((t) => t.key === l.type)?.label || "Link", part: p.id })));
+    // Once it has been on for a cohort, switching it off closes handing in, but they still see it.
+    const rollout = Object.fromEntries(Object.entries(roll).map(([k, v]) => [k, { ...v, opened: !!(v.opened || v.on || task?.rollout?.[k]?.on) }]));
     const file = (l) => l.filter((f) => f.file); const [first, ...more] = parts;
-    const content = { title: first.title.trim(), description: first.description, files: file(first.files), more: more.map((p) => ({ id: p.id, title: p.title.trim(), description: p.description, files: file(p.files) })), requiredLinks: rows.map(({ from, ...r }) => r), courseId: course.id, isCapstone: true, rollout: roll, assigned: people, deadlineAt: people.length ? endOf(theirDay) : null, proofType: rows.length ? "link" : "text" };
+    const content = { title: first.title.trim(), description: first.description, files: file(first.files), more: more.map((p) => ({ id: p.id, title: p.title.trim(), description: p.description, files: file(p.files) })), requiredLinks: rows.map(({ from, ...r }) => r), courseId: course.id, isCapstone: true, rollout, assigned: people, deadlineAt: people.length ? endOf(theirDay) : null, proofType: rows.length ? "link" : "text" };
     let saved;
     try {
-      saved = isNew.current ? await taskStore.add({ id: idRef.current, submissions: {}, ...content }) : await taskStore.change(idRef.current, (now) => ({ ...now, ...content, cohortId: now.cohortId && now.cohortId !== "all" ? "all" : now.cohortId, submissions: moveAnswers(now.submissions || {}, rows), rollout: Object.fromEntries(Object.entries(roll).map(([k, v]) => [k, { ...(now.rollout?.[k] || {}), ...v }])), remindedIds: same(now, content) ? now.remindedIds : [] }));
+      saved = isNew.current ? await taskStore.add({ id: idRef.current, submissions: {}, ...content }) : await taskStore.change(idRef.current, (now) => ({ ...now, ...content, cohortId: now.cohortId && now.cohortId !== "all" ? "all" : now.cohortId, submissions: moveAnswers(now.submissions || {}, rows), rollout: Object.fromEntries(Object.entries(rollout).map(([k, v]) => [k, { ...(now.rollout?.[k] || {}), ...v }])), remindedIds: same(now, content) ? now.remindedIds : [] }));
       if (!saved) throw new Error("gone");
     } catch (e) { console.error("capstone save", e); setBusy(""); setErr("That didn't save. Check your internet and press Save again. Your writing is still here."); return; }
     isNew.current = false; let at = 0; setParts((l) => l.map((p) => ({ ...p, links: p.links.map((k) => ({ ...k, from: at++ })) }))); setDirty(false);
-    const to = mine.filter((c) => roll[c.id]?.on && (tell[c.id] ?? !roll[c.id].toldAt));
+    const to = mine.filter((c) => roll[c.id]?.on && asks(c.id));
     if (to.length) await tellThem(saved, to); else { setBusy(""); setDone("Saved."); }
   }
   const same = (now, c) => JSON.stringify(now.rollout || {}) === JSON.stringify(c.rollout) && now.deadlineAt === c.deadlineAt;
   // One email each, to people who haven't handed in. Stops after three failures in a row (the daily limit may be used up).
   async function tellThem(saved, to) {
     let sent = 0, row = 0; const bad = []; const told = {};
-    const list = to.flatMap((c) => inIt(c.id).filter((s) => !saved.submissions?.[s.id] && s.email).map((s) => ({ s, c })));
+    const list = to.flatMap((c) => inAll(c.id).filter((s) => { const o = saved.rollout[c.id]?.only; return !o || o.includes(s.id); }).filter((s) => { const n = newOnes(c.id); return !n.length || n.some((x) => x.id === s.id); }).filter((s) => !saved.submissions?.[s.id] && s.email).map((s) => ({ s, c })));
     for (let i = 0; i < list.length; i++) {
       const { s, c } = list[i]; if (row >= 3) { bad.push(s); continue; }
       if (live.current) setBusy(`Telling ${i + 1} of ${list.length}…`);
@@ -69,7 +74,7 @@ export default function CapstoneEditor({ course, task, taskStore, students, coho
       if (r?.ok) { sent++; row = 0; (told[c.id] ||= []).push(s.id); } else { row++; bad.push(s); }
       if (i < list.length - 1) await new Promise((x) => setTimeout(x, 450));
     }
-    const at = new Date().toISOString(); const mark = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, to.some((c) => c.id === k) ? { ...v, toldAt: at, told: told[k]?.length || 0 } : v]));
+    const at = new Date().toISOString(); const mark = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, to.some((c) => c.id === k) ? { ...v, toldAt: at, told: told[k]?.length || 0, toldIds: [...new Set([...(v.toldIds || []), ...(told[k] || [])])] } : v]));
     try { await taskStore.change(saved.id, (now) => ({ ...now, rollout: mark(now.rollout || {}) })); } catch (e) { console.error("capstone told", e); }
     if (!live.current) return; setRoll(mark); setTell({}); setFailed(bad); setBusy("");
     setDone(list.length === 0 ? "Saved. There was nobody new to email." : `Saved. ${sent} ${sent === 1 ? "person has" : "people have"} been emailed.`);
@@ -102,18 +107,22 @@ export default function CapstoneEditor({ course, task, taskStore, students, coho
       </section>)}
       <section className="sec"><button className="cap-b q justify-self-start" onClick={() => { setParts((l) => [...l, { id: rid("p"), title: "", description: "", files: [], links: [] }]); touch(); }}><Plus size={17} /> Add another task</button><p className="hint">For example a post task. Students see it under the first one and hand everything in together.{total > 0 ? ` They will hand in ${total} ${total === 1 ? "link" : "links"} altogether.` : ""}</p></section>
 
-      <section className="sec"><h2>Who can do it now</h2><p className="hint">Switch it on for a cohort when you're ready. Anyone who joins that cohort later gets it too.</p>
+      <section className="sec"><h2>Who can do it now</h2><p className="hint">On means they can hand it in. When you switch a cohort off, they still see their capstone and their score, but they can't hand it in. Everyone has to finish the last module first.</p>
         {mine.length === 0 && <p>No cohort has this course yet. Add it to one under Cohorts.</p>}
-        <div>{mine.map((c) => { const r = roll[c.id] || {}, l = inIt(c.id); const asked = tell[c.id] ?? !r.toldAt; return <div className="cap-row" key={c.id}>
-          <div><b>{c.name}</b><div className="hint">{l.length} {l.length === 1 ? "student" : "students"}{l.length > 0 && <>, <button className="cap-l" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>{open === c.id ? "hide names" : "see names"}</button></>}</div></div>
-          <button className="cap-sw" role="switch" aria-checked={!!r.on} aria-label={`Capstone for ${c.name}`} onClick={() => setCo(c.id, { on: !r.on, ...(!r.on && !r.dueAt ? { dueAt: endOf(inDays(14)) } : {}) })} />
+        <div>{mine.map((c) => { const r = roll[c.id] || {}, l = inAll(c.id), p = picked(c.id), all = !r.only; const asked = asks(c.id), fresh = newOnes(c.id); return <div className="cap-row" key={c.id}>
+          <div><b>{c.name}</b><div className="hint">{r.on && !all ? `Only ${p.length} of ${l.length} ${l.length === 1 ? "student" : "students"}` : r.on ? `All ${l.length} ${l.length === 1 ? "student" : "students"}` : `${l.length} ${l.length === 1 ? "student" : "students"}${r.opened || task?.rollout?.[c.id]?.on ? ". Handing in is closed" : ""}`}{l.length > 0 && <>. <button className="cap-l" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>{open === c.id ? "Hide names" : r.on ? "Choose people" : "See names"}</button></>}</div></div>
+          <button className="cap-sw" role="switch" aria-checked={!!r.on} aria-label={`Capstone for ${c.name}`} onClick={() => { if (!r.on) setOpen(c.id); setWho(""); setCo(c.id, { on: !r.on, ...(!r.on && !r.dueAt ? { dueAt: endOf(inDays(14)) } : {}) }); }} />
           {r.on && <div className="more"><label className="cap-f"><span className="lab">Hand in by</span><input type="date" className="input-field rounded-xl px-3.5" value={toDay(r.dueAt)} onChange={(e) => setCo(c.id, { dueAt: endOf(e.target.value) })} /></label>
             <span className="flex gap-2">{[7, 14, 21].map((n) => <button key={n} className="cap-l px-1" onClick={() => setCo(c.id, { dueAt: endOf(inDays(n)) })}>{n} days</button>)}</span>
-            <label className="cap-ck"><input type="checkbox" checked={asked} onChange={(e) => { setTell((t) => ({ ...t, [c.id]: e.target.checked })); touch(); }} /> {r.toldAt ? "Notify them again" : "Notify them"}</label>
+            <label className="cap-ck"><input type="checkbox" checked={asked} onChange={(e) => { setTell((t) => ({ ...t, [c.id]: e.target.checked })); touch(); }} /> {fresh.length ? `Notify the ${fresh.length} new ${fresh.length === 1 ? "person" : "people"}` : r.toldAt ? "Notify them again" : "Notify them"}</label>
             {r.toldAt && !asked && <span className="hint" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>Emailed {r.told ?? ""} on {dayName(r.toldAt)}</span>}</div>}
-          {open === c.id && <ul className="cap-ppl">{l.map((s) => <li key={s.id}>{String(s.name).trim()} <span>{standing(task, course, s)}</span></li>)}</ul>}
+          {open === c.id && (r.on ? <div className="cap-pick"><p className="hint">{all ? "Everyone is ticked, and anyone who joins later gets it too. Untick people, or clear all and tick only the ones you want." : "Only the people you tick can do it. People who join later are not included unless you tick them."}</p>
+            <div className="flex gap-x-5 flex-wrap items-center"><button className="cap-l" onClick={() => setCo(c.id, { only: null })}>Tick everyone</button><button className="cap-l" onClick={() => setCo(c.id, { only: [] })}>Clear all</button></div>
+            {l.length > 8 && <SearchBox value={who} onChange={setWho} placeholder="Search a name or email" style={{ maxWidth: 380 }} />}
+            <ul className="cap-ppl">{l.filter((s) => finds(who, [s.name, s.email, s.studentId])).map((s) => <li key={s.id}><label className="cap-ck"><input type="checkbox" checked={all || r.only.includes(s.id)} onChange={(e) => { const now = all ? l.map((x) => x.id) : r.only, next = e.target.checked ? [...now, s.id] : now.filter((x) => x !== s.id); setCo(c.id, { only: next }); }} /><span className="nm">{String(s.name).trim()} <span>{standing(task, course, s)}</span></span></label></li>)}</ul></div>
+            : <ul className="cap-ppl">{l.map((s) => <li key={s.id}>{String(s.name).trim()} <span>{standing(task, course, s)}</span></li>)}</ul>)}
         </div>; })}</div>
-        <div className="grid gap-2 mt-2"><div className="lab">Someone who isn't in those cohorts</div><p className="hint">Search their name to let them do it too, for example someone from an earlier cohort.</p>
+        <div className="grid gap-2 mt-2"><div className="lab">Someone who isn't in those cohorts</div><p className="hint">Search their name to let them do it too, for example someone from an earlier cohort. They also have to finish the last module first.</p>
           {people.length > 0 && <><div className="flex flex-wrap gap-2" style={{ maxHeight: 230, overflowY: "auto" }}>{people.map((id) => { const s = students.find((x) => x.id === id); return s && <button key={id} className="rounded-full px-4 inline-flex items-center gap-2 text-[15px]" style={{ minHeight: 44, background: "var(--tint)" }} aria-label={`Remove ${s.name}`} onClick={() => { setPeople((l) => l.filter((x) => x !== id)); touch(); }}>{String(s.name).trim()} <X size={15} /></button>; })}</div>
             <label className="cap-f" style={{ maxWidth: 260 }}><span className="lab">They hand in by (you can leave this empty)</span><input type="date" className="input-field rounded-xl px-3.5" value={theirDay} onChange={(e) => { setTheirDay(e.target.value); touch(); }} /></label></>}
           <SearchBox value={q} onChange={setQ} placeholder="Search a name or email" style={{ maxWidth: 420 }} />
@@ -136,7 +145,7 @@ export function CapstoneLine({ course, task, cohorts, students, onOpen }) {
   return (
     <button onClick={onOpen} className="w-full text-left flex items-center justify-between gap-4 flex-wrap py-5 mb-6" style={{ borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
       <span className="min-w-0" style={{ flex: "1 1 260px" }}><span className="block text-[14px]" style={{ color: "var(--accent)" }}>Last step: capstone</span><span className="block text-[18px]" style={{ fontWeight: 600 }}>{task.title}</span>
-        <span className="block text-[15px] mt-0.5" style={{ color: "var(--mut)" }}>{on.length ? `On for ${on.map((c) => `${c.name}${task.rollout[c.id].dueAt ? ` (due ${dayName(task.rollout[c.id].dueAt)})` : ""}`).join(" and ")}.` : by ? `Given to ${by} ${by === 1 ? "person" : "people"} by name. Not on for any cohort.` : "Not on for any cohort yet."}{subs.length ? ` ${subs.length} handed in${wait ? `, ${wait} waiting for your score` : ""}.` : ""}</span></span>
+        <span className="block text-[15px] mt-0.5" style={{ color: "var(--mut)" }}>{on.length ? `On for ${on.map((c) => `${c.name} (${[task.rollout[c.id].only ? `${task.rollout[c.id].only.length} ${task.rollout[c.id].only.length === 1 ? "person" : "people"}` : "everyone", task.rollout[c.id].dueAt && `due ${dayName(task.rollout[c.id].dueAt)}`].filter(Boolean).join(", ")})`).join(" and ")}.` : by ? `Given to ${by} ${by === 1 ? "person" : "people"} by name. Not on for any cohort.` : "Not on for any cohort yet."}{subs.length ? ` ${subs.length} handed in${wait ? `, ${wait} waiting for your score` : ""}.` : ""}</span></span>
       <span className="accent-text text-[15px]" style={{ fontWeight: 600 }}>Edit capstone</span>
     </button>);
 }

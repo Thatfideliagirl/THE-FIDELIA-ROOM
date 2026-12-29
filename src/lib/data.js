@@ -437,19 +437,24 @@ export function allMeetings(courses) {
 // Who a meeting is for: someone enrolled in its course, in its cohort if it
 // has one, and -- for an "Other" meeting where specific people were tagged --
 // only those people.
-export function meetingReaches(mt, courseId, student) {
+// The one rule for whose class it is, used by every list, count, alert and reminder email, so they always agree:
+//   a class inside a module is for the cohort it was given to (no cohort set = everyone on the course);
+//   an "Other" meeting is only for the people tagged in it.
+const forCohort = (mt, cohortId) => !mt.cohortId || mt.cohortId === cohortId;
+const taggedIn = (mt, studentId) => (mt.assignedStudentIds || []).includes(studentId);
+export const moduleMeetings = (module, cohortId) => (module?.meetings || []).filter((mt) => forCohort(mt, cohortId));
+export const taggedMeetings = (course, studentId) => (course?.generalMeetings || []).filter((mt) => taggedIn(mt, studentId));
+export function meetingReaches(mt, courseId, student, other = false) {
   if (!student.enrollments.some((e) => e.courseId === courseId)) return false;
-  if (mt.cohortId && !inCohort(student, mt.cohortId, courseId)) return false;
-  const tagged = mt.assignedStudentIds || [];
-  return tagged.length ? tagged.includes(student.id) : true;
+  return other ? taggedIn(mt, student.id) : !mt.cohortId || inCohort(student, mt.cohortId, courseId);
 }
 // The bell alerts for one student's meetings: "a class was scheduled" for
 // anything still ahead of them, and "starting soon" in the last hour. Past
 // meetings are old news and never alert.
 export function meetingBellItems(courses, student, now = Date.now()) {
   const items = [];
-  allMeetings(courses).forEach(({ mt, course }) => {
-    if (!mt.label || !meetingReaches(mt, course.id, student)) return;
+  allMeetings(courses).forEach(({ mt, course, moduleId }) => {
+    if (!mt.label || !meetingReaches(mt, course.id, student, moduleId === "other")) return;
     const start = mt.date ? new Date(mt.date).getTime() : NaN;
     const hasStart = !isNaN(start);
     const upcoming = hasStart ? start > now : (mt.createdAt && now - mt.createdAt < 14 * 86400000);

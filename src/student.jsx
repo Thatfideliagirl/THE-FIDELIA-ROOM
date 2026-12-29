@@ -12,7 +12,7 @@ import {
   UserCircle, FolderPlus, UploadCloud, ClipboardCheck, HelpCircle as HelpIcon,
   Clock, Inbox, Trash2, Eye, Star, Pencil, PlayCircle, Bell, Megaphone, Layers, AtSign, Compass, Home, Repeat, Pause, IdCard as IdCardIcon
 } from "lucide-react";
-import { noticeHtml, pairKey, moduleStatus, scoreSubmission, scoreQuestions, normalizeQuestions, questionKind, questionLinkTypeKey, AUTO_APPROVE_THRESHOLD, LINK_TYPES, deriveSubmissionStatus, courseEligibility, formatDateTime } from "./lib/data.js";
+import { noticeHtml, pairKey, moduleStatus, scoreSubmission, scoreQuestions, normalizeQuestions, questionKind, questionLinkTypeKey, AUTO_APPROVE_THRESHOLD, LINK_TYPES, deriveSubmissionStatus, courseEligibility, formatDateTime, moduleMeetings, taggedMeetings } from "./lib/data.js";
 import { renderCertificate, formatIssueDate } from "./lib/certificate.js";
 import { buildSubmissionItems, submissionStatusColor, SubmissionBody, SubmissionBadges } from "./submissions.jsx";
 import { renderIdCard } from "./lib/idcard.js";
@@ -342,10 +342,11 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
       <div className="flex gap-3">{hasNext && <button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onNext ? onNext() : setJustPassed(false); }} className="btn-primary rounded-full px-7 py-3.5 text-[15px]" style={{ fontWeight: 600 }}>Continue to next module</button>}<button onClick={() => { if (justApproved) onAcknowledgeApproval?.(); onBack(); }} className="btn-ghost rounded-full px-7 py-3.5 text-[15px]">Back to your path</button></div>
     </div>
   );
+  const classes = moduleMeetings(module, enrolCohort(student, enrollment)); // only this student's own cohort
   const tabs = [
     { id: "lecture", label: "Lecture" },
     { id: "check", label: module.testType === "milestone" ? "Milestone Project" : "Quick Check" },
-    { id: "meetings", label: `Virtual Meetings${module.meetings?.length ? ` (${module.meetings.length})` : ""}` },
+    { id: "meetings", label: `Virtual Meetings${classes.length ? ` (${classes.length})` : ""}` },
   ];
   return (
     <div className="min-h-screen px-5 md:px-16 py-8 md:py-12 max-w-[760px] mx-auto">
@@ -463,7 +464,7 @@ export function LessonView({ course, enrollment, student, updateEnrollment, onBa
             // which is the actual fix: a module stays shared across every
             // cohort that takes the course, but a specific class session
             // scheduled inside it is only ever really for one of them.
-            const myMeetings = (module.meetings || []).filter((mt) => !mt.cohortId || mt.cohortId === enrolCohort(student, enrollment));
+            const myMeetings = classes;
             return <>
               {myMeetings.length === 0 && <div className="text-[14px]" style={{ color: "var(--mut2)" }}>No classes scheduled yet — check back soon.</div>}
               <div className="flex flex-col gap-2">{myMeetings.map((mt) => (
@@ -572,7 +573,7 @@ export function EnrollmentDashboard({ taskStore, openAt = {}, onLearned, student
   const [expandedMeetingId, setExpandedMeetingId] = useState(null);
   const [libraryFolder, setLibraryFolder] = useState("all");
   const myTasks = tasks.filter((t) => t.courseId === course.id && onTask(t, student));
-  const last = lastSteps({ tasks, course, enrollment, student }); const capFirst = ["open", "back", "in", "low", "passed"].includes(last.step) && last.done && last.task;
+  const last = lastSteps({ tasks, course, enrollment, student }); const capFirst = ["open", "back", "in", "low", "passed", "shut"].includes(last.step) && last.done && last.task;
   const goCertificate = restrictedTabs.has("certificate") ? null : () => { setCapOpen(false); setTab("certificate"); window.scrollTo(0, 0); };
   // The cohort this person is taking THIS course in; classmates are whoever shares it.
   const myCohortId = enrolCohort(student, enrollment);
@@ -617,7 +618,7 @@ export function EnrollmentDashboard({ taskStore, openAt = {}, onLearned, student
         {tab === "path" && openModuleId === null && capOpen && last.task && <CapstonePage key={`${last.sub?.round ?? "new"}-${last.step === "back"}`} info={last} student={student} course={course} taskStore={taskStore} onBack={() => { setCapOpen(false); window.scrollTo(0, 0); }} onCertificate={goCertificate} />}
         {tab === "path" && openModuleId === null && !(capOpen && last.task) && (
           <>
-            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{sent(course.title)}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{!course.modules.length ? "Lessons are being added." : enrollment.completedModuleIds.length >= course.modules.length ? ({ open: "One step left: your capstone.", back: "Your capstone was sent back.", in: "Your capstone is with Fidelia.", low: "Your capstone needs more work.", passed: last.cert === "ready" ? "Your certificate is ready." : "You passed your capstone." }[last.step] || "All modules complete.") : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
+            <div className="mb-10"><div className="f-label text-[12px] mb-2 accent-text">{sent(course.title)}</div><h1 className="f-display text-[34px] mb-2" style={{ fontWeight: 600 }}>{!course.modules.length ? "Lessons are being added." : enrollment.completedModuleIds.length >= course.modules.length ? ({ open: "One step left: your capstone.", back: "Your capstone was sent back.", in: "Your capstone is with Fidelia.", low: "Your capstone needs more work.", shut: "Your capstone is closed for now.", passed: last.cert === "ready" ? "Your certificate is ready." : "You passed your capstone." }[last.step] || "All modules complete.") : `Module ${enrollment.completedModuleIds.length + 1} of ${course.modules.length}.`}</h1></div>
             {capFirst && <div className="rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)", color: "#fff" }}><div className="min-w-0" style={{ flex: "1 1 240px" }}><div className="text-[22px]" style={{ fontWeight: 600 }}>{last.step === "passed" ? (last.cert === "ready" ? "Well done. You finished the course." : "Your certificate is being prepared.") : last.task.title}</div>{last.step === "open" && last.due && <div className="text-[15px] mt-1" style={{ color: "#E4DDF7" }}>Due {new Date(last.due).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</div>}</div><button onClick={last.step === "passed" && last.cert === "ready" && goCertificate ? goCertificate : goCapstone} className="rounded-full px-6 text-[16px] flex items-center gap-2 shrink-0" style={{ background: "#fff", color: "#54408F", fontWeight: 600, minHeight: 50 }}>{last.step === "passed" && last.cert === "ready" && goCertificate ? "Go to my certificate" : last.step === "open" ? "Open my capstone" : last.step === "back" ? "See what to fix" : "See my capstone"} <ArrowRight size={17} /></button></div>}
             {course.modules.length > 0 && !capFirst && <div className="card rounded-2xl p-8 mb-8 flex items-center justify-between flex-wrap gap-4" style={{ background: "var(--fill)" }}><div><div className="f-label text-[11px] mb-2" style={{ color: "#CDE8F5" }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Done" : "Continue"}</div><div className="f-display text-[22px]" style={{ color: "#FAF6EC", fontWeight: 600 }}>{course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)]?.title}</div></div><button onClick={() => setOpenModuleId(course.modules[Math.min(enrollment.completedModuleIds.length, course.modules.length - 1)].id)} className="rounded-full px-6 py-3 text-[15px] flex items-center gap-2 shrink-0" style={{ background: "var(--panel)", color: "var(--accent)", fontWeight: 600 }}>{enrollment.completedModuleIds.length >= course.modules.length ? "Review" : "Resume lesson"} <ArrowRight size={16} /></button></div>}
             <div className="card rounded-2xl p-8"><div className="f-label text-[12px] mb-6" style={{ color: "var(--mut)" }}>Your path</div><Spine course={course} enrollment={enrollment} onOpen={(id) => setOpenModuleId(id)} /><CapstoneSteps info={last} onCapstone={goCapstone} onCertificate={goCertificate} /></div>
@@ -649,17 +650,16 @@ export function EnrollmentDashboard({ taskStore, openAt = {}, onLearned, student
         {tab === "meetings" && (() => {
           const now = Date.now();
           const inWindow = (mt) => meetingsFilter === "past" ? (mt.date && new Date(mt.date).getTime() < now) : !mt.date || new Date(mt.date).getTime() >= now;
-          const generalMeetings = (course.generalMeetings || []).filter((mt) => (mt.assignedStudentIds || []).includes(student.id) && inWindow(mt));
+          const generalMeetings = taggedMeetings(course, student.id).filter(inWindow);
           // Same cohort check as the per-module tab -- a meeting with no
           // cohort set is old data and stays visible to everyone, same as
           // it always was; one that does have a cohort only shows to that
           // cohort, so a module shared across cohorts doesn't leak a class
           // session meant for a different one.
-          const myCohortMeeting = (mt) => !mt.cohortId || mt.cohortId === myCohortId;
           const grouped = course.modules.map((m, i) => ({
             module: m,
             index: i,
-            meetings: (m.meetings || []).filter((mt) => inWindow(mt) && myCohortMeeting(mt)),
+            meetings: moduleMeetings(m, myCohortId).filter(inWindow),
           })).filter((g) => g.meetings.length > 0);
           function renderMeetingCard(mt) {
             const expanded = expandedMeetingId === mt.id;
