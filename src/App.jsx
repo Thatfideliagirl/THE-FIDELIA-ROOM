@@ -39,7 +39,10 @@ import { checkTeamInvite, signUpTeamMember, getMyTeamAccess, logActivity } from 
 // be the actual bug: the tokens are gone by the time React's first effect
 // runs, so a recovery link falls through to a normal sign-in instead of the
 // reset-password screen.
-const isRecoveryLink = typeof window !== "undefined" && (window.location.hash.includes("type=recovery") || window.location.search.includes("type=recovery"));
+// The reset email links to ?reset=<token>. Opening that page uses nothing up (double taps and email apps that
+// open links to check them are harmless); the token is only used when the new password is saved.
+const resetToken = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("reset") : null;
+const isRecoveryLink = typeof window !== "undefined" && (!!resetToken || window.location.hash.includes("type=recovery") || window.location.search.includes("type=recovery"));
 // A reset/confirmation link that's expired or was already clicked once
 // (email links are single-use) redirects here with "error=..." in the URL
 // instead of the tokens -- previously this fell through to a plain landing
@@ -69,6 +72,30 @@ function cacheBrand(brand) {
 // a flash rather than a real wait).
 function LazyLoadingScreen() {
   return <LoadRing title="Opening your room" line="One moment" />;
+}
+
+// An email link that was already used or replaced by a newer one. A fresh one can be asked for right here.
+function LinkExpired({ onSend, onSignIn }) {
+  const [email, setEmail] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [sent, setSent] = useState(false);
+  async function send(e) {
+    e.preventDefault(); if (busy) return; const to = email.trim(); if (!/^\S+@\S+\.\S+$/.test(to)) { setErr("Type the email address you use for FJ Room."); return; }
+    setBusy(true); setErr(""); const bad = await onSend(to); setBusy(false);
+    if (bad) setErr(/rate limit|too many|security purposes/i.test(bad) ? "A link was sent very recently. Wait a few minutes, then try again." : bad === "network" ? "It didn't go through. Check your internet and try again." : `It couldn't be sent: ${bad}`); else setSent(true);
+  }
+  return (
+    <div className="min-h-screen flex items-center justify-center px-6">
+      <div className="reveal in w-full max-w-[440px]"><div className="flex justify-center"><LogoMark height={64} /></div>
+        <h1 className="f-display text-[27px] mt-6 mb-3 text-center" style={{ fontWeight: 600 }}>{sent ? "Check your email" : "This link can't be used any more"}</h1>
+        {sent ? <p className="text-[16px] leading-relaxed text-center" role="status" style={{ color: "var(--mut)" }}>We sent a new link to <strong style={{ overflowWrap: "anywhere" }}>{email.trim()}</strong>. Open the <strong>newest</strong> email, because the older ones no longer work. Look in Spam or Promotions if you don't see it.</p>
+          : <><p className="text-[16px] leading-relaxed mb-6 text-center" style={{ color: "var(--mut)" }}>It was already used, or a newer one was sent after it. Get a new one here.</p>
+            <form onSubmit={send} noValidate className="flex flex-col gap-4"><Field label="Your email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} />
+              {err && <div role="alert" className="text-[15px]" style={{ color: "var(--bad)" }}>{err}</div>}
+              <button type="submit" disabled={busy} className="btn-primary rounded-full text-[16px]" style={{ minHeight: 50 }}>{busy ? "Sending…" : "Send me a new link"}</button></form>
+            <p className="text-[15px] leading-relaxed mt-6 text-center" style={{ color: "var(--mut)" }}>Were you confirming your email after signing up? That may already be done. Try signing in.</p></>}
+        <button onClick={onSignIn} className="block mx-auto mt-3 text-[15px] accent-text underline underline-offset-4" style={{ minHeight: 44 }}>Go to sign in</button>
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
@@ -556,13 +583,26 @@ export default function App() {
     return () => listener?.subscription.unsubscribe();
   }, []);
   const [newPassword, setNewPassword] = useState(""); const [resetSaving, setResetSaving] = useState(false); const [resetError, setResetError] = useState(""); const [resetDone, setResetDone] = useState(false);
+  const resetOpened = useRef(!resetToken);
   async function submitNewPassword() {
+    if (resetSaving) return;
     if (newPassword.length < 6) { setResetError("Needs at least 6 characters."); return; }
     setResetSaving(true); setResetError("");
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    setResetSaving(false);
-    if (error) { setResetError(error.message); return; }
-    setResetDone(true);
+    try {
+      if (!resetOpened.current) {
+        const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: resetToken });
+        if (error) {
+          if (/fetch|network/i.test(error.message || "")) throw error;
+          setResetSaving(false); window.history.replaceState({}, "", window.location.pathname); setPage("linkExpired"); return;
+        }
+        resetOpened.current = true;
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error && /fetch|network/i.test(error.message || "")) throw error;
+      setResetSaving(false);
+      if (error) { setResetError(/different from the old/i.test(error.message) ? "That is already your password. Choose a different one, or go back and sign in with it." : /session/i.test(error.message) ? "This page has been open too long. Ask for a new link from the sign-in page." : error.message); return; }
+      window.history.replaceState({}, "", window.location.pathname); setResetDone(true);
+    } catch (e) { console.error("reset password", e); setResetSaving(false); setResetError("It didn't go through. Check your internet and press Save again."); }
   }
 
   async function handleSignIn(identifier, password) {
@@ -900,27 +940,17 @@ export default function App() {
                   <button onClick={() => { setResetDone(false); setNewPassword(""); supabase.auth.getSession().then(({ data }) => loadForSession(data.session)); }} className="btn-primary rounded-lg py-3 text-[15px]">Continue</button>
                 </>
               ) : (
-                <>
-                  <Field label="New password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 6 characters" />
+                <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); submitNewPassword(); }}>
+                  <Field label="New password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 6 characters" />
                   {resetError && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{resetError}</div>}
-                  <button disabled={resetSaving} onClick={submitNewPassword} className="btn-primary rounded-lg py-3 text-[15px]">{resetSaving ? "Saving…" : "Save new password"}</button>
-                </>
+                  <button type="submit" disabled={resetSaving} className="btn-primary rounded-lg py-3 text-[15px]">{resetSaving ? "Saving…" : "Save new password"}</button>
+                </form>
               )}
             </div>
           </div>
         </div>
       )}
-      {page === "linkExpired" && (
-        <div className="min-h-screen flex items-center justify-center px-6 text-center">
-          <div className="reveal in max-w-[420px]">
-            <LogoMark height={64} />
-            <div className="f-label text-[13px] mt-6 mb-3 accent-text">Link expired</div>
-            <h1 className="f-display text-[26px] mb-4" style={{ fontWeight: 600 }}>That link's no longer valid.</h1>
-            <p className="text-[15px] leading-relaxed mb-8" style={{ color: "var(--mut)" }}>It's either expired or was already used once — email links only work one time. Head back to sign in and request a fresh one.</p>
-            <button onClick={() => setPage("login")} className="btn-primary rounded-lg py-3 px-6 text-[15px]">Back to sign in</button>
-          </div>
-        </div>
-      )}
+      {page === "linkExpired" && <LinkExpired onSend={handleForgotPassword} onSignIn={() => { window.history.replaceState({}, "", window.location.pathname); setPage("login"); }} />}
       {page === "teamSignup" && (
         <div className="min-h-screen flex items-center justify-center px-6">
           <div className="reveal in w-full max-w-[400px]">

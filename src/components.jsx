@@ -1120,7 +1120,7 @@ export function SignInScreen({ students, applicants, onBack, onEnterStudent, onE
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <Field label="Email address or Student ID" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /><Field label="Password" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
           {error && <div className="text-[13px]" style={{ color: "var(--bad)" }}>{error}</div>}
-          {forgotSent && <div className="text-[13px] accent-text">Check your email for a reset link.</div>}
+          {forgotSent && <div className="text-[13px] accent-text">Check your email for a reset link. If you asked more than once, open only the newest email.</div>}
           <button type="submit" disabled={submitting} className="btn-primary rounded-full py-3 text-[16px] mt-1" style={{ minHeight: 50 }}>{submitting ? "Signing in…" : "Sign in"}</button>
           <button type="button" onClick={forgotPassword} className="text-[15px] self-start accent-text underline underline-offset-4" style={{ minHeight: 44 }}>Forgot your password?</button>
           {import.meta.env.DEV && (
