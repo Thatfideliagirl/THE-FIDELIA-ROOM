@@ -16,6 +16,7 @@ const TestimonialFormPage = lazyPage(() => import("./testimonialForm.jsx"));
 const ClassPage = lazyPage(() => import("./classPage.jsx"));
 const AdminDashboard = lazyPage(() => import("./admin.jsx").then((m) => ({ default: m.AdminDashboard })));
 import { lazyPage } from "./safe.jsx";
+import { inTask, joinedCourses, moveInTask } from "./lib/samePerson.js";
 import { canHandIn, dueOf, onTask } from "./lib/capstone.js";
 import { supabase } from "./lib/supabaseClient.js";
 import { signIn, signOut, signUpApplicant, sendPasswordReset, isAdminEmail } from "./lib/auth.js";
@@ -254,6 +255,17 @@ export default function App() {
   async function removeStudent(id) {
     setStudents((prev) => prev.filter((s) => s.id !== id));
     try { await deleteStudent(id); } catch (e) { reportSaveError("deleteStudent failed")(e); }
+  }
+  // One person who ended up as two students. The kept one is saved with everything first; the other is removed
+  // only at the very end, so if the internet drops half way nothing is lost and it can simply be done again.
+  async function joinStudents(keep, drop) {
+    const saved = await updateStudent(keep.id, { ...keep, enrollments: joinedCourses(keep, drop), photo: keep.photo || drop.photo }, keep);
+    if (drop.enrollments.some((d) => !saved.enrollments.some((e) => e.courseId === d.courseId))) throw new Error("not all courses were saved");
+    for (const t of tasks.filter((x) => inTask(x, drop.id))) await taskStore.change(t.id, (now) => moveInTask(now, drop.id, keep.id));
+    const theirs = applicants.filter((a) => a.studentRef === drop.id); for (const a of theirs) await updateApplicant(a.id, { ...a, studentRef: keep.id });
+    await deleteStudent(drop.id);
+    setApplicants((prev) => prev.map((a) => a.studentRef === drop.id ? { ...a, studentRef: keep.id } : a));
+    setStudents((prev) => prev.filter((s) => s.id !== drop.id).map((s) => s.id === saved.id ? saved : s));
   }
   function syncApplicants(updater) {
     setApplicants((prev) => {
@@ -1041,7 +1053,7 @@ export default function App() {
       )}
       {page === "adminDash" && !(teamAccess && teamViewMode === "student") && (
         <React.Suspense fallback={<LazyLoadingScreen />}>
-          <AdminDashboard taskStore={taskStore} courses={courses} setCourses={syncCourses} students={students} setStudents={syncStudents} onRemoveStudent={removeStudent} applicants={applicants} setApplicants={syncApplicants} onRemoveApplicant={removeApplicant} onAcceptApplicant={acceptApplicant} cohorts={cohorts} setCohorts={syncCohorts} tasks={tasks} setTasks={syncTasks} resources={resources} onAddResource={addResource} onEditResource={editResource} onRemoveResource={removeResource} community={community} setCommunity={syncCommunity} notices={notices} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} testimonials={testimonials} setTestimonials={syncTestimonials} faqs={faqs} setFaqs={syncFaqs} brand={brand} setBrand={syncBrand} adminProfile={adminProfile} setAdminProfile={syncAdminProfile} onExit={handleSignOut} onViewSite={() => setPage("landing")} notifItems={adminNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} teamAccess={teamAccess} onSwitchToStudent={teamAccess ? () => {
+          <AdminDashboard taskStore={taskStore} courses={courses} setCourses={syncCourses} students={students} setStudents={syncStudents} onRemoveStudent={removeStudent} onJoinStudents={joinStudents} applicants={applicants} setApplicants={syncApplicants} onRemoveApplicant={removeApplicant} onAcceptApplicant={acceptApplicant} cohorts={cohorts} setCohorts={syncCohorts} tasks={tasks} setTasks={syncTasks} resources={resources} onAddResource={addResource} onEditResource={editResource} onRemoveResource={removeResource} community={community} setCommunity={syncCommunity} notices={notices} setNotices={syncNotices} directThreads={directThreads} setDirectThreads={syncDirectThreads} testimonials={testimonials} setTestimonials={syncTestimonials} faqs={faqs} setFaqs={syncFaqs} brand={brand} setBrand={syncBrand} adminProfile={adminProfile} setAdminProfile={syncAdminProfile} onExit={handleSignOut} onViewSite={() => setPage("landing")} notifItems={adminNotifItems} notifSeen={notifSeen} onMarkSeen={syncNotifSeen} notifCleared={notifCleared} onClearNotif={syncNotifCleared} teamAccess={teamAccess} onSwitchToStudent={teamAccess ? () => {
             if (liveStudent) { setTeamViewMode("student"); return; }
             // Not enrolled anywhere yet -- same "apply" flow any brand-new
             // visitor uses, skipping straight to picking a course since
