@@ -248,6 +248,8 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
   // Shows the prepared emails at the top of the page.
   const showQueue = (items) => { setSelecting(false); setPicking(false); setQueue(items); setOpenId(null); setEmailNote(null); window.scrollTo({ top: 0 }); };
   const [openId, setOpenId] = useState(startOpenId);
+  // Opened from a student's page for a course that was accepted but never reached their account: go straight to giving it.
+  useEffect(() => { const a = applicants.find((x) => x.id === startOpenId); if (a?.status === "accepted" && !enrolmentOf(a)) { setFolder("decided"); setMailer({ people: [a], start: "code" }); } }, []);
   const [accepting, setAccepting] = useState(null);
   const [acceptError, setAcceptError] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -491,13 +493,13 @@ export function ApplicantsTab({ startOpenId = null, applicants, setApplicants, o
         {selecting && <input type="checkbox" aria-label={`Tick ${String(a.name).trim()}`} checked={selected.has(a.id)} onChange={() => toggleSel(a.id)} style={{ width: 20, height: 20, flexShrink: 0 }} />}
         <div className="flex items-center justify-between gap-x-4 gap-y-2 flex-wrap px-5 py-3 rounded-xl text-[14px]" style={{ flex: 1, minWidth: 0, background: st === "unused" ? "var(--card)" : "var(--tint)", border: `1.5px solid ${st === "unused" ? "var(--bad)" : "transparent"}` }}>
           <div className="min-w-0" style={{ flex: "1 1 230px" }}>
-            <div className="flex items-center gap-2 flex-wrap"><span className="text-[15px]" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{String(a.name).trim()}</span>{(st === "used" || st === "unused") && <CodeTag used={st === "used"} />}{a.status === "declined" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Declined</span>}{st === "gone" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Accepted, but not in Students any more</span>}{st === "earlier" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Earlier application</span>}{a.couponCode && <span className="text-[13px] px-3 py-1 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Coupon {a.couponCode} · {a.discountPercent}% off</span>}</div>
+            <div className="flex items-center gap-2 flex-wrap"><span className="text-[15px]" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{String(a.name).trim()}</span>{(st === "used" || st === "unused") && <CodeTag used={st === "used"} />}{a.status === "declined" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Declined</span>}{st === "gone" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>{studentOf(a) ? "Accepted, but this course is not in their account" : "Accepted, but not in Students any more"}</span>}{st === "earlier" && <span className="text-[13px]" style={{ color: "var(--mut)" }}>Earlier application</span>}{a.couponCode && <span className="text-[13px] px-3 py-1 rounded-full" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 600 }}>Coupon {a.couponCode} · {a.discountPercent}% off</span>}</div>
             <div className="text-[14px] mt-0.5" style={{ color: "var(--mut)", overflowWrap: "anywhere" }}>{a.email}</div>
             <div className="text-[14px]" style={{ color: "var(--mut)" }}>{[title, st === "unused" ? acceptedAgo(e) : ""].filter(Boolean).join(". ")}</div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {st === "unused" && <WhatsAppButton phone={applicantPhone(a, course(a.courseId))} name={a.name} label="Remind on WhatsApp" text={reminderText({ name: a.name, course: title, code: e.code, link: window.location.origin })} />}
-            {a.status === "accepted" && <button onClick={() => { const code = e?.code; if (!code) { resendAccess(a); return; } setAsk({ title: `Send ${String(a.name).trim()} their access code again`, note: `Their code is ${code}.`, run: (byHand) => byHand ? showQueue([codeItem(a, code)]) : resendAccess(a) }); }} className="text-[14px] px-4 rounded-lg" style={{ background: st === "unused" ? "var(--tint)" : "var(--card)", color: "var(--ink2)", fontWeight: 600, minHeight: 44 }}>Send access code</button>}
+            {st === "gone" ? <button onClick={() => setMailer({ people: [a], start: "code" })} className="btn-primary text-[14px] px-4 rounded-lg" style={{ fontWeight: 600, minHeight: 44 }}>{studentOf(a) ? "Add the course to their account" : "Accept again"}</button> : a.status === "accepted" && <button onClick={() => { const code = e?.code; if (!code) { resendAccess(a); return; } setAsk({ title: `Send ${String(a.name).trim()} their access code again`, note: `Their code is ${code}.`, run: (byHand) => byHand ? showQueue([codeItem(a, code)]) : resendAccess(a) }); }} className="text-[14px] px-4 rounded-lg" style={{ background: st === "unused" ? "var(--tint)" : "var(--card)", color: "var(--ink2)", fontWeight: 600, minHeight: 44 }}>Send access code</button>}
             {confirmDeleteId === a.id ? (
               <div className="flex items-center gap-2 text-[14px]"><span style={{ color: "var(--bad)" }}>Delete?</span><button onClick={() => confirmRemove(a.id)} style={{ color: "var(--bad)", fontWeight: 600, minHeight: 44, padding: "0 8px" }}>Yes</button><button onClick={() => setConfirmDeleteId(null)} style={{ color: "var(--mut)", minHeight: 44, padding: "0 8px" }}>No</button></div>
             ) : (
@@ -1524,7 +1526,7 @@ export function SubmissionsTab({ setTasks, taskStore, students, setStudents, tas
     </>
   );
 }
-export function StudentDetail({ phone, student, applicant, setStudents, courses, cohorts, tasks, onClose, onDelete }) {
+export function StudentDetail({ applied = [], onOpenApplicant, phone, student, applicant, setStudents, courses, cohorts, tasks, onClose, onDelete }) {
   const [status, setStatus] = useState(student.accountStatus); const [moving, setMoving] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [manageAccessId, setManageAccessId] = useState(null);
@@ -1662,13 +1664,16 @@ export function StudentDetail({ phone, student, applicant, setStudents, courses,
           </div>
         );
       })}</div>
+      {applied.map((a) => { const ok = a.status === "accepted"; return <div key={a.id} className="rounded-xl px-5 py-4 mb-5 flex items-center justify-between gap-4 flex-wrap text-[15px]" style={{ background: "var(--warn-bg)" }}>
+        <span className="min-w-0" style={{ flex: "1 1 260px" }}><strong style={{ fontWeight: 600 }}>{courses.find((c) => c.id === a.courseId)?.title || "Another course"}</strong> {ok ? "was accepted, but it is not in this account, so they can't see it." : a.status === "receipt" ? "is waiting for you to check their receipt and accept them." : a.status === "reviewed" ? "is not in this account yet. You reviewed them, and they haven't finished confirming their place." : "is not in this account yet. You haven't accepted this application."}</span>
+        {onOpenApplicant && <button onClick={() => onOpenApplicant(a.id)} className="btn-primary rounded-full px-5 text-[15px]" style={{ minHeight: 46 }}>{ok ? "Add it to this account" : "Open the application"}</button>}</div>; })}
       <StudentSubmissions student={student} tasks={tasks} courses={courses} />
       {applicant && <div className="pt-5" style={{ borderTop: "1px solid var(--tint)" }}><div className="f-label text-[11px] mb-3" style={{ color: "var(--mut)" }}>Latest application answers</div>{applicant.answers.map((ans, i) => <div key={i} className="mb-2 text-[13px]">{ans}</div>)}</div>}
       </div>
     </div>
   );
 }
-export function StudentsTab({ onJoin, startSelected = null, students, setStudents, onRemove, applicants, courses, cohorts, tasks }) {
+export function StudentsTab({ onOpenApplicant, onJoin, startSelected = null, students, setStudents, onRemove, applicants, courses, cohorts, tasks }) {
   const [selected, setSelected] = useState(startSelected);
   const [scope, setScope] = useState(ALL); const { view, cohortId: cohortFilter, courseId: courseFilter } = scope;
   const [selecting, setSelecting] = useState(false);
@@ -1702,7 +1707,9 @@ export function StudentsTab({ onJoin, startSelected = null, students, setStudent
   const selectedApplicant = selectedStudent ? applicants.filter((a) => a.email === selectedStudent.email).slice(-1)[0] : null;
   // A clean page swap -- not an inline panel the roster table stays
   // sitting under -- same pattern CourseManager/ModuleEditor already use.
-  if (selectedStudent) return <StudentDetail phone={studentPhone(selectedStudent, applicants, courses)} student={selectedStudent} applicant={selectedApplicant} setStudents={setStudents} courses={courses} cohorts={cohorts} tasks={tasks} onClose={() => setSelected(null)} onDelete={() => { onRemove(selectedStudent.id); setSelected(null); }} />;
+  // Courses they applied for that never reached this account (the newest application for each).
+  const applied = selectedStudent ? Object.values(Object.fromEntries(applicants.filter((a) => a.status !== "declined" && (a.studentRef === selectedStudent.id || String(a.email || "").trim().toLowerCase() === String(selectedStudent.email || "").trim().toLowerCase()) && !selectedStudent.enrollments.some((e) => e.courseId === a.courseId)).sort((x, y) => String(x.createdAt || "").localeCompare(String(y.createdAt || ""))).map((a) => [a.courseId, a]))) : [];
+  if (selectedStudent) return <StudentDetail applied={applied} onOpenApplicant={onOpenApplicant} phone={studentPhone(selectedStudent, applicants, courses)} student={selectedStudent} applicant={selectedApplicant} setStudents={setStudents} courses={courses} cohorts={cohorts} tasks={tasks} onClose={() => setSelected(null)} onDelete={() => { onRemove(selectedStudent.id); setSelected(null); }} />;
   return (
     <>
       <SectionHeader eyebrow="Roster" title="Students" action={<div className="flex items-center gap-2 flex-wrap"><button onClick={() => { setSelecting((v) => !v); setTicked(new Set()); }} className="btn-soft rounded-full px-5 py-2.5 text-[14px]" style={{ fontWeight: 600 }}>{selecting ? "Done" : "Select"}</button><DownloadButton title="Download students" file="students" columns={studentColumns} presets={studentPresets} scopes={[...(tickedHere.length ? [{ label: "People I selected", rows: tickedHere }] : []), { label: searching ? "Search results" : "Shown now", rows: scopedStudents }, { label: "All students, code used or not", rows: students }]} /></div>} />
@@ -3299,7 +3306,7 @@ export function AdminDashboard({ onJoinStudents, taskStore, courses, setCourses,
         {tab === "cohorts" && <CohortsTab cohorts={cohorts} setCohorts={setCohorts} courses={courses} students={students} setStudents={setStudents} />}
         {tab === "courses" && <CoursesTab tasks={tasks} taskStore={taskStore} cohorts={cohorts} courses={courses} setCourses={setCourses} testimonials={testimonials} students={students} setStudents={setStudents} />}
         {tab === "meetings" && <AdminMeetingsTab courses={courses} setCourses={setCourses} cohorts={cohorts} students={students} />}
-        {tab === "students" && <StudentsTab onJoin={onJoinStudents} startSelected={openStudentId} students={students} setStudents={setStudents} onRemove={onRemoveStudent} applicants={applicants} courses={courses} cohorts={cohorts} tasks={tasks} />}
+        {tab === "students" && <StudentsTab onOpenApplicant={navItems.some((n) => n.id === "applicants") ? (id) => { setOpenApplicantId(id); setTab("applicants"); window.scrollTo(0, 0); } : undefined} onJoin={onJoinStudents} startSelected={openStudentId} students={students} setStudents={setStudents} onRemove={onRemoveStudent} applicants={applicants} courses={courses} cohorts={cohorts} tasks={tasks} />}
         {tab === "attendance" && !teamAccess && <React.Suspense fallback={<p style={{ color: "var(--mut)" }}>Opening the sheet…</p>}><AttendanceTab students={students} courses={courses} cohorts={cohorts} /></React.Suspense>}
         {tab === "gradebook" && <GradebookTab students={students} courses={courses} cohorts={cohorts} tasks={tasks} />}
         {tab === "emaillist" && <EmailListTab />}

@@ -21,7 +21,7 @@ export function JoinRecords({ students, courses, cohorts, onJoin }) {
       {done && <div role="status" className="rounded-xl px-5 py-3 text-[15px]" style={{ background: "var(--good-bg)", color: "var(--good)", fontWeight: 500 }}>{done}</div>}
       {list.map((d) => { const id = pairId(d.a, d.b), on = open === id; return (
         <div key={id} className="rounded-xl px-5 py-4 text-[15px]" style={{ background: "var(--warn-bg)", color: "var(--ink)" }}>
-          <div className="flex items-center justify-between gap-3 flex-wrap"><span className="min-w-0" style={{ flex: "1 1 260px" }}><strong style={{ fontWeight: 600 }}>{String(d.a.name).trim()}</strong> {d.sure ? "is here twice, so they can't see all their courses in one account." : "may be here twice: same name, different emails."}</span>
+          <div className="flex items-center justify-between gap-3 flex-wrap"><span className="min-w-0" style={{ flex: "1 1 260px" }}><strong style={{ fontWeight: 600 }}>{String(d.a.name).trim()}</strong> {d.sure ? "is here twice, so they can't see all their courses in one account." : "may be here twice: the names match, but the emails are different."}</span>
             {!on && <button onClick={() => { setOpen(id); setKeep(d.a.id); setErr(""); setDone(""); }} className="btn-primary rounded-full px-5 text-[15px]" style={{ minHeight: 44 }}>Look at both</button>}</div>
           {on && <div className="mt-4 grid gap-4">
             <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="mb-2" style={{ fontWeight: 500 }}>Which one do they sign in to? That one stays.</legend>
